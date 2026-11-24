@@ -62,6 +62,27 @@ and leans for players tagged OUT. Kobe picked layout **B + V3** over four design
   and the filter buttons (All 41 · Over 24 · Under 17).
 - `/leans` in the build route table: `○` static.
 
+## Final review (fresh reviewer, whole branch)
+
+0 critical, 1 important, 9 minor; all five Review Focus items passed.
+
+**Fixed (test-first, then `npm run verify` → PASSED, 632 unit / 74 e2e):**
+- **Layout jump:** the carousel popped in 1–3s after the game cards and pushed them down under
+  a finger. Fix: `PropCarouselSkeleton` holds its space while props load.
+- **Blank first paint** (re-graded from minor): `<Suspense>` made the static HTML an empty box.
+  Fix: `LeansLoading` (header shape + skeletons + footer) is now the fallback.
+
+**Deferred (minor, for Kobe to decide):**
+- the Over / Under filter resets to All on Back (it isn't in the URL)
+- anytime-TD line block reads "↑ OVER / TD yes / TD"
+- a deep-linked prop's Back goes to Games, not Props
+- tier labels aren't headings (screen-reader navigation)
+- tier labels hard-code "4 of last 4" instead of `LEAN_CONFIG.lastN`
+- `verify.mjs` hardening: args with spaces get split on Windows; a failed `rmSync` skips the
+  summary; Ctrl+C leaves `.next-verify`
+- after a verify run, the git-ignored `next-env.d.ts` points at the deleted `.next-verify` types
+  (harmless, and the next dev / build rewrites it)
+
 ## Open risks / for Kobe to check on device
 
 - **Look and feel**: tap Games ↔ Props after scrolling (the list should start at the top), and Back
