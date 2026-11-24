@@ -10,6 +10,7 @@ import PlayerVsDefenseView from '@/components/leans/PlayerVsDefenseView';
 import PropDetailView from '@/components/leans/PropDetailView';
 import { buildRanks, cellFor } from '@/lib/myteam/viewModel';
 import LeansListView, { groupByDay, type LeansListViewProps } from '@/components/leans/LeansListView';
+import LeansLoading from '@/components/leans/LeansLoading';
 import { buildBoard } from '../board';
 import { evaluateProp, fpaBefore, leagueFormFor, leansForGame, propWhy, ratingFor, whyFor } from '../evaluate';
 import { propMatchupData } from '../matchupData';
@@ -73,6 +74,20 @@ describe('Leans list (/leans)', () => {
   });
   it('list: empty week', () => {
     expect(list({ week: 9, status: 'empty', groups: [] })).toContain('No games this week');
+  });
+  it('first paint (Suspense fallback): header shape + carousel + game-card skeletons + footer, not a blank screen', () => {
+    const shell = render(createElement(LeansLoading));
+    expect(shell).toContain('data-leans-loading');
+    expect(shell).toContain('data-carousel-skeleton');
+    expect((shell.match(/skeleton/g) ?? []).length).toBeGreaterThan(8);
+    expect(shell).toContain(FOOTER);
+  });
+  it('games: while props load, the carousel’s space is held (no jump under a finger); none once loaded and empty', () => {
+    const loading = list({ board: null, propsState: 'loading' });
+    expect(loading).toContain('data-carousel-skeleton');
+    expect(loading.indexOf('data-carousel-skeleton')).toBeLessThan(loading.indexOf('Data leans UNDER 44.5'));
+    expect(list({ board: buildBoard([], new Map()) })).not.toContain('data-carousel-skeleton');
+    expect(list({ board: null, propsState: 'error' })).not.toContain('data-carousel-skeleton');
   });
 });
 

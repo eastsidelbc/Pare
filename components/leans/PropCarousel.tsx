@@ -15,6 +15,26 @@ import { propHref } from './propLinks';
 
 export const SECTION_LABEL = { fontSize: 11, fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase' } as const;
 
+/** A carousel card's height (padding 12 × 2 + 4 lines at 1.2 + 3 gaps of 6 + 1px borders). */
+const CARD_H = 114;
+
+/**
+ * Same footprint as the carousel while the props load, so the game cards below don't jump
+ * down under a finger when it arrives (review 2026-11-24).
+ */
+export function PropCarouselSkeleton() {
+  return (
+    <div data-carousel-skeleton aria-hidden className="flex flex-col" style={{ gap: 8 }}>
+      <div className="skeleton rounded-sm" style={{ width: 170, height: 13 }} />
+      <div className="-mx-4 flex overflow-hidden px-4 md:-mx-6 md:px-6" style={{ gap: 10 }}>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className="skeleton flex-none" style={{ width: 168, height: CARD_H, borderRadius: 'var(--radius-lg)' }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function PropCarousel({ items }: { items: readonly BoardProp[] }) {
   if (items.length === 0) return null;
   return (

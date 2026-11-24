@@ -19,7 +19,7 @@ import GameCard from './GameCard';
 import type { LeansView } from './LeansHeader';
 import LeansFooter from './LeansFooter';
 import PropBoard from './PropBoard';
-import PropCarousel, { SECTION_LABEL } from './PropCarousel';
+import PropCarousel, { PropCarouselSkeleton, SECTION_LABEL } from './PropCarousel';
 import type { WeekGamesStatus } from './useWeekGames';
 
 export interface DayGroup {
@@ -68,11 +68,11 @@ function PropsView({ board, propsState }: Pick<LeansListViewProps, 'board' | 'pr
   );
 }
 
-function GamesView({ week, status, groups, board, onView }: Pick<LeansListViewProps, 'week' | 'status' | 'groups' | 'board' | 'onView'>) {
+function GamesView({ week, status, groups, board, propsState, onView }: Pick<LeansListViewProps, 'week' | 'status' | 'groups' | 'board' | 'propsState' | 'onView'>) {
   const perGame = board ? propsPerGame(board) : new Map<string, number>();
   return (
     <>
-      {board && <PropCarousel items={board.carousel} />}
+      {board ? <PropCarousel items={board.carousel} /> : propsState === 'loading' && <PropCarouselSkeleton />}
 
       {status === 'loading' && (
         <CardGrid minCard={340} maxCard={500} maxCols={2} gap={8}>
