@@ -53,6 +53,18 @@ server.
 - At the end of the branch: VERIFY PASSED (632 unit, 74 e2e).
 - No tracked file changed after a run, port 3100 was free, and `.next-verify` was gone.
 
+## Hardening (same day, after the branch review)
+
+- **No shell:** each tool runs as `node <its JS entry>` (`node_modules/typescript/bin/tsc`,
+  `eslint/bin/eslint.js`, `vitest/vitest.mjs`, `next/dist/bin/next`, `@playwright/test/cli.js`).
+  - Before: on Windows, `shell: true` split `-g "props board"`, so all 10 Leans specs ran instead
+    of 4, and Node 24 warned DEP0190.
+  - After: exactly 4 ran, with no warning.
+- **Cleanup:** `finish()` runs the cleanup and never throws, so the summary always prints.
+  - `rmSync` retries 5× and reports a failure as ✗ instead of crashing.
+  - There's a `main().catch`.
+  - Ctrl+C (SIGINT) stops :3100, deletes `.next-verify` and prints "VERIFY INTERRUPTED".
+
 ## Open risks
 
 - **Never run it on the Mac mini.** Playwright is banned there (:4000 is production).

@@ -72,16 +72,26 @@ and leans for players tagged OUT. Kobe picked layout **B + V3** over four design
 - **Blank first paint** (re-graded from minor): `<Suspense>` made the static HTML an empty box.
   Fix: `LeansLoading` (header shape + skeletons + footer) is now the fallback.
 
-**Deferred (minor, for Kobe to decide):**
-- the Over / Under filter resets to All on Back (it isn't in the URL)
-- anytime-TD line block reads "↑ OVER / TD yes / TD"
-- a deep-linked prop's Back goes to Games, not Props
-- tier labels aren't headings (screen-reader navigation)
-- tier labels hard-code "4 of last 4" instead of `LEAN_CONFIG.lastN`
-- `verify.mjs` hardening: args with spaces get split on Windows; a failed `rmSync` skips the
-  summary; Ctrl+C leaves `.next-verify`
-- after a verify run, the git-ignored `next-env.d.ts` points at the deleted `.next-verify` types
-  (harmless, and the next dev / build rewrites it)
+**Minors, fixed after Kobe's go (each test-first; `npm run verify` → PASSED, 643 unit / 78 e2e):**
+- **Out / IR on the game screen:** none of their lines show (`GameView`; Kobe: "make no sense").
+- **Over / Under filter kept on Back:** the filter rides in the URL (`&side=`, `lib/leans/url.ts`).
+- **Anytime TD:** the line block and carousel card read "YES · TD · anytime" (no arrow), via
+  `lineDisplay` (`lib/leans/format.ts`).
+- **Shared prop link → Back:** fixing this found a worse bug. Back trusted `history.length > 1`,
+  which is also true in a fresh tab, so a shared link's Back took the user **out of Pare**.
+  - Now the first Leans URL of the visit is remembered (`LeansShell`). Back goes back only past
+    that page, else to `/leans?view=props` (`titleBarBack`).
+  - e2e covers a fresh tab and the in-app ‹ Back.
+- **Tier + carousel labels:** they're `h2`s now, with text from `LEAN_CONFIG` (`tierLabel`).
+- **`verify.mjs` hardening:**
+  - Every tool runs as `node <its JS entry>`, no shell. `-g "props board"` used to run all 10
+    specs; now it runs exactly the 4. The DEP0190 warning is gone.
+  - Cleanup retries and can't skip the summary, there's a top-level catch, and Ctrl+C cleans up.
+
+**Still deferred:**
+- After a verify run, the git-ignored `next-env.d.ts` points at the deleted `.next-verify` types.
+  Harmless, and the next dev / build rewrites it.
+- Home's "Compare X at Y" screen-reader label: Kobe chose a separate small fix (below).
 
 ## Open risks / for Kobe to check on device
 
