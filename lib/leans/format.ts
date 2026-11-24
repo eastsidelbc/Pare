@@ -58,6 +58,15 @@ export const PROP_STAT_SHORT: Readonly<Record<PropStat, string>> = {
   anytime_td: 'anytime TD',
 };
 
+/** Shortest stat words, for the 92px line block and carousel cards (Leans reorg mockups): "2.5 rec". */
+export const PROP_STAT_TINY: Readonly<Record<PropStat, string>> = {
+  rush_yd: 'rush yds',
+  rec_yd: 'rec yds',
+  rec: 'rec',
+  rush_rec_yd: 'R+R',
+  anytime_td: 'TD',
+};
+
 export interface PropLineParts {
   /** Arrow direction; null = no arrow (anytime TD reads "TD yes" / "TD no"). */
   dir: PropSide | null;
