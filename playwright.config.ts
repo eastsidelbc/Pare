@@ -1,19 +1,24 @@
 /**
- * Playwright. Two modes:
+ * Playwright. Three modes:
  * - Local (Kobe's dev box): runs against the dev server on :4000, reusing one that's
  *   already up (`reuseExistingServer`), else starting `npm run dev`.
  * - CI (`CI` env set by GitHub Actions, `e2e` job in .github/workflows/ci.yml): builds and
  *   starts the PRODUCTION app on a throwaway runner, never reuses a server, so every push is
  *   browser-tested on the real build before it reaches the Mac mini.
+ * - Verify (`PW_BASE_URL` set by scripts/verify.mjs): a production build that verify already
+ *   started on its own port (3100), so no web server here; the dev server is never touched.
  * My Team specs mock /api/myteam/* with synthetic fixtures (e2e/myteam.spec.ts), so no Sleeper calls.
  * Never run this on the Mac mini: :4000 there is production.
  */
 import { defineConfig } from '@playwright/test';
 
 const isCI = !!process.env.CI;
+const external = process.env.PW_BASE_URL;
 
 export default defineConfig({
   testDir: './e2e',
+  // A stray .only can never quietly shrink the gate.
+  forbidOnly: true,
   timeout: 90_000,
   expect: { timeout: 15_000 },
   // One worker: Turbopack dev compiles routes on first hit; parallel cold hits just time out.
@@ -21,7 +26,7 @@ export default defineConfig({
   // CI also writes an HTML report, uploaded as a run artifact when a test fails.
   reporter: isCI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: 'http://localhost:4000',
+    baseURL: external ?? 'http://localhost:4000',
     trace: 'retain-on-failure',
     browserName: 'chromium',
   },
@@ -29,7 +34,9 @@ export default defineConfig({
     { name: 'iphone-393', use: { viewport: { width: 393, height: 759 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } },
     { name: 'ipad-834', use: { viewport: { width: 834, height: 1194 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },
   ],
-  webServer: isCI
+  webServer: external
+    ? undefined
+    : isCI
     ? {
         command: 'npm run build && npm run start',
         url: 'http://localhost:4000',

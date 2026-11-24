@@ -40,6 +40,10 @@ const nextConfig: NextConfig = {
   // Explicit: never ship browser source maps in production.
   productionBrowserSourceMaps: false,
 
+  // `npm run verify` builds into its own folder (.next-verify) so it never touches the dev
+  // server's .next. Unset everywhere else → Next's default.
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
+
   env: {
     GIT_SHA: gitSha,
     BUILD_TIME: buildTime,

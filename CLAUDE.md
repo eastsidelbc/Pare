@@ -119,6 +119,7 @@ Bars grow inward and meet at the exact ratio; elite-vs-poor matchups get up to 3
 
 ## Verification (token-thrifty)
 
+- **Quality gate: `npm run verify`** (`scripts/verify.mjs`, Windows box only) = typecheck → lint → vitest → production build into `.next-verify` → `next start` on **:3100** + Playwright (iPhone 393 + iPad 834, axe on Leans). Never touches :4000 or `.next`, so it's safe while dev runs; cleans up the server + folder. After every feature or fix: add tests, run it, show the summary; not done until every step is ✓. `npm run verify -- e2e/leans.spec.ts` passes args to Playwright. Never on the Mac mini (Playwright there is banned).
 - `npm run check` (tsc + eslint) · `npm run test:run` (Vitest, pure logic) · `npm run build` · curl + jq (offense/defense APIs must return **32** rows) · `/api/health` shows the deployed `commit` + `builtAt`.
 - CI (`.github/workflows/ci.yml`): `npm ci` → `npm run check` → design-token guard → `npm run test:run`.
 
@@ -137,6 +138,7 @@ npm run dev:clean      # dev, nuking .next/.turbo/node_modules/.cache first (fix
 npm run build          # production build
 npm run check          # tsc --noEmit && eslint   (gate before committing)
 npm run test:run       # vitest
+npm run verify         # quality gate: types, lint, unit, build (.next-verify), Playwright on :3100
 npm run clean          # wipe .next etc. (run before a prod build)
 ```
 
