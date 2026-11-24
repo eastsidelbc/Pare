@@ -106,6 +106,15 @@ export function useWeekPropLines(week: number | null): { lines: Record<string, G
 export type LoadState = 'loading' | 'ready' | 'error';
 
 /**
+ * The Props board's load state: ready only once the week's games, its prop lines AND the bundle
+ * for exactly those teams are in (an older bundle would build an empty board for a moment).
+ */
+export function propsLoadState(s: { gamesStatus: 'loading' | 'ready' | 'empty'; linesState: LoadState; bundleState: LoadState }): LoadState {
+  if (s.linesState === 'error' || s.bundleState === 'error') return 'error';
+  return s.gamesStatus !== 'loading' && s.linesState === 'ready' && s.bundleState === 'ready' ? 'ready' : 'loading';
+}
+
+/**
  * The bundle for these teams. While a new team set loads, the previous bundle stays
  * on screen (league-wide parts are identical; only the players differ).
  */

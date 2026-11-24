@@ -16,7 +16,7 @@ import { MAX_WEEK, MIN_WEEK } from '@/lib/schedule';
 import { useSchedule } from '@/components/schedule/ScheduleProvider';
 import { buildGameProps, evaluateAutoProp } from '@/lib/leans/autoProps';
 import { buildBoard } from '@/lib/leans/board';
-import { useLeansBundle, useLeansWeek, useWeekPropLines } from '@/lib/leans/client';
+import { propsLoadState, useLeansBundle, useLeansWeek, useWeekPropLines } from '@/lib/leans/client';
 import { leagueFormFor, leansForGame } from '@/lib/leans/evaluate';
 import LeansHeader, { type LeansView } from './LeansHeader';
 import LeansListView, { groupByDay } from './LeansListView';
@@ -60,7 +60,7 @@ export default function LeansScreen() {
     () => matchups.filter((m) => lines?.[m.id]?.length).flatMap((m) => [m.away.abbr, m.home.abbr]),
     [matchups, lines],
   );
-  const { bundle } = useLeansBundle(teams);
+  const { bundle, state: bundleState } = useLeansBundle(teams);
 
   const groups = useMemo(() => {
     const league = bundle ? leagueFormFor(bundle, week) : null;
@@ -68,7 +68,7 @@ export default function LeansScreen() {
     return groupByDay(items);
   }, [bundle, matchups, week]);
 
-  const propsState = linesState === 'error' ? 'error' : lines && bundle ? 'ready' : 'loading';
+  const propsState = propsLoadState({ gamesStatus: status, linesState, bundleState });
   const board = useMemo(() => {
     if (propsState !== 'ready') return null;
     const evaluated = matchups.flatMap((m) => buildGameProps(m, lines?.[m.id], bundle).map((p) => evaluateAutoProp(p, bundle)));
