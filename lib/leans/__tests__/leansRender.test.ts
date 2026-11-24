@@ -31,7 +31,7 @@ describe('Leans list (/leans)', () => {
   ];
   const board = buildBoard(props, new Map([[atl.id, atl.kickoff.getTime()]]));
   const list = (over: Partial<LeansListViewProps> = {}) =>
-    render(createElement(LeansListView, { week: 7, view: 'games', status: 'ready', groups, board, propsState: 'ready', onView: () => {}, ...over }));
+    render(createElement(LeansListView, { week: 7, view: 'games', status: 'ready', groups, board, propsState: 'ready', onView: () => {}, side: 'all', onSide: () => {}, ...over }));
   const html = list();
 
   it('list: footer on both views', () => {
@@ -347,7 +347,7 @@ describe('Leans player vs defense (/leans/player/[playerId])', () => {
 describe('Leans track record (honesty note)', () => {
   it('list: shows the measured prop-lean record under the Props board', () => {
     const html = render(
-      createElement(LeansListView, { week: 7, view: 'props', status: 'ready', groups: [], board: buildBoard([], new Map()), propsState: 'ready', onView: () => {} }),
+      createElement(LeansListView, { week: 7, view: 'props', status: 'ready', groups: [], board: buildBoard([], new Map()), propsState: 'ready', onView: () => {}, side: 'all', onSide: () => {} }),
     );
     expect(html).toContain('2025 317–273 (−2.7%) · 2024 439–355 (−5.6%)');
     expect(html).toContain('not an edge');

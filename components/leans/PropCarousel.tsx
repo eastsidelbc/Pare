@@ -7,8 +7,8 @@
 
 import Link from 'next/link';
 import type { BoardProp } from '@/lib/leans/board';
-import { gameLabel } from '@/lib/leans/board';
-import { PROP_STAT_TINY, propLineParts } from '@/lib/leans/format';
+import { gameLabel, tierLabel } from '@/lib/leans/board';
+import { lineDisplay } from '@/lib/leans/format';
 import HitDots from './HitDots';
 import { DIRECTION, DirTag } from './direction';
 import { propHref } from './propLinks';
@@ -38,9 +38,9 @@ export function PropCarouselSkeleton() {
 export default function PropCarousel({ items }: { items: readonly BoardProp[] }) {
   if (items.length === 0) return null;
   return (
-    <section aria-label="Strongest props, 4 of last 4" className="flex flex-col" style={{ gap: 8 }}>
+    <section aria-labelledby="leans-carousel-h" className="flex flex-col" style={{ gap: 8 }}>
       <div className="flex items-baseline justify-between">
-        <span style={{ ...SECTION_LABEL, color: 'var(--gold)' }}>Strongest · 4 of last 4</span>
+        <h2 id="leans-carousel-h" style={{ ...SECTION_LABEL, margin: 0, color: 'var(--gold)' }}>{tierLabel('strongest')}</h2>
         <span style={{ fontSize: 12, color: 'var(--subtext)' }}>tap to see</span>
       </div>
       <div
@@ -49,6 +49,7 @@ export default function PropCarousel({ items }: { items: readonly BoardProp[] })
       >
         {items.map(({ e, side, hits, games }) => {
           const d = DIRECTION[side];
+          const show = lineDisplay(side, e.prop.line, e.prop.stat);
           return (
             <Link
               key={e.prop.id}
@@ -68,7 +69,7 @@ export default function PropCarousel({ items }: { items: readonly BoardProp[] })
               }}
             >
               <span className="flex items-center justify-between">
-                <DirTag side={side} />
+                <DirTag side={side} word={show.word} arrow={show.arrow} />
                 <span className="tabular-nums" style={{ fontSize: 11, fontWeight: 700, color: 'var(--gold)' }}>
                   {hits}/{games}
                 </span>
@@ -78,9 +79,9 @@ export default function PropCarousel({ items }: { items: readonly BoardProp[] })
               </span>
               <span className="flex items-baseline" style={{ gap: 5 }}>
                 <span className="tabular-nums" style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-0.5px', color: 'var(--text)' }}>
-                  {propLineParts(side, e.prop.line, e.prop.stat).text}
+                  {show.main}
                 </span>
-                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--subtext)' }}>{PROP_STAT_TINY[e.prop.stat]}</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--subtext)' }}>{show.sub}</span>
               </span>
               <span className="flex items-center justify-between" style={{ gap: 6 }}>
                 <span className="truncate" style={{ fontSize: 11, color: 'var(--subtext)' }}>

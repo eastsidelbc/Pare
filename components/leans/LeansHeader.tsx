@@ -8,9 +8,10 @@
 'use client';
 
 import WeekControl from '@/components/schedule/WeekControl';
+import type { LeansView } from '@/lib/leans/url';
 import ViewToggle from './ViewToggle';
 
-export type LeansView = 'games' | 'props';
+export type { LeansView };
 
 const VIEWS = [
   { id: 'games', label: 'Games' },

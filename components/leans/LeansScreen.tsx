@@ -15,7 +15,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { MAX_WEEK, MIN_WEEK } from '@/lib/schedule';
 import { useSchedule } from '@/components/schedule/ScheduleProvider';
 import { buildGameProps, evaluateAutoProp } from '@/lib/leans/autoProps';
-import { buildBoard } from '@/lib/leans/board';
+import { buildBoard, type BoardFilter } from '@/lib/leans/board';
+import { leansHref, leansQuery } from '@/lib/leans/url';
 import { propsLoadState, useLeansBundle, useLeansWeek, useWeekPropLines } from '@/lib/leans/client';
 import { leagueFormFor, leansForGame } from '@/lib/leans/evaluate';
 import LeansHeader, { type LeansView } from './LeansHeader';
@@ -30,7 +31,7 @@ const RETIRED_PROPS_KEY = 'pare:leans-props:v1';
 
 export default function LeansScreen() {
   const router = useRouter();
-  const view: LeansView = useSearchParams().get('view') === 'props' ? 'props' : 'games';
+  const { view, side } = leansQuery(useSearchParams());
   const mainRef = useRef<HTMLElement>(null);
   const { currentNflWeek } = useSchedule();
   const [week, setWeek] = useLeansWeek(currentNflWeek);
@@ -49,12 +50,15 @@ export default function LeansScreen() {
   const onView = useCallback(
     (v: LeansView) => {
       if (v === view) return;
-      router.replace(v === 'props' ? '/leans?view=props' : '/leans', { scroll: false });
+      router.replace(leansHref(v), { scroll: false });
       // The list scrolls inside <main>, not the window: start the other view at its top.
       mainRef.current?.scrollTo({ top: 0 });
     },
     [router, view],
   );
+
+  // The Over / Under filter rides in the URL too, so Back from a prop keeps it.
+  const onSide = useCallback((f: BoardFilter) => router.replace(leansHref('props', f), { scroll: false }), [router]);
 
   const teams = useMemo(
     () => matchups.filter((m) => lines?.[m.id]?.length).flatMap((m) => [m.away.abbr, m.home.abbr]),
@@ -87,7 +91,7 @@ export default function LeansScreen() {
       mainRef={mainRef}
       header={<LeansHeader week={week} view={view} onView={onView} onStep={(d) => setWeek(clamp(week + d))} onJump={(w) => setWeek(clamp(w))} />}
     >
-      <LeansListView week={week} view={view} status={status} groups={groups} board={board} propsState={propsState} onView={onView} />
+      <LeansListView week={week} view={view} status={status} groups={groups} board={board} propsState={propsState} onView={onView} side={side} onSide={onSide} />
     </LeansShell>
   );
 }

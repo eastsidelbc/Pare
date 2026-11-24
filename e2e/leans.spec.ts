@@ -101,4 +101,39 @@ test.describe('Leans list — Games | Props', () => {
     await expect(page).toHaveURL(/\/leans\?view=props$/);
     await expect(toggle(page, 'Props')).toHaveAttribute('aria-pressed', 'true');
   });
+
+  test('props board: the Under filter is still on after opening a row and going Back', async ({ page }) => {
+    await page.goto('/leans?view=props');
+    await propsReady(page);
+    const filter = page.getByRole('group', { name: 'Show over or under leans' });
+    const under = filter.getByRole('button', { name: /^under/i });
+    test.skip((await page.locator('[data-tier]').count()) === 0, 'no leaning props this week');
+    await under.click();
+    await expect(page).toHaveURL(/\/leans\?view=props&side=under$/);
+    const row = page.locator('a[data-rank="1"]');
+    test.skip((await row.count()) === 0, 'no under leans this week');
+    await row.click();
+    await expect(page).toHaveURL(/\/leans\/prop\//);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/leans\?view=props&side=under$/);
+    await expect(under).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-lineblock="over"]')).toHaveCount(0);
+
+    // Same with the screen's own ‹ Back (inside the app → a real Back, filter kept).
+    await row.click();
+    await expect(page).toHaveURL(/\/leans\/prop\//);
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page).toHaveURL(/\/leans\?view=props&side=under$/);
+  });
+
+  test('a shared prop link: the screen’s Back goes to the Props board', async ({ page, context }) => {
+    await page.goto('/leans?view=props');
+    await propsReady(page);
+    const href = await page.locator('a[data-rank="1"]').first().getAttribute('href').catch(() => null);
+    test.skip(!href, 'no leaning props this week');
+    const fresh = await context.newPage(); // like opening a link someone sent: no app history
+    await fresh.goto(href!);
+    await fresh.getByRole('button', { name: 'Back' }).click();
+    await expect(fresh).toHaveURL(/\/leans\?view=props$/);
+  });
 });

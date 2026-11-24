@@ -112,3 +112,12 @@ export function propsPerGame(b: LeansBoard): ReadonlyMap<string, number> {
   for (const r of [...b.strongest, ...b.solid]) m.set(r.e.prop.gameId, (m.get(r.e.prop.gameId) ?? 0) + 1);
   return m;
 }
+
+/**
+ * Tier heading, from the lean settings: Strongest = hit in every one of the last N; Solid = the
+ * lean's minimum (today 4 of last 4 / 3 of last 4).
+ */
+export function tierLabel(tier: BoardTier): string {
+  const n = LEAN_CONFIG.lastN;
+  return tier === 'strongest' ? `Strongest · ${n} of last ${n}` : `Solid · ${LEAN_CONFIG.prop.lastOverMin} of last ${n}`;
+}

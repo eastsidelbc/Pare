@@ -4,7 +4,8 @@
  * counts that always add up.
  */
 import { describe, expect, it } from 'vitest';
-import { buildBoard, filterBoard, gameLabel, isOut, propsPerGame, splitShare } from '../board';
+import { buildBoard, filterBoard, gameLabel, isOut, propsPerGame, splitShare, tierLabel } from '../board';
+import { LEAN_CONFIG } from '../config';
 import type { EvaluatedProp } from '../evaluate';
 import type { InjuryTag } from '@/lib/myteam/types';
 import type { PropSide, PropStat } from '../types';
@@ -132,5 +133,14 @@ describe('propsPerGame', () => {
     const m = propsPerGame(b);
     expect(m.get('early')).toBe(2);
     expect(m.has('late')).toBe(false);
+  });
+});
+
+describe('tierLabel', () => {
+  it('reads the window from the lean settings (today: 4 of last 4 / 3 of last 4)', () => {
+    expect(tierLabel('strongest')).toBe(`Strongest · ${LEAN_CONFIG.lastN} of last ${LEAN_CONFIG.lastN}`);
+    expect(tierLabel('solid')).toBe(`Solid · ${LEAN_CONFIG.prop.lastOverMin} of last ${LEAN_CONFIG.lastN}`);
+    expect(tierLabel('strongest')).toBe('Strongest · 4 of last 4');
+    expect(tierLabel('solid')).toBe('Solid · 3 of last 4');
   });
 });

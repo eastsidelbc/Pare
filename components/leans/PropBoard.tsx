@@ -7,10 +7,9 @@
 
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import { INJURY_COLOR, INJURY_LABEL, LIST_CARD, posColors } from '@/components/myteam/style';
-import { filterBoard, gameLabel, splitShare, type BoardFilter, type BoardProp, type LeansBoard } from '@/lib/leans/board';
+import { filterBoard, gameLabel, splitShare, tierLabel, type BoardFilter, type BoardProp, type LeansBoard } from '@/lib/leans/board';
 import { shortPlayerName } from '@/lib/playerName';
 import HitDots from './HitDots';
 import LineBlock from './LineBlock';
@@ -96,7 +95,7 @@ function Tier({ tier, rows, start }: { tier: 'strongest' | 'solid'; rows: readon
   return (
     <section className="flex min-w-0 flex-col" style={{ gap: 8 }}>
       <div className="flex items-baseline justify-between">
-        <span style={{ ...SECTION_LABEL, color: strong ? 'var(--gold)' : 'var(--text)' }}>{strong ? 'Strongest · 4 of last 4' : 'Solid · 3 of last 4'}</span>
+        <h2 style={{ ...SECTION_LABEL, margin: 0, color: strong ? 'var(--gold)' : 'var(--text)' }}>{tierLabel(tier)}</h2>
         <span style={{ fontSize: 12, color: 'var(--subtext)' }}>
           {rows.length} {rows.length === 1 ? 'prop' : 'props'}
         </span>
@@ -120,8 +119,9 @@ function Tier({ tier, rows, start }: { tier: 'strongest' | 'solid'; rows: readon
   );
 }
 
-export default function PropBoard({ board, initialFilter = 'all' }: { board: LeansBoard; initialFilter?: BoardFilter }) {
-  const [filter, setFilter] = useState<BoardFilter>(initialFilter);
+/** `filter` lives in the URL (`&side=`, LeansScreen) so Back from a prop keeps it. */
+export default function PropBoard({ board, filter, onFilter }: { board: LeansBoard; filter: BoardFilter; onFilter: (f: BoardFilter) => void }) {
+  const setFilter = onFilter;
   const { strongest, solid } = filterBoard(board, filter);
   const { counts } = board;
   const share = splitShare(counts);

@@ -10,7 +10,7 @@
 
 import { LIST_CARD } from '@/components/myteam/style';
 import CardGrid from '@/components/ui/CardGrid';
-import { propsPerGame, type LeansBoard } from '@/lib/leans/board';
+import { propsPerGame, type BoardFilter, type LeansBoard } from '@/lib/leans/board';
 import type { GameLeans } from '@/lib/leans/gameLean';
 import { LEANS_RECORD, recordText } from '@/lib/leans/record';
 import type { Matchup } from '@/lib/schedule';
@@ -47,15 +47,18 @@ export interface LeansListViewProps {
   board: LeansBoard | null;
   propsState: 'loading' | 'ready' | 'error';
   onView: (v: LeansView) => void;
+  /** Props-board Over / Under filter (from the URL). */
+  side: BoardFilter;
+  onSide: (f: BoardFilter) => void;
 }
 
 const NOTE = { ...LIST_CARD, margin: 0, padding: '12px 14px', fontSize: 12, fontWeight: 600, lineHeight: 1.45, color: 'var(--subtext)' } as const;
 
-function PropsView({ board, propsState }: Pick<LeansListViewProps, 'board' | 'propsState'>) {
+function PropsView({ board, propsState, side, onSide }: Pick<LeansListViewProps, 'board' | 'propsState' | 'side' | 'onSide'>) {
   return (
     <>
       {board ? (
-        <PropBoard board={board} />
+        <PropBoard board={board} filter={side} onFilter={onSide} />
       ) : (
         <p data-props-note style={NOTE}>
           {propsState === 'error' ? 'Prop lines didn’t load. Open a game to try again.' : 'Checking this week’s prop lines…'}
@@ -107,7 +110,7 @@ function GamesView({ week, status, groups, board, propsState, onView }: Pick<Lea
 export default function LeansListView(props: LeansListViewProps) {
   return (
     <div className="flex flex-col px-4 md:px-6" style={{ paddingTop: 12, gap: 12 }}>
-      {props.view === 'props' ? <PropsView board={props.board} propsState={props.propsState} /> : <GamesView {...props} />}
+      {props.view === 'props' ? <PropsView board={props.board} propsState={props.propsState} side={props.side} onSide={props.onSide} /> : <GamesView {...props} />}
       <LeansFooter />
     </div>
   );

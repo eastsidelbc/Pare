@@ -23,6 +23,7 @@ import { PROP_STAT_LABEL } from '@/lib/leans/format';
 import { propMatchupData } from '@/lib/leans/matchupData';
 import { parsePropId } from '@/lib/leans/propLines';
 import LeansFooter from './LeansFooter';
+import { leansHref } from '@/lib/leans/url';
 import { LeansShell, LeansTitleBar } from './LeansShell';
 import ExpandRow from './ExpandRow';
 import { gameHref } from './GameCard';
@@ -62,7 +63,7 @@ export default function PropScreen({ propId }: { propId: string }) {
   }, [matchups]);
 
   const first = prop?.playerName.split(/\s+/)[0] ?? 'Prop';
-  const header = <LeansTitleBar title={prop ? `${first} · ${PROP_STAT_LABEL[prop.stat]}` : 'Prop'} sub={week != null ? `Week ${week}` : undefined} />;
+  const header = <LeansTitleBar title={prop ? `${first} · ${PROP_STAT_LABEL[prop.stat]}` : 'Prop'} sub={week != null ? `Week ${week}` : undefined} backHref={leansHref('props')} />;
   const loading = !!ref && (status === 'loading' || linesState === 'loading' || state === 'loading');
 
   if (!prop || !e) {

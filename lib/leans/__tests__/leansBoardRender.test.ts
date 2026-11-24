@@ -7,6 +7,7 @@ import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import PropBoard from '@/components/leans/PropBoard';
 import PropCarousel from '@/components/leans/PropCarousel';
+import LineBlock from '@/components/leans/LineBlock';
 import { buildBoard } from '../board';
 import { evaluateProp } from '../evaluate';
 import type { LeansBundle } from '../types';
@@ -32,7 +33,7 @@ describe('Leans props board', () => {
     expect(board.counts).toEqual({ carousel: 1, strongest: 1, solid: 1, over: 2, under: 0, excludedOut: 1 });
   });
 
-  const html = render(createElement(PropBoard, { board }));
+  const html = render(createElement(PropBoard, { board, filter: 'all', onFilter: () => {} }));
 
   it('board: tiers in order, rows numbered 1…N across both', () => {
     expect(html.indexOf('data-tier="strongest"')).toBeGreaterThan(-1);
@@ -61,7 +62,7 @@ describe('Leans props board', () => {
   });
 
   it('board: empty Under filter → a quiet note, no tier cards', () => {
-    const under = render(createElement(PropBoard, { board, initialFilter: 'under' }));
+    const under = render(createElement(PropBoard, { board, filter: 'under', onFilter: () => {} }));
     expect(under).toContain('No ↓ Under leans this week.');
     expect(under).not.toContain('data-tier=');
   });
@@ -78,5 +79,27 @@ describe('Leans strongest carousel', () => {
 
   it('carousel: nothing at all with zero perfect props', () => {
     expect(render(createElement(PropCarousel, { items: [] }))).toBe('');
+  });
+});
+
+describe('Leans board — headings and anytime TD', () => {
+  it('tier and carousel labels are headings (screen readers can jump between them)', () => {
+    const html = render(createElement(PropBoard, { board, filter: 'all', onFilter: () => {} }));
+    expect(html).toMatch(/<h2[^>]*>Strongest · 4 of last 4<\/h2>/);
+    expect(html).toMatch(/<h2[^>]*>Solid · 3 of last 4<\/h2>/);
+    expect(render(createElement(PropCarousel, { items: board.carousel }))).toMatch(/<h2[^>]*>Strongest · 4 of last 4<\/h2>/);
+  });
+
+  it('anytime TD: line block and carousel card say YES / NO with no arrow, never OVER', () => {
+    const block = render(createElement(LineBlock, { side: 'over', line: 0.5, stat: 'anytime_td' }));
+    expect(block).toContain('YES');
+    expect(block).toContain('anytime');
+    expect(block).not.toContain('OVER');
+    expect(block).not.toContain('<svg');
+    const item = board.carousel[0];
+    const td = { ...item, e: { ...item.e, prop: { ...item.e.prop, stat: 'anytime_td' as const } } };
+    const card = render(createElement(PropCarousel, { items: [td] }));
+    expect(card).toContain('YES');
+    expect(card).not.toContain('OVER');
   });
 });

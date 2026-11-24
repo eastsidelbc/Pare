@@ -10,16 +10,24 @@
 
 'use client';
 
-import type { ReactNode, Ref } from 'react';
+import { useEffect, type ReactNode, type Ref } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import SiteFooter from '@/components/SiteFooter';
+import { titleBarBack } from '@/lib/leans/url';
+
+/** The first Leans URL this visit opened on (see `titleBarBack`). Set once per page load. */
+let entryUrl: string | null = null;
+const currentUrl = () => window.location.pathname + window.location.search;
 
 /**
  * `wide` = the Leans list (2 game cards / 2 tiers across on iPad, up to 1040px); pushed
  * screens keep the 600px column. `mainRef` = the scroller (the list resets it on a view switch).
  */
 export function LeansShell({ header, children, wide = false, mainRef }: { header: ReactNode; children: ReactNode; wide?: boolean; mainRef?: Ref<HTMLElement> }) {
+  useEffect(() => {
+    entryUrl ??= currentUrl();
+  }, []);
   return (
     <div className="flex flex-col overflow-hidden" style={{ height: 'var(--app-h, 100dvh)', background: 'var(--bg-deep)' }}>
       {header}
@@ -43,8 +51,9 @@ export function LeansShell({ header, children, wide = false, mainRef }: { header
 export function LeansTitleBar({ title, sub, backHref = '/leans' }: { title: string; sub?: string; backHref?: string }) {
   const router = useRouter();
   const back = () => {
-    // Came from inside the app → real back (keeps the list's scroll); deep link → the list.
-    if (typeof window !== 'undefined' && window.history.length > 1) router.back();
+    // Came from inside the app → real back (keeps the list's scroll + filter); straight from a
+    // shared link → the list, never out of Pare.
+    if (titleBarBack(entryUrl, currentUrl()) === 'back') router.back();
     else router.push(backHref);
   };
   return (
