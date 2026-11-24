@@ -51,6 +51,12 @@ interface MatchupCardProps {
   isOpen?: boolean;
   /** Toggle the accordion for this row. */
   onToggle?: () => void;
+  /**
+   * `accordion` (Home, default): "Compare X at Y" label + aria-expanded. `link` (Leans list —
+   * the tap opens the game screen): no accordion semantics; the button's name comes from what
+   * it shows (nicknames, records, time, line), so it matches the visible text (WCAG 2.5.3).
+   */
+  mode?: 'accordion' | 'link';
 }
 
 /** Small uppercase label style (§9 "Labels" role). */
@@ -153,7 +159,7 @@ function OddsText({ odds }: { odds: MatchupOdds }) {
   );
 }
 
-export default function MatchupCard({ matchup, isOpen = false, onToggle }: MatchupCardProps) {
+export default function MatchupCard({ matchup, isOpen = false, onToggle, mode = 'accordion' }: MatchupCardProps) {
   const { away, home, kickoff, state, statusDetail, awayScore, homeScore, winner, odds, awayRecord, homeRecord, network } = matchup;
   const { time } = formatKickoff(kickoff);
   const showScores = state !== 'pre' && awayScore != null && homeScore != null;
@@ -185,8 +191,8 @@ export default function MatchupCard({ matchup, isOpen = false, onToggle }: Match
     <motion.button
       type="button"
       onClick={onToggle}
-      aria-expanded={isOpen}
-      aria-label={`${favAway || favHome ? 'Your team: ' : ''}Compare ${away.name} at ${home.name}`}
+      aria-expanded={mode === 'accordion' ? isOpen : undefined}
+      aria-label={mode === 'accordion' ? `${favAway || favHome ? 'Your team: ' : ''}Compare ${away.name} at ${home.name}` : undefined}
       whileTap={{ scale: 0.985 }}
       className="block w-full touch-optimized"
       style={frameStyle}

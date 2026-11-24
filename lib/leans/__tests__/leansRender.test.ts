@@ -9,7 +9,8 @@ import GameView from '@/components/leans/GameView';
 import PlayerVsDefenseView from '@/components/leans/PlayerVsDefenseView';
 import PropDetailView from '@/components/leans/PropDetailView';
 import { buildRanks, cellFor } from '@/lib/myteam/viewModel';
-import LeansListView, { groupByDay } from '@/components/leans/LeansListView';
+import LeansListView, { groupByDay, type LeansListViewProps } from '@/components/leans/LeansListView';
+import { buildBoard } from '../board';
 import { evaluateProp, fpaBefore, leagueFormFor, leansForGame, propWhy, ratingFor, whyFor } from '../evaluate';
 import { propMatchupData } from '../matchupData';
 import { BIJAN, JEANTY, LONDON, ODDS, bundle, matchup, render, savedProp, v2Tables } from './renderFixtures';
@@ -21,38 +22,57 @@ describe('Leans list (/leans)', () => {
   const league = leagueFormFor(b, 7);
   const atl = matchup('ATL', 'LV');
   const groups = groupByDay([{ matchup: atl, leans: leansForGame(b, atl, league) }]);
+  // Bijan rush yds: over 85.5 in 3 of last 4 (lean), over 60.5 in 4 of 4 (lean); London 64.5: 2 of 4 (no lean).
   const props = [
     evaluateProp(savedProp(), b),
+    evaluateProp(savedProp({ id: 'p4', line: 60.5 }), b),
     evaluateProp(savedProp({ id: 'p2', playerId: LONDON.id, playerName: LONDON.name, position: 'WR', stat: 'rec_yd', line: 64.5 }), b),
   ];
-  const html = render(createElement(LeansListView, { week: 7, status: 'ready', groups, props, propsState: 'ready' }));
+  const board = buildBoard(props, new Map([[atl.id, atl.kickoff.getTime()]]));
+  const list = (over: Partial<LeansListViewProps> = {}) =>
+    render(createElement(LeansListView, { week: 7, view: 'games', status: 'ready', groups, board, propsState: 'ready', onView: () => {}, ...over }));
+  const html = list();
 
-  it('list: footer', () => {
+  it('list: footer on both views', () => {
     expect(html).toContain(FOOTER);
+    expect(list({ view: 'props' })).toContain(FOOTER);
   });
-  it('list: lean pill on the game card ("Data leans UNDER 44.5") and the prop ("OVER")', () => {
+  it('games: the game card = Home card (spread + O/U in the centre) + lean pill; no lines row', () => {
     expect(html).toContain('Data leans UNDER 44.5');
-    expect(html).toMatch(/data-lean="over"[^>]*>.*?OVER<\/span>/);
-  });
-  it('list: No lean on the 2-of-4 prop', () => {
-    expect(html).toMatch(/data-lean="none"[^>]*>No lean<\/span>/);
-    expect(html).toContain('2 of last 4');
-  });
-  it('list: lines row (spread · total · moneyline)', () => {
-    expect(html).toContain('LV −1.5');
+    expect(html).toContain('LV -1.5');
     expect(html).toContain('O/U 44.5');
-    expect(html).toContain('LV −125');
+    expect(html).not.toContain('Moneyline');
+    expect(html).not.toContain('data-lines');
   });
-  it('list: no prop leans → a quiet note (typing retired 2026-10-23)', () => {
-    const empty = render(createElement(LeansListView, { week: 7, status: 'ready', groups, props: [], propsState: 'ready' }));
-    expect(empty).toContain('No prop leans this week yet');
-    expect(empty).not.toContain('Track a prop line');
-    expect(render(createElement(LeansListView, { week: 7, status: 'ready', groups, props: [], propsState: 'loading' }))).toContain('Checking this week');
-    expect(empty).toContain(FOOTER);
+  it('games: the card opens the game, so no accordion semantics ("Compare …" label / aria-expanded)', () => {
+    expect(html).not.toContain('aria-label="Compare');
+    expect(html).not.toMatch(/leans-frame-card"><button[^>]*aria-expanded/);
+  });
+  it('games: "N props ›" counts the game’s leaning props; hidden at 0', () => {
+    expect(html).toMatch(/data-props-link[^>]*>2 props ›<\/button>/);
+    const none = list({ board: buildBoard([], new Map()) });
+    expect(none).not.toContain('data-props-link');
+  });
+  it('games: the strongest carousel on top, no board', () => {
+    expect(html).toContain('data-carousel-card');
+    expect(html.indexOf('data-carousel-card')).toBeLessThan(html.indexOf('Data leans UNDER 44.5'));
+    expect(html).not.toContain('data-tier=');
+  });
+  it('props: the board + record line, no game cards', () => {
+    const p = list({ view: 'props' });
+    expect(p).toContain('data-tier="strongest"');
+    expect(p).toContain('data-tier="solid"');
+    expect(p).toContain('How prop leans did on past seasons');
+    expect(p).not.toContain('Data leans UNDER 44.5');
+    expect(p).not.toContain('data-carousel-card');
+  });
+  it('props: loading / error / none notes', () => {
+    expect(list({ view: 'props', board: null, propsState: 'loading' })).toContain('Checking this week');
+    expect(list({ view: 'props', board: null, propsState: 'error' })).toContain('Prop lines didn’t load');
+    expect(list({ view: 'props', board: buildBoard([], new Map()) })).toContain('No prop leans this week yet');
   });
   it('list: empty week', () => {
-    const none = render(createElement(LeansListView, { week: 9, status: 'empty', groups: [], props: [], propsState: 'ready' }));
-    expect(none).toContain('No games this week');
+    expect(list({ week: 9, status: 'empty', groups: [] })).toContain('No games this week');
   });
 });
 
@@ -293,8 +313,10 @@ describe('Leans player vs defense (/leans/player/[playerId])', () => {
 });
 
 describe('Leans track record (honesty note)', () => {
-  it('list: shows the measured prop-lean record under PROP LEANS', () => {
-    const html = render(createElement(LeansListView, { week: 7, status: 'ready', groups: [], props: [], propsState: 'ready' }));
+  it('list: shows the measured prop-lean record under the Props board', () => {
+    const html = render(
+      createElement(LeansListView, { week: 7, view: 'props', status: 'ready', groups: [], board: buildBoard([], new Map()), propsState: 'ready', onView: () => {} }),
+    );
     expect(html).toContain('2025 317–273 (−2.7%) · 2024 439–355 (−5.6%)');
     expect(html).toContain('not an edge');
   });

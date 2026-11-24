@@ -16,7 +16,7 @@ import HitDots from './HitDots';
 import LineBlock from './LineBlock';
 import { DIRECTION, DirArrow } from './direction';
 import { SECTION_LABEL } from './PropCarousel';
-import { propHref } from './PropRow';
+import { propHref } from './propLinks';
 
 const GOLD_TINT = 'color-mix(in srgb, var(--gold-bright) 10%, transparent)';
 
@@ -38,7 +38,8 @@ function FilterButton({ label, count, on, color, tint, side, onClick }: { label:
     >
       {side && <DirArrow side={side} size={14} />}
       {label}
-      <span style={{ opacity: 0.75, fontWeight: 600 }}>{count}</span>
+      {/* Count in the button's own color at weight 600 (the mockup's 75% opacity failed contrast on the red tint). */}
+      <span style={{ fontWeight: 600 }}>{count}</span>
     </button>
   );
 }

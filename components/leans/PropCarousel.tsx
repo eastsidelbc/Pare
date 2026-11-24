@@ -11,7 +11,7 @@ import { gameLabel } from '@/lib/leans/board';
 import { PROP_STAT_TINY, propLineParts } from '@/lib/leans/format';
 import HitDots from './HitDots';
 import { DIRECTION, DirTag } from './direction';
-import { propHref } from './PropRow';
+import { propHref } from './propLinks';
 
 export const SECTION_LABEL = { fontSize: 11, fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase' } as const;
 

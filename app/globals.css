@@ -528,7 +528,7 @@
 .pare-hit44::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
 
 /* Leans list card (components/leans/GameCard.tsx): Home's MatchupCard renders inside one
-   Leans Frame Row that also wraps the lines + lean rows, so the card's OWN frame (inline
+   Leans Frame Row that also wraps the lean row, so the card's OWN frame (inline
    padding / gradient / glow on its root button) is switched off here — only inside
    .leans-frame-card. MatchupCard itself stays untouched; if its frame markup changes,
    update this rule. */

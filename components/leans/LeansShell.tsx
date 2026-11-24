@@ -10,16 +10,21 @@
 
 'use client';
 
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import SiteFooter from '@/components/SiteFooter';
 
-export function LeansShell({ header, children }: { header: ReactNode; children: ReactNode }) {
+/**
+ * `wide` = the Leans list (2 game cards / 2 tiers across on iPad, up to 1040px); pushed
+ * screens keep the 600px column. `mainRef` = the scroller (the list resets it on a view switch).
+ */
+export function LeansShell({ header, children, wide = false, mainRef }: { header: ReactNode; children: ReactNode; wide?: boolean; mainRef?: Ref<HTMLElement> }) {
   return (
     <div className="flex flex-col overflow-hidden" style={{ height: 'var(--app-h, 100dvh)', background: 'var(--bg-deep)' }}>
       {header}
       <main
+        ref={mainRef}
         className="flex-1 min-h-0 overflow-y-auto"
         style={{
           touchAction: 'pan-y',
@@ -27,7 +32,7 @@ export function LeansShell({ header, children }: { header: ReactNode; children: 
           paddingBottom: 'calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px)',
         }}
       >
-        <div className="mx-auto w-full max-w-[600px]">{children}</div>
+        <div className={`mx-auto w-full ${wide ? 'max-w-[1040px]' : 'max-w-[600px]'}`}>{children}</div>
         <SiteFooter />
       </main>
     </div>
