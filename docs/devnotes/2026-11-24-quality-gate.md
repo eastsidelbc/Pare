@@ -50,7 +50,7 @@ server.
 
 - On unchanged `main` code: the 4 dev-only sandbox specs failed, which is how this was found.
 - After the fixes: VERIFY PASSED (596 unit, 64 e2e).
-- At the end of the branch: VERIFY PASSED (630 unit, 74 e2e).
+- At the end of the branch: VERIFY PASSED (632 unit, 74 e2e).
 - No tracked file changed after a run, port 3100 was free, and `.next-verify` was gone.
 
 ## Open risks

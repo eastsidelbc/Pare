@@ -44,7 +44,7 @@ and leans for players tagged OUT. Kobe picked layout **B + V3** over four design
 
 ## How it was verified
 
-- **`npm run verify` → VERIFY PASSED**: typecheck, lint, 630 unit tests, production build,
+- **`npm run verify` → VERIFY PASSED**: typecheck, lint, 632 unit tests, production build,
   74 browser tests on iPhone 393 + iPad 834 (22 skipped = dev-only sandbox specs). Gate:
   `docs/devnotes/2026-11-24-quality-gate.md`.
 - **Unit tests**: `closingOdds.test.ts`, `copy.test.ts` (no bare "0"), `board.test.ts` (OUT/IR
