@@ -195,6 +195,16 @@
     --inj-o: #F87171;
     --inj-ir: #F87171;
 
+    /* Leans direction (design-system §9 rule 3 amendment, 2026-11-24): over / under on prop lines,
+       carousel cards, line blocks, board hit dots. Always with an arrow + word, never color alone.
+       Gold stays "4 of last 4". */
+    --lean-over: #34d399;
+    --lean-over-bg: rgba(52, 211, 153, 0.14);
+    --lean-over-edge: rgba(52, 211, 153, 0.5);
+    --lean-under: #fb7185;
+    --lean-under-bg: rgba(251, 113, 133, 0.14);
+    --lean-under-edge: rgba(251, 113, 133, 0.5);
+
     /* Warning / offline — semantic amber (its own token, not an accent) */
     --warn:      #f59e0b; /* amber — offline/caution surface */
     --warn-text: #713f12; /* dark amber — readable text on --warn */

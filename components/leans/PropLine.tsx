@@ -1,5 +1,5 @@
 /**
- * PropLine — a prop line as a colored arrow + the number: green ▲ over, red ▼ under
+ * PropLine — a prop line as a colored arrow + the number: green ▲ over (--lean-over), red ▼ under (--lean-under)
  * (design-system §9 rule 3 exception: red = under on prop lines only, always paired
  * with green ▲). The arrow is an image with an "over" / "under" label, so a screen
  * reader hears "over 85.5"; its shape carries the meaning without the color.
@@ -23,7 +23,7 @@ export default function PropLine({ side, line, stat }: { side: PropSide; line: n
             style={{
               width: '0.62em',
               height: '0.62em',
-              color: dir === 'over' ? 'var(--green)' : 'var(--red)',
+              color: dir === 'over' ? 'var(--lean-over)' : 'var(--lean-under)',
               transform: dir === 'under' ? 'rotate(180deg)' : undefined,
             }}
           />

@@ -371,12 +371,16 @@ injury badge — **always with the tier word + rank ("Great #30") or the positio
 alone. Team colors stay identity-only (Leans' last-4 bars are neutral `--subtext`). No new colors: the lean
 pill is `--gold` (emphasis — it is *not* tappable) and `--gold-bright` stays for things you tap; a hit dot is
 `--green` (its "win" meaning), a miss a hollow `--muted` ring.
-**Amendment (Leans arrows, 2026-10-23 — Kobe's call):** a prop line's side is a filled arrow, not an "o"/"u"
-letter: **green ▲ `--green` = over, red ▼ `--red` = under** (`components/leans/PropLine.tsx`, prop rows +
-prop cards only). This is a deliberate exception to "red = live / bad rank": it is scoped to prop lines, the
-red ▼ always sits beside the line number and is never shown without its green ▲ counterpart in the same list,
-and the arrow is an image labelled "over" / "under" so a screen reader hears "over 85.5". Lean pills stay
-`--gold`; game totals keep "O/U 44.5" (that's a number, not a side).
+**Amendment (Leans direction colors, 2026-11-24 — Kobe's call; replaces the 2026-10-23 "Leans arrows" one):**
+over / under is a **direction pair**, `--lean-over` `#34d399` (green) and `--lean-under` `#fb7185` (red), with
+`-bg` (14% fill) and `-edge` (50% border) tints. Used **only inside the Leans tab** for direction: the prop line
+arrow (`PropLine`, filled ▲ / ▼), the Props-board line blocks and filter buttons, the carousel cards, and the board's
+compact hit dots. Rules: (1) **never color alone** — always an arrow + the word OVER / UNDER (or the arrow image
+labelled "over" / "under" beside the number, so a screen reader hears "over 85.5"); (2) **gold still means
+"4 of last 4"** (tier label, the "4/4" text, ranks #1–3) and the lean pill stays `--gold`; (3) this is a scoped
+exception to "red = live / bad rank" — elsewhere red keeps that meaning; (4) the full-size prop-card hit dots keep
+`--green` = hit (their "win" meaning). Measured contrast on the 14% tint over `--card-deep-mid`: green **7.58:1**,
+red **5.76:1** (≥ 4.5:1). Game totals keep "O/U 44.5" (that's a number, not a side).
 
 **4. Team identity — logos OR names, behind one switch** (`config/teamIdentity.ts`, 2026-10-06).
 Every team mark renders through `components/ui/TeamIdentity.tsx`: `default` = `'logo'` | `'name'`
