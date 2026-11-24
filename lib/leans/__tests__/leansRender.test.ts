@@ -144,6 +144,23 @@ describe('Leans game screen (/leans/[gameId])', () => {
     expect(html).toContain('LV allows the 1st-most RB pts');
     expect(html).not.toContain('No prop lines yet');
   });
+  it('game: a player who is Out / on IR shows no props at all (lean or not); the count skips them', () => {
+    const withOut = { ...b, players: [...b.players, { ...BIJAN, id: 'out1', name: 'Outa Player', injury: 'O' as const }, { ...BIJAN, id: 'ir1', name: 'Irene Reserve', injury: 'IR' as const }] };
+    const row = (p: Parameters<typeof savedProp>[0]) => {
+      const e = evaluateProp(savedProp(p), withOut);
+      return { e, why: propWhy(e, withOut) };
+    };
+    const html = render(
+      createElement(GameView, {
+        ...base,
+        props: [row({}), row({ id: 'po', playerId: 'out1', playerName: 'Outa Player' }), row({ id: 'pir', playerId: 'ir1', playerName: 'Irene Reserve', line: 300.5 })],
+      }),
+    );
+    expect(html).not.toContain('Outa Player');
+    expect(html).not.toContain('Irene Reserve');
+    expect(html).toContain('1 line');
+    expect(html).not.toContain('Show all');
+  });
 });
 
 describe('Leans prop detail (/leans/prop/[propId])', () => {

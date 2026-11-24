@@ -92,7 +92,7 @@ and leans for players tagged OUT. Kobe picked layout **B + V3** over four design
   mockup's 13px. That's the cost of reusing Home's card unchanged.
 - **Home still has the axe finding** fixed here for Leans: the "Compare X at Y" label doesn't match
   the visible text. Follow-up: give Home a label that starts with the visible text, or `mode="link"`.
-- **Game screen** (`/leans/[gameId]`) still lists props for OUT players (out of scope; follow-up).
+- **Game screen** (`/leans/[gameId]`): Out / IR players' lines are hidden too (Kobe, after the review; `GameView`).
 - **Prop-card hit dots** keep `--green` = hit even for an UNDER (their "win" meaning, per the
   amendment). The board's compact dots use the direction color.
 - **Compact dots** are in game order (oldest → newest), not sorted like the mockup's ●●●○.
