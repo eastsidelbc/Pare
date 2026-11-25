@@ -6,6 +6,9 @@
  * on old finals the first book can carry only a total.
  */
 
+import { parseAmericanOdds, parseSpreadDetails } from './espnScoreboard';
+import type { MatchupOdds } from './schedule';
+
 interface EspnPrice {
   american?: string;
 }
@@ -34,4 +37,26 @@ export const isLiveBook = (o: EspnCoreOddsItem) => /live/i.test(o.provider?.name
 export function pregameBook(odds: EspnCoreOdds | null | undefined): EspnCoreOddsItem | null {
   const pregame = (odds?.items ?? []).filter((o) => !isLiveBook(o));
   return pregame.find((o) => o.details) ?? pregame.find((o) => typeof o.overUnder === 'number') ?? null;
+}
+
+/** One side's moneyline from a Core book: current price, else the plain number, else the opener. */
+export function teamMoneyline(t: EspnTeamOdds | undefined): number | null {
+  const n = t?.moneyLine;
+  return parseAmericanOdds(t?.current?.moneyLine?.american) ?? (typeof n === 'number' && Number.isFinite(n) && n !== 0 ? n : null) ?? parseAmericanOdds(t?.open?.moneyLine?.american);
+}
+
+/**
+ * A Core book → the same odds shape the scoreboard gives (spread text, total, parsed spread line,
+ * moneyline), so a final's closing line works in Leans too. null when the book has no spread.
+ */
+export function coreBookOdds(book: EspnCoreOddsItem | null | undefined): MatchupOdds | null {
+  if (!book?.details) return null;
+  const away = teamMoneyline(book.awayTeamOdds);
+  const home = teamMoneyline(book.homeTeamOdds);
+  return {
+    spread: book.details,
+    overUnder: book.overUnder ?? null,
+    spreadLine: parseSpreadDetails(book.details),
+    moneyline: away == null && home == null ? null : { away, home },
+  };
 }

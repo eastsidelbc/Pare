@@ -13,7 +13,7 @@
 
 import { getTeamByAbbr, type NflTeam } from './teams';
 import { APP_CONSTANTS } from '@/config/constants';
-import { pregameBook, type EspnCoreOdds } from './espnCoreOdds';
+import { coreBookOdds, pregameBook, type EspnCoreOdds } from './espnCoreOdds';
 import {
   mapEspnScoreboard,
   ESPN_SCOREBOARD_URL,
@@ -217,9 +217,8 @@ async function fetchClosingOdds(eventId: string): Promise<MatchupOdds | null> {
     const res = await fetch(url, { next: { revalidate: CLOSING_ODDS_REVALIDATE_SECONDS } });
     if (!res.ok) throw new Error(`odds HTTP ${res.status}`);
     // Not items[0]: on old finals that can be a total-only book or an in-game "Live" book.
-    const o = pregameBook((await res.json()) as EspnCoreOdds);
-    if (!o?.details) return null;
-    return { spread: o.details, overUnder: o.overUnder ?? null };
+    // Same shape as the scoreboard's odds (spread line + moneyline too), so Leans reads finals right.
+    return coreBookOdds(pregameBook((await res.json()) as EspnCoreOdds));
   } catch {
     return null; // best-effort — the card just omits the line
   }

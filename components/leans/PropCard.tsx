@@ -25,7 +25,7 @@ import { PROP_STAT_LABEL } from '@/lib/leans/format';
 import HitDots from './HitDots';
 import LeanPill from './LeanPill';
 import PropLine from './PropLine';
-import { circlePlayer, propHref } from './PropRow';
+import { circlePlayer, propHref } from './propLinks';
 import TierBars from './TierBars';
 import { Bolded, LABEL9, WhyList } from './ui';
 

@@ -58,6 +58,15 @@ export const PROP_STAT_SHORT: Readonly<Record<PropStat, string>> = {
   anytime_td: 'anytime TD',
 };
 
+/** Shortest stat words, for the 92px line block and carousel cards (Leans reorg mockups): "2.5 rec". */
+export const PROP_STAT_TINY: Readonly<Record<PropStat, string>> = {
+  rush_yd: 'rush yds',
+  rec_yd: 'rec yds',
+  rec: 'rec',
+  rush_rec_yd: 'R+R',
+  anytime_td: 'TD',
+};
+
 export interface PropLineParts {
   /** Arrow direction; null = no arrow (anytime TD reads "TD yes" / "TD no"). */
   dir: PropSide | null;
@@ -69,4 +78,14 @@ export interface PropLineParts {
 export function propLineParts(side: PropSide, line: number, stat: PropStat): PropLineParts {
   if (stat === 'anytime_td') return { dir: null, text: side === 'over' ? 'TD yes' : 'TD no' };
   return { dir: side, text: String(line) };
+}
+
+/**
+ * What a line block / carousel card shows for a prop line: the side word (+ an arrow), the big
+ * value and the small stat. Anytime TD is a yes / no with no number and no arrow — "YES · TD ·
+ * anytime", never "↑ OVER / TD yes / TD".
+ */
+export function lineDisplay(side: PropSide, line: number, stat: PropStat): { word: string; arrow: boolean; main: string; sub: string } {
+  if (stat === 'anytime_td') return { word: side === 'over' ? 'YES' : 'NO', arrow: false, main: 'TD', sub: 'anytime' };
+  return { word: side === 'over' ? 'OVER' : 'UNDER', arrow: true, main: propLineParts(side, line, stat).text, sub: PROP_STAT_TINY[stat] };
 }

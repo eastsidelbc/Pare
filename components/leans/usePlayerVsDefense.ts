@@ -15,7 +15,7 @@ import { LEAN_CONFIG } from '@/lib/leans/config';
 import { fpaBefore, gamesBefore, ratingFor, whyFor } from '@/lib/leans/evaluate';
 import type { LeansBundle, LeansPlayer } from '@/lib/leans/types';
 import { MAX_WEEK, type Matchup } from '@/lib/schedule';
-import { circlePlayer } from './PropRow';
+import { circlePlayer } from './propLinks';
 
 export interface PlayerVsDefenseModel {
   rating: MatchupRating | null;

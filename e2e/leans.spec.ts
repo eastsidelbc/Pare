@@ -1,0 +1,139 @@
+/**
+ * Leans reorg (docs/plans/2026-11-24-leans-reorg.md) — browser checks on both projects
+ * (iphone-393, ipad-834) against live data: the Games | Props toggle + `?view=` URL, the
+ * props board / notes, no sideways scroll, and axe (0 serious / critical) on both views.
+ * Data-tolerant: a week with no leaning props shows the quiet note instead of the board.
+ */
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+const toggle = (page: Page, name: 'Games' | 'Props') => page.getByRole('group', { name: 'Leans view' }).getByRole('button', { name, exact: true });
+
+async function noHorizontalScroll(page: Page) {
+  const overflow = await page.evaluate(() => {
+    const main = document.querySelector('main');
+    return {
+      doc: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      main: main ? main.scrollWidth - main.clientWidth : 0,
+    };
+  });
+  expect(overflow).toEqual({ doc: 0, main: 0 });
+}
+
+async function axeClean(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  const bad = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+}
+
+/** The Games view has settled: game cards (or the empty-week card) are in. */
+async function gamesReady(page: Page) {
+  await expect(page.locator('.leans-frame-card, :text("No games this week")').first()).toBeVisible();
+}
+
+/**
+ * The Props view has settled on a board or the "no leans" note. The error note ("Prop lines
+ * didn't load") fails the test loudly — never a silent skip.
+ */
+async function propsReady(page: Page) {
+  await expect(page.locator('[data-tier], [data-board-note], [data-props-note]:not(:has-text("Checking"))').first()).toBeVisible();
+  await expect(page.locator('[data-props-note]'), 'prop lines failed to load').toHaveCount(0);
+}
+
+test.describe('Leans list — Games | Props', () => {
+  test('header: Games | Props toggle (44px targets) + week control; no ★ / gear', async ({ page }) => {
+    await page.goto('/leans');
+    await expect(toggle(page, 'Games')).toHaveAttribute('aria-pressed', 'true');
+    await expect(toggle(page, 'Props')).toHaveAttribute('aria-pressed', 'false');
+    for (const name of ['Games', 'Props'] as const) {
+      const box = await toggle(page, name).boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+    await expect(page.getByRole('button', { name: /Pick your teams|Your teams/ })).toHaveCount(0);
+  });
+
+  test('games view: settles, no sideways scroll, axe clean', async ({ page }) => {
+    await page.goto('/leans');
+    await gamesReady(page);
+    await noHorizontalScroll(page);
+    await axeClean(page);
+  });
+
+  test('switch to Props → ?view=props, board or note, no sideways scroll, axe clean; reload keeps it', async ({ page }) => {
+    await page.goto('/leans');
+    await toggle(page, 'Props').click();
+    await expect(page).toHaveURL(/\/leans\?view=props$/);
+    await expect(toggle(page, 'Props')).toHaveAttribute('aria-pressed', 'true');
+    await propsReady(page);
+    await noHorizontalScroll(page);
+    await axeClean(page);
+
+    await page.reload();
+    await expect(toggle(page, 'Props')).toHaveAttribute('aria-pressed', 'true');
+    await propsReady(page);
+
+    await toggle(page, 'Games').click();
+    await expect(page).toHaveURL(/\/leans$/);
+  });
+
+  test('props board: Over / Under filters keep only that direction', async ({ page }) => {
+    await page.goto('/leans?view=props');
+    await propsReady(page);
+    test.skip((await page.locator('[data-tier]').count()) === 0, 'no leaning props this week');
+    const filter = page.getByRole('group', { name: 'Show over or under leans' });
+    for (const side of ['over', 'under'] as const) {
+      await filter.getByRole('button', { name: new RegExp(`^${side}`, 'i') }).click();
+      await expect(filter.getByRole('button', { name: new RegExp(`^${side}`, 'i') })).toHaveAttribute('aria-pressed', 'true');
+      const other = side === 'over' ? 'under' : 'over';
+      await expect(page.locator(`[data-lineblock="${other}"]`)).toHaveCount(0);
+      await axeClean(page);
+    }
+  });
+
+  test('props board: a row opens the prop, Back returns to the Props view', async ({ page }) => {
+    await page.goto('/leans?view=props');
+    await propsReady(page);
+    const row = page.locator('a[data-rank="1"]');
+    test.skip((await row.count()) === 0, 'no leaning props this week');
+    await row.click();
+    await expect(page).toHaveURL(/\/leans\/prop\//);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/leans\?view=props$/);
+    await expect(toggle(page, 'Props')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('props board: the Under filter is still on after opening a row and going Back', async ({ page }) => {
+    await page.goto('/leans?view=props');
+    await propsReady(page);
+    const filter = page.getByRole('group', { name: 'Show over or under leans' });
+    const under = filter.getByRole('button', { name: /^under/i });
+    test.skip((await page.locator('[data-tier]').count()) === 0, 'no leaning props this week');
+    await under.click();
+    await expect(page).toHaveURL(/\/leans\?view=props&side=under$/);
+    const row = page.locator('a[data-rank="1"]');
+    test.skip((await row.count()) === 0, 'no under leans this week');
+    await row.click();
+    await expect(page).toHaveURL(/\/leans\/prop\//);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/leans\?view=props&side=under$/);
+    await expect(under).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-lineblock="over"]')).toHaveCount(0);
+
+    // Same with the screen's own ‹ Back (inside the app → a real Back, filter kept).
+    await row.click();
+    await expect(page).toHaveURL(/\/leans\/prop\//);
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page).toHaveURL(/\/leans\?view=props&side=under$/);
+  });
+
+  test('a shared prop link: the screen’s Back goes to the Props board', async ({ page, context }) => {
+    await page.goto('/leans?view=props');
+    await propsReady(page);
+    const href = await page.locator('a[data-rank="1"]').first().getAttribute('href').catch(() => null);
+    test.skip(!href, 'no leaning props this week');
+    const fresh = await context.newPage(); // like opening a link someone sent: no app history
+    await fresh.goto(href!);
+    await fresh.getByRole('button', { name: 'Back' }).click();
+    await expect(fresh).toHaveURL(/\/leans\?view=props$/);
+  });
+});

@@ -9,6 +9,8 @@
 
 Read `CLAUDE.md`, `docs/design-system.md` (§9.5 LeanPill and §9 rule 7 glass toggles) and `app/globals.css` `:root` first. Then **plan in plan mode** (save the plan to `docs/plans/2026-11-24-leans-reorg.md`; this prompt and `DECISIONS.md` live in `docs/plans/2026-11-24-leans-reorg/`), wait for my OK, and build on a new branch `feat/leans-reorg`.
 
+**Visual spec:** open `docs/plans/2026-11-24-leans-reorg/mockups.html` and the PNGs next to it (`iphone-games`, `iphone-props`, `iphone-props-over`, `iphone-props-under`, `ipad-games`, `ipad-props`). Match them. The data in them is fixture data (Week 11), so take spacing, sizes, colors and order from them, not the numbers.
+
 ### Goal
 The Leans list (`components/leans/LeansListView.tsx`) dumps ~44 prop rows, sorted alphabetically, above the games. Reorganize it into a **Games | Props** toggle with a strongest-first props board, using the "B + V3" design.
 
@@ -85,7 +87,6 @@ Lay out by width only (no device detection), using the house `CardGrid` / CSS gr
 
 ### 8. Write-up
 - Add a dev note in `docs/devnotes/` and an `[Unreleased]` entry in `CHANGELOG.md`.
-- Add the build outcome to `docs/plans/2026-11-24-leans-reorg/DECISIONS.md`.
 - In your reply, show the key code snippets for each change, each with a short **"micro learning"** explanation and a small analogy (I'm learning to code).
 - Give me the git commands as copy-paste lines (no editor, no pager, `--no-edit` where needed).
 

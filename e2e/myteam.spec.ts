@@ -567,7 +567,9 @@ test.describe('P4 final mockup (FIX-TO-MOCKUP 1–10)', () => {
     await rowButton(page, 'Jordan Hale').click();
     await expect(page.locator('[data-state="expanded"]')).toHaveCount(1);
     const file = info.project.name === 'iphone-393' ? 'phone.png' : 'ipad.png';
-    await page.screenshot({ path: `docs/design/my-team-p4/after/${file}`, animations: 'disabled' });
+    // `npm run verify` must never rewrite tracked files: it saves into the test's output folder.
+    const path = process.env.PW_BASE_URL ? info.outputPath(file) : `docs/design/my-team-p4/after/${file}`;
+    await page.screenshot({ path, animations: 'disabled' });
   });
 });
 
@@ -575,7 +577,7 @@ test.describe('P4 final mockup (FIX-TO-MOCKUP 1–10)', () => {
 test.describe('P6 game day (sandbox)', () => {
   // /sandbox/myteam is dev-only (404 in production builds, app/sandbox/myteam/page.tsx) and CI
   // tests the production build, so this group runs only locally against `npm run dev`.
-  test.skip(!!process.env.CI, 'sandbox page is dev-only (404 in production builds)');
+  test.skip(!!process.env.CI || !!process.env.PW_BASE_URL, 'sandbox page is dev-only (404 in production builds: CI and npm run verify)');
   const frame = (page: Page) => page.locator('[data-state="game-day"]');
 
   test('points beside the meter (meter never hidden), small starters total with aria-live, no total card', async ({ page }) => {

@@ -32,7 +32,8 @@ export function leanText(r: Pick<LeanResult, 'verdict' | 'side'>, ctx: LeanTextC
     case 'side': {
       const side = r.side ?? 'home';
       const team = side === 'away' ? ctx.awayTeam : ctx.homeTeam;
-      if (ctx.kind === 'spread' && ctx.withNumber) return `Data leans ${team} ${num(lineFor(side, ctx.awayTeam, ctx.homeTeam, ctx.spreadLine ?? null))}`;
+      // No spread line (pick'em, or a final's book without one) → no number, never "BUF 0".
+      if (ctx.kind === 'spread' && ctx.withNumber && ctx.spreadLine) return `Data leans ${team} ${num(lineFor(side, ctx.awayTeam, ctx.homeTeam, ctx.spreadLine))}`;
       return `Data leans ${team}`;
     }
     case 'not-enough':

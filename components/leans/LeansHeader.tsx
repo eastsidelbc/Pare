@@ -1,58 +1,41 @@
 /**
- * LeansHeader — the Leans list's fixed top bar (A2-bets-list): Home's "H1 · Inline"
- * header (design-system §9 rule 7) with a gold-bright LEANS label. Right side = the
- * same ★ (Your teams sheet), WeekControl capsule and gear as Home.
+ * LeansHeader — the Leans list's fixed top bar (Leans reorg, mockup iphone-games.png): a big
+ * **Games | Props** glass toggle where the "Pare LEANS" title was, WeekControl on the right.
+ * ★ and the gear stay on Home only (no room for four controls at 393px). 68px row; widens with
+ * the list on iPad. The page title stays for screen readers.
  */
 
 'use client';
 
-import { Star } from 'lucide-react';
 import WeekControl from '@/components/schedule/WeekControl';
-import SettingsGearButton from '@/components/schedule/SettingsGearButton';
-import { useFavorites } from '@/components/FavoritesProvider';
+import type { LeansView } from '@/lib/leans/url';
+import ViewToggle from './ViewToggle';
+
+export type { LeansView };
+
+const VIEWS = [
+  { id: 'games', label: 'Games' },
+  { id: 'props', label: 'Props' },
+] as const;
 
 interface LeansHeaderProps {
   week: number;
+  view: LeansView;
+  onView: (v: LeansView) => void;
   onStep: (dir: -1 | 1) => void;
   onJump: (week: number) => void;
 }
 
-export default function LeansHeader({ week, onStep, onJump }: LeansHeaderProps) {
-  const { teams: favTeams, openSheet } = useFavorites();
+export default function LeansHeader({ week, view, onView, onStep, onJump }: LeansHeaderProps) {
   return (
     <header
       className="flex-none border-b"
       style={{ background: 'var(--bg-deep)', borderColor: 'var(--hairline)', paddingTop: 'env(safe-area-inset-top)' }}
     >
-      <div className="mx-auto flex h-[52px] w-full max-w-[600px] items-center justify-between px-4">
-        <h1 className="whitespace-nowrap font-black tracking-tight" style={{ fontSize: '20px', color: 'var(--text)' }}>
-          Pare
-          <span
-            className="ml-1.5 font-bold"
-            style={{ fontSize: '9.5px', letterSpacing: '0.26em', textTransform: 'uppercase', color: 'var(--gold-bright)' }}
-          >
-            LEANS
-          </span>
-        </h1>
-        <div className="flex items-center" style={{ gap: 2 }}>
-          <button
-            type="button"
-            onClick={openSheet}
-            aria-label={favTeams.length ? `Your teams (${favTeams.length})` : 'Pick your teams'}
-            className="flex items-center justify-center rounded-full touch-optimized active:opacity-70"
-            style={{ width: 44, height: 44 }}
-          >
-            <Star
-              size={20}
-              strokeWidth={1.8}
-              fill={favTeams.length ? 'currentColor' : 'none'}
-              style={{ color: 'var(--gold-bright)' }}
-              aria-hidden
-            />
-          </button>
-          <WeekControl activeWeek={week} onStep={onStep} onJump={onJump} />
-          <SettingsGearButton />
-        </div>
+      <h1 className="sr-only">Pare Leans</h1>
+      <div className="mx-auto flex h-[68px] w-full max-w-[1040px] items-center justify-between px-4 md:px-6" style={{ gap: 10 }}>
+        <ViewToggle id="leans-view" label="Leans view" size="lg" options={VIEWS} value={view} onChange={onView} />
+        <WeekControl activeWeek={week} onStep={onStep} onJump={onJump} />
       </div>
     </header>
   );

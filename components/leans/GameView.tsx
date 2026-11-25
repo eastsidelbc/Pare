@@ -17,6 +17,7 @@ import MatchupHero from '@/components/compare/MatchupHero';
 import { LIST_CARD } from '@/components/myteam/style';
 import type { EvaluatedProp, WhyRow } from '@/lib/leans/evaluate';
 import { isLean } from '@/lib/leans/autoProps';
+import { isOut } from '@/lib/leans/board';
 import type { GameLeans, LeagueForm } from '@/lib/leans/gameLean';
 import type { GameMarket } from '@/lib/leans/market';
 import { formatKickoff, type Matchup } from '@/lib/schedule';
@@ -49,16 +50,18 @@ export interface GameViewProps {
   onToggleStats: () => void;
   /** The inline Compare pane (container-built; shown while `statsOpen`). */
   compare: ReactNode;
-  /** This game's props from the book feed, leans first (GameScreen sorts). */
+  /** This game's props from the book feed, leans first (GameScreen sorts). Out / IR players are dropped here. */
   props: ReadonlyArray<{ e: EvaluatedProp; why: WhyRow[] }>;
   propsState?: 'loading' | 'ready' | 'error';
   /** Market facts (lib/leans/market.ts); the card hides while null. */
   market?: GameMarket | null;
 }
 
-export default function GameView({ matchup, leans, league, openLine, onToggleLine, statsOpen, onToggleStats, compare, props, propsState = 'ready', market = null }: GameViewProps) {
+export default function GameView({ matchup, leans, league, openLine, onToggleLine, statsOpen, onToggleStats, compare, props: bookProps, propsState = 'ready', market = null }: GameViewProps) {
   const { a, b } = getMatchupPalettes(matchup.away.name, matchup.home.name);
   const [showAll, setShowAll] = useState(false);
+  // A player who is Out / on IR won't play: none of his lines are shown (same rule as the list board).
+  const props = bookProps.filter(({ e }) => !isOut(e));
   const leaning = props.filter(({ e }) => isLean(e));
   const shown = showAll ? props : leaning;
   const hidden = props.length - leaning.length;

@@ -1,0 +1,146 @@
+/**
+ * Props board model (lib/leans/board.ts, plan docs/plans/2026-11-24-leans-reorg.md Task 3):
+ * OUT / IR players excluded, strongest (4 of 4) and solid (3 of 4) tiers, strongest-first sort,
+ * counts that always add up.
+ */
+import { describe, expect, it } from 'vitest';
+import { buildBoard, filterBoard, gameLabel, isOut, propsPerGame, splitShare, tierLabel } from '../board';
+import { LEAN_CONFIG } from '../config';
+import type { EvaluatedProp } from '../evaluate';
+import type { InjuryTag } from '@/lib/myteam/types';
+import type { PropSide, PropStat } from '../types';
+
+interface Spec {
+  id: string;
+  name?: string;
+  game?: string;
+  side?: PropSide;
+  /** Games on the lean side within the last 4. */
+  hits?: number;
+  games?: number;
+  injury?: InjuryTag | null;
+  stat?: PropStat;
+  verdict?: 'over' | 'under' | 'none' | 'not-enough';
+}
+
+/** A synthetic evaluated prop: only the fields the board reads are meaningful. */
+function ep(s: Spec): EvaluatedProp {
+  const side = s.side ?? 'over';
+  const games = s.games ?? 4;
+  const hits = s.hits ?? 4;
+  const verdict = s.verdict ?? side;
+  const name = s.name ?? `Player ${s.id}`;
+  return {
+    prop: {
+      id: s.id, gameId: s.game ?? 'g1', week: 11, playerId: `pl-${name}`, playerName: name, position: 'WR', team: 'NYJ', opp: 'LAC', home: false,
+      stat: s.stat ?? 'rec', side, line: 2.5, createdAt: '',
+    },
+    player: { id: `pl-${name}`, name, position: 'WR', team: 'NYJ', injury: s.injury ?? null, games: [] },
+    rating: null,
+    ratingOf: 0,
+    lean: {
+      verdict, signals: [], okCount: 3, summary: '', short: '', hits: [],
+      last: { over: side === 'over' ? hits : games - hits, games },
+      season: { over: 0, games: 0 },
+    },
+  };
+}
+
+const KO = new Map([
+  ['early', Date.parse('2026-11-22T18:00:00Z')],
+  ['late', Date.parse('2026-11-22T21:25:00Z')],
+  ['g1', Date.parse('2026-11-22T18:00:00Z')],
+]);
+
+describe('board', () => {
+  it('board: OUT and IR props are excluded from carousel, tiers and counts', () => {
+    const b = buildBoard(
+      [ep({ id: 'a', name: 'Out Guy', injury: 'O' }), ep({ id: 'b', name: 'Out Guy', injury: 'O', stat: 'rec_yd' }), ep({ id: 'c', name: 'IR Guy', injury: 'IR' }), ep({ id: 'd', name: 'Q Guy', injury: 'Q' })],
+      KO,
+    );
+    expect(b.counts.excludedOut).toBe(3);
+    const ids = [...b.carousel, ...b.strongest, ...b.solid].map((p) => p.e.prop.id);
+    expect(ids).not.toContain('a');
+    expect(ids).not.toContain('b');
+    expect(ids).not.toContain('c');
+    expect(b.strongest.map((p) => p.e.prop.id)).toEqual(['d']);
+    expect(isOut(ep({ id: 'x', injury: 'D' }))).toBe(false);
+  });
+
+  it('board: only leaning props make the board', () => {
+    const b = buildBoard([ep({ id: 'n', verdict: 'none' }), ep({ id: 'ne', verdict: 'not-enough' }), ep({ id: 'y' })], KO);
+    expect([...b.strongest, ...b.solid].map((p) => p.e.prop.id)).toEqual(['y']);
+  });
+
+  it('board: perfect first, then by kickoff', () => {
+    const b = buildBoard([ep({ id: 'late4', game: 'late' }), ep({ id: 'early3', game: 'early', hits: 3 }), ep({ id: 'early4', game: 'early' })], KO);
+    expect(b.strongest.map((p) => p.e.prop.id)).toEqual(['early4', 'late4']);
+    expect(b.solid.map((p) => p.e.prop.id)).toEqual(['early3']);
+    expect(b.strongest[0]).toMatchObject({ tier: 'strongest', hits: 4, games: 4, side: 'over' });
+    expect(b.solid[0]).toMatchObject({ tier: 'solid', hits: 3, games: 4 });
+  });
+
+  it('board: an UNDER lean counts its unders as hits', () => {
+    const b = buildBoard([ep({ id: 'u', side: 'under', hits: 4 })], KO);
+    expect(b.strongest[0]).toMatchObject({ side: 'under', hits: 4, tier: 'strongest' });
+  });
+
+  it('board: ties by kickoff then name; unknown kickoff sorts last', () => {
+    const b = buildBoard([ep({ id: 'z', name: 'Zed', game: 'nowhere' }), ep({ id: 'b', name: 'Bo', game: 'early' }), ep({ id: 'a', name: 'Al', game: 'early' })], KO);
+    expect(b.strongest.map((p) => p.e.prop.id)).toEqual(['a', 'b', 'z']);
+    expect(b.strongest[2].kickoff).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it('board: carousel = the 4-of-4 props by kickoff, then name', () => {
+    const b = buildBoard([ep({ id: 'late', name: 'Al', game: 'late' }), ep({ id: 'e2', name: 'Bo', game: 'early' }), ep({ id: 'e1', name: 'Al', game: 'early' }), ep({ id: 's', hits: 3 })], KO);
+    expect(b.carousel.map((p) => p.e.prop.id)).toEqual(['e1', 'e2', 'late']);
+  });
+
+  it('board: counts invariant', () => {
+    const list = [
+      ep({ id: '1' }), ep({ id: '2', side: 'under' }), ep({ id: '3', hits: 3 }), ep({ id: '4', side: 'under', hits: 3 }),
+      ep({ id: '5', injury: 'O' }), ep({ id: '6', verdict: 'none' }),
+    ];
+    const { counts } = buildBoard(list, KO);
+    expect(counts).toEqual({ carousel: 2, strongest: 2, solid: 2, over: 2, under: 2, excludedOut: 1 });
+    expect(counts.strongest + counts.solid).toBe(counts.over + counts.under);
+    expect(counts.carousel).toBe(counts.strongest);
+  });
+
+  it('board: filter over/under keeps tiers; splitShare 0/0 on empty', () => {
+    const b = buildBoard([ep({ id: 'o4' }), ep({ id: 'o3', hits: 3 }), ep({ id: 'u4', side: 'under' })], KO);
+    const over = filterBoard(b, 'over');
+    expect(over.strongest.map((p) => p.e.prop.id)).toEqual(['o4']);
+    expect(over.solid.map((p) => p.e.prop.id)).toEqual(['o3']);
+    expect(filterBoard(b, 'under').strongest.map((p) => p.e.prop.id)).toEqual(['u4']);
+    expect(filterBoard(b, 'under').solid).toEqual([]);
+    expect(filterBoard(b, 'all').strongest).toHaveLength(2);
+    expect(splitShare(b.counts)).toEqual({ over: 2 / 3, under: 1 / 3 });
+    expect(splitShare(buildBoard([], KO).counts)).toEqual({ over: 0, under: 0 });
+  });
+});
+
+describe('gameLabel', () => {
+  it('gameLabel: away @ home from either side', () => {
+    expect(gameLabel({ team: 'LAC', opp: 'NYJ', home: true })).toBe('NYJ @ LAC');
+    expect(gameLabel({ team: 'NYJ', opp: 'LAC', home: false })).toBe('NYJ @ LAC');
+  });
+});
+
+describe('propsPerGame', () => {
+  it('propsPerGame: counts leaning props per game, OUT excluded; a game with none is absent', () => {
+    const b = buildBoard([ep({ id: '1', game: 'early' }), ep({ id: '2', game: 'early', hits: 3 }), ep({ id: '3', game: 'late', injury: 'O' }), ep({ id: '4', game: 'late', verdict: 'none' })], KO);
+    const m = propsPerGame(b);
+    expect(m.get('early')).toBe(2);
+    expect(m.has('late')).toBe(false);
+  });
+});
+
+describe('tierLabel', () => {
+  it('reads the window from the lean settings (today: 4 of last 4 / 3 of last 4)', () => {
+    expect(tierLabel('strongest')).toBe(`Strongest · ${LEAN_CONFIG.lastN} of last ${LEAN_CONFIG.lastN}`);
+    expect(tierLabel('solid')).toBe(`Solid · ${LEAN_CONFIG.prop.lastOverMin} of last ${LEAN_CONFIG.lastN}`);
+    expect(tierLabel('strongest')).toBe('Strongest · 4 of last 4');
+    expect(tierLabel('solid')).toBe('Solid · 3 of last 4');
+  });
+});

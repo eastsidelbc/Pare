@@ -30,7 +30,7 @@ import type { Matchup } from '@/lib/schedule';
 import type { PropTables } from '@/lib/leans/tables';
 import GameLog from './GameLog';
 import LeansFooter from './LeansFooter';
-import { circlePlayer } from './PropRow';
+import { circlePlayer } from './propLinks';
 import { LABEL9, WhyList } from './ui';
 
 export interface PlayerVsDefenseViewProps {

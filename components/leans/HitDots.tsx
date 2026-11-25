@@ -1,14 +1,50 @@
 /**
- * HitDots — one column per recent game: dot (hit = `--green` + soft glow, its "win"
- * meaning; miss = hollow `--muted` ring), the stat value, the week (B2).
- * Hit = on the side the user typed (an UNDER line: under the number = hit).
+ * HitDots — one mark per recent game.
+ *
+ * - `full` (prop card, B2): a column per game — dot (hit = `--green` + soft glow, its "win"
+ *   meaning; miss = hollow `--muted` ring), the stat value, the week. Last 6 games.
+ * - `compact` (Props board rows + carousel cards, Leans reorg): just the last N dots (N =
+ *   `LEAN_CONFIG.lastN`), 7px, filled in the direction color (`--lean-over` / `--lean-under`),
+ *   empty `--matchup-track`; a soft glow in that color when every dot hit. Oldest → newest.
+ *
+ * Hit = on the side shown (an UNDER line: under the number = hit).
  */
 
 import { LEAN_CONFIG } from '@/lib/leans/config';
 import type { PropHit } from '@/lib/leans/propLean';
 import type { PropSide } from '@/lib/leans/types';
 
-export default function HitDots({ hits, side }: { hits: readonly PropHit[]; side: PropSide }) {
+const isHit = (h: PropHit, side: PropSide) => (side === 'over' ? h.over : !h.over);
+
+function CompactDots({ hits, side }: { hits: readonly PropHit[]; side: PropSide }) {
+  const shown = hits.slice(-LEAN_CONFIG.lastN);
+  const n = shown.filter((h) => isHit(h, side)).length;
+  const perfect = shown.length > 0 && n === shown.length;
+  const color = side === 'over' ? 'var(--lean-over)' : 'var(--lean-under)';
+  return (
+    <span data-dots="compact" role="img" aria-label={`${n} of last ${shown.length} ${side}`} className="inline-flex flex-none items-center" style={{ gap: 3 }}>
+      {shown.map((h) => {
+        const hit = isHit(h, side);
+        return (
+          <span
+            key={h.week}
+            data-hit={hit ? 'yes' : 'no'}
+            className="block rounded-full"
+            style={{
+              width: 7,
+              height: 7,
+              background: hit ? color : 'var(--matchup-track)',
+              boxShadow: hit && perfect ? `0 0 6px ${color}` : undefined,
+            }}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
+export default function HitDots({ hits, side, variant = 'full' }: { hits: readonly PropHit[]; side: PropSide; variant?: 'full' | 'compact' }) {
+  if (variant === 'compact') return <CompactDots hits={hits} side={side} />;
   const shown = hits.slice(-LEAN_CONFIG.prop.dotsShown);
   return (
     <ol
@@ -18,7 +54,7 @@ export default function HitDots({ hits, side }: { hits: readonly PropHit[]; side
       style={{ gap: 4, gridTemplateColumns: `repeat(${LEAN_CONFIG.prop.dotsShown}, minmax(0, 1fr))`, lineHeight: 'normal' }}
     >
       {shown.map((h) => {
-        const hit = side === 'over' ? h.over : !h.over;
+        const hit = isHit(h, side);
         return (
           <li key={h.week} data-hit={hit ? 'yes' : 'no'} className="flex flex-col items-center" style={{ gap: 3 }}>
             <span
