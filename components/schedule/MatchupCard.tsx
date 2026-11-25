@@ -52,9 +52,10 @@ interface MatchupCardProps {
   /** Toggle the accordion for this row. */
   onToggle?: () => void;
   /**
-   * `accordion` (Home, default): "Compare X at Y" label + aria-expanded. `link` (Leans list —
-   * the tap opens the game screen): no accordion semantics; the button's name comes from what
-   * it shows (nicknames, records, time, line), so it matches the visible text (WCAG 2.5.3).
+   * `accordion` (Home, default): aria-expanded (the tap opens the inline compare). `link`
+   * (Leans list — the tap opens the game screen): no accordion semantics. In both, the
+   * button's name comes from what it shows (nicknames, records, time, line), so it matches
+   * the visible text (WCAG 2.5.3; Home's old "Compare X at Y" label didn't, 2026-11-24).
    */
   mode?: 'accordion' | 'link';
 }
@@ -97,12 +98,12 @@ function TeamBlock({
         className={`flex items-center whitespace-nowrap ${isRight ? 'justify-end' : ''}`}
         style={{ gap: 4, fontSize: 24, fontWeight: 900, lineHeight: 1, letterSpacing: '0.01em', color: palette.line }}
       >
-        {favorite && isRight && <Star size={13} fill="currentColor" strokeWidth={0} aria-label="Your team" />}
+        {favorite && isRight && <Star size={13} fill="currentColor" strokeWidth={0} role="img" aria-label="Your team" />}
         {/* Logo mode: 26px → team column 26 + 4 + 15 = 45px, inside the row's 46px content box
-            (64 − 2×9 padding) → no card height change. Decorative: the card button's aria-label
-            already names both teams. */}
+            (64 − 2×9 padding) → no card height change. Decorative: the nickname below already
+            names the team in the card button's name. */}
         <TeamIdentity abbr={abbr} surface="home" size={26} decorative>{abbr}</TeamIdentity>
-        {favorite && !isRight && <Star size={13} fill="currentColor" strokeWidth={0} aria-label="Your team" />}
+        {favorite && !isRight && <Star size={13} fill="currentColor" strokeWidth={0} role="img" aria-label="Your team" />}
       </div>
       <div
         className="truncate"
@@ -192,7 +193,6 @@ export default function MatchupCard({ matchup, isOpen = false, onToggle, mode = 
       type="button"
       onClick={onToggle}
       aria-expanded={mode === 'accordion' ? isOpen : undefined}
-      aria-label={mode === 'accordion' ? `${favAway || favHome ? 'Your team: ' : ''}Compare ${away.name} at ${home.name}` : undefined}
       whileTap={{ scale: 0.985 }}
       className="block w-full touch-optimized"
       style={frameStyle}

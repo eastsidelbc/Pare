@@ -103,6 +103,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   - iOS: `SettingsView` restyled to S2 — same native grouped list, gold tint, BgDeep background, deep-navy rows, white titles with gold icons + chevrons, "Email support" row, Pare LLC footer, half-height sheet with grab handle (drag to full).
 
 ### Fixed
+- **Home: screen readers and voice control read what the cards show** (2026-11-24, branch `fix/home-matchup-label`) — a matchup card was announced as "Compare Atlanta Falcons at Las Vegas Raiders", which isn't what the card shows, so saying what you see ("tap ATL") in Voice Control didn't match it. It's now named by its visible text ("ATL Falcons 3–7 … Raiders") and still says expanded / collapsed. Same fix for the team chips in the first-launch picker and the Your-teams sheet (the abbreviation they show, then the full team name). Home now has axe checks in `npm run verify` (0 serious / critical).
+  - See: `docs/devnotes/2026-11-24-home-matchup-label.md`.
 - **Leans: "Data leans BUF 0" and a blank moneyline on past weeks** (2026-11-24, branch `feat/leans-reorg`) — finished games get their line from ESPN's per-game odds (the scoreboard drops it), and that fallback kept only the spread text + total. It now also keeps the parsed spread line and both moneylines (game screen moneyline works on past weeks); a lean with no spread line shows no number.
   - See: `docs/devnotes/2026-11-24-leans-reorg.md`. `coreBookOdds` (`lib/espnCoreOdds.ts`).
 - **Leans: Back on a shared prop link left Pare** (2026-11-24, branch `feat/leans-reorg`) — a prop opened from a link (fresh tab) took you back out of the site; now it goes to the Props board. Back from inside the app is unchanged.

@@ -43,8 +43,8 @@ server.
 - **Prettier check**: the repo has no Prettier, and `--check` would fail on every file.
 - **Screenshot baselines**: Leans and Home show live weekly data, so baselines would flake every week.
 - **`STATUS.md`**: `CHANGELOG.md` is the state authority (CLAUDE.md).
-- **Axe on every page**: only Leans for now. Home already has one known finding, a
-  `label-content-name-mismatch` on `MatchupCard` (see `2026-11-24-leans-reorg.md`).
+- **Axe on every page**: Leans, plus Home since `2026-11-24-home-matchup-label.md` (which fixed
+  Home's `label-content-name-mismatch`). Compare, Leaders, Fantasy and Standings aren't covered yet.
 
 ## How it was verified
 
