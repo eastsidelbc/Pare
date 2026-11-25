@@ -60,7 +60,6 @@ function TeamGrid({ selected, onToggle, conference, variant = 'chip' }: TeamGrid
                 type="button"
                 onClick={() => onToggle(t.abbr)}
                 aria-pressed={on}
-                aria-label={`${t.name}${on ? ', in Your teams' : ''}`}
                 className="flex flex-col items-center justify-center touch-optimized active:scale-[0.97]"
                 style={{
                   height: tile ? 64 : 44,
@@ -83,6 +82,9 @@ function TeamGrid({ selected, onToggle, conference, variant = 'chip' }: TeamGrid
                   </TeamIdentity>
                 </span>
                 {tile && <span style={{ fontSize: 9, fontWeight: 600, color: 'var(--subtext)' }}>{t.nickname}</span>}
+                {/* Name = the visible text + the full name (WCAG 2.5.3: an aria-label of just
+                    "Dallas Cowboys" didn't contain the visible "DAL"). aria-pressed = picked. */}
+                <span className="sr-only">{t.name}</span>
               </button>
             );
           })}

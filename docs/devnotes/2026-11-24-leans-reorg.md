@@ -91,7 +91,7 @@ and leans for players tagged OUT. Kobe picked layout **B + V3** over four design
 **Still deferred:**
 - After a verify run, the git-ignored `next-env.d.ts` points at the deleted `.next-verify` types.
   Harmless, and the next dev / build rewrites it.
-- Home's "Compare X at Y" screen-reader label: Kobe chose a separate small fix (below).
+- Home's "Compare X at Y" screen-reader label: done separately, `docs/devnotes/2026-11-24-home-matchup-label.md`.
 
 ## Open risks / for Kobe to check on device
 
@@ -100,8 +100,7 @@ and leans for players tagged OUT. Kobe picked layout **B + V3** over four design
   layout in iPad portrait and landscape.
 - **Card centre**: the game card's spread / O/U comes from Home's card (9px, muted), smaller than the
   mockup's 13px. That's the cost of reusing Home's card unchanged.
-- **Home still has the axe finding** fixed here for Leans: the "Compare X at Y" label doesn't match
-  the visible text. Follow-up: give Home a label that starts with the visible text, or `mode="link"`.
+- **Home's axe finding** (the "Compare X at Y" label): fixed in `docs/devnotes/2026-11-24-home-matchup-label.md`.
 - **Game screen** (`/leans/[gameId]`): Out / IR players' lines are hidden too (Kobe, after the review; `GameView`).
 - **Prop-card hit dots** keep `--green` = hit even for an UNDER (their "win" meaning, per the
   amendment). The board's compact dots use the direction color.
