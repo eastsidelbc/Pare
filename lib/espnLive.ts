@@ -13,12 +13,14 @@
  *   timeout always applies and our STALE/502 answer beats the browser's give-up.
  * - Memory is the only cache, per Node process (single PM2 fork assumed — see
  *   docs/adr/2026-10-12-live-scores-proxy.md).
- * - We gzip 200s ourselves (`next start` sends route handlers uncompressed): the
- *   scoreboard at most once per upstream fetch per fresh/stale variant, the
- *   summary per response and only from 1 KB.
+ * - Plain JSON only; we never compress here. Next ≥ 15.5.29 drops a route's own
+ *   encoding + length headers but still sends its bytes, so a route that gzips
+ *   ships gzip with no label (and Cloudflare then wraps it again): nobody can
+ *   parse it. Measured on the production server: `next start` sends route
+ *   handlers uncompressed and Cloudflare compresses for the browser
+ *   (docs/devnotes/2026-11-26-live-double-gzip.md).
  */
 import 'server-only';
-import { gzipSync } from 'node:zlib';
 import { NextResponse } from 'next/server';
 import { createCallBudget, createLiveCache, LiveBudgetError, type LiveResult } from '@/lib/apiCache';
 import { ESPN_SCOREBOARD_URL, mapEspnScoreboard, type EspnScoreboard } from '@/lib/espnScoreboard';
@@ -59,19 +61,13 @@ export async function espnLiveJson<T>(url: string): Promise<T> {
 
 // ── scoreboard ──────────────────────────────────────────────────────────
 
-/** A response body as text, plus its gzip (filled in lazily, at most once). */
-export interface WireBody {
-  text: string;
-  gz: Uint8Array<ArrayBuffer> | null;
-}
-
 export interface ScoreboardEntry {
   week: number;
   matchups: Matchup[];
   /** `matchups` serialized once per upstream fetch, so hot reads never re-stringify. */
   matchupsJson: string;
-  /** Full body per variant (HIT/MISS → fresh, STALE → stale), built + gzipped once per fetch. */
-  wire: { fresh?: WireBody; stale?: WireBody };
+  /** Full body per variant (HIT/MISS → fresh, STALE → stale), built once per fetch. */
+  wire: { fresh?: string; stale?: string };
 }
 
 const scoreboardCache = createLiveCache<ScoreboardEntry>({
@@ -105,9 +101,9 @@ export function scoreboardBody({ value, status, updatedAt }: LiveResult<Scoreboa
  * upstream fetch (same `updatedAt` for every HIT/MISS/STALE of it), so HIT and
  * MISS share the fresh text and every STALE shares the stale text.
  */
-export function scoreboardWire(result: LiveResult<ScoreboardEntry>): WireBody {
+export function scoreboardWire(result: LiveResult<ScoreboardEntry>): string {
   const variant = result.status === 'STALE' ? 'stale' : 'fresh';
-  return (result.value.wire[variant] ??= { text: scoreboardBody(result), gz: null });
+  return (result.value.wire[variant] ??= scoreboardBody(result));
 }
 
 // ── summary (post-game box score) ───────────────────────────────────────
@@ -183,31 +179,16 @@ export function isValidEventId(v: string | null): v is string {
   return v !== null && /^\d{6,12}$/.test(v);
 }
 
-/** Plain-string bodies below this go out uncompressed (gzip overhead isn't worth it). */
-export const GZIP_MIN_BYTES = 1024;
-
-/** True only for an explicit `gzip` token with q > 0 (null, empty, `br`, `identity`, `gzip;q=0` → false). */
-export function acceptsGzip(header: string | null): boolean {
-  if (!header) return false;
-  return header.split(',').some((part) => {
-    const [coding, ...params] = part.trim().toLowerCase().split(';');
-    if (coding.trim() !== 'gzip') return false;
-    const q = params.map((p) => p.trim()).find((p) => p.startsWith('q='));
-    return q === undefined || Number(q.slice(2)) > 0;
-  });
-}
-
 /**
  * 200 with a shared-cache header sized to the REMAINING freshness (a HIT at
  * 9s of 10s must not let an edge cache keep it another 10s). Browsers ignore
  * s-maxage; the hooks fetch no-store anyway.
  *
- * gzip when the client accepts it: a WireBody (scoreboard) is compressed once and
- * kept; a plain string (summary — Sleeper points differ per response) is
- * compressed per response, and only from GZIP_MIN_BYTES. `Vary: Accept-Encoding`
- * on every 200 so a shared cache never hands gzip to a client that didn't ask.
+ * Always plain JSON text: compression belongs to the server (`next start`
+ * `compress: true`, then Cloudflare), never to this route — see the header comment.
+ * `Vary: Accept-Encoding` stays so a shared cache keys on it whichever layer compresses.
  */
-export function liveOk(req: Request, body: string | WireBody, result: LiveResult<unknown>): NextResponse {
+export function liveOk(body: string, result: LiveResult<unknown>): NextResponse {
   const maxAge = Math.max(1, Math.ceil(result.freshForMs / 1000));
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -215,14 +196,7 @@ export function liveOk(req: Request, body: string | WireBody, result: LiveResult
     'X-Pare-Cache': result.status,
     Vary: 'Accept-Encoding',
   };
-  const text = typeof body === 'string' ? body : body.text;
-  const small = typeof body === 'string' && Buffer.byteLength(body) < GZIP_MIN_BYTES;
-  if (small || !acceptsGzip(req.headers.get('accept-encoding'))) return new NextResponse(text, { headers });
-
-  const gz = typeof body === 'string' ? new Uint8Array(gzipSync(body)) : (body.gz ??= new Uint8Array(gzipSync(body.text)));
-  headers['Content-Encoding'] = 'gzip';
-  headers['Content-Length'] = String(gz.byteLength);
-  return new NextResponse(gz, { headers });
+  return new NextResponse(body, { headers });
 }
 
 export function liveFail(status: 400 | 502 | 503, error: 'invalid-week' | 'invalid-event' | 'upstream' | 'busy'): NextResponse {

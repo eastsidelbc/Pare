@@ -1,5 +1,13 @@
 # Live scores lag + finished games lost their box score: audit (2026-11-26)
 
+> **Correction (2026-11-26, during the Phase 1 fix):** the second gzip layer is **Cloudflare's**,
+> not Next's `compress`. A production `next start` of the live commit (3121651) answers
+> `/api/schedule` with no `Content-Encoding`, even when the request accepts gzip. On
+> `/api/live/*` it sends our gzip bytes with the header stripped (one layer, unlabeled), and
+> Cloudflare then encodes that body again. The root cause (Next 15.5.29 drops the route's
+> `Content-Encoding`) and the fix are the same. Read "compress gzips them a second time" below as
+> "Cloudflare encodes them a second time". Details: `docs/devnotes/2026-11-26-live-double-gzip.md`.
+
 Audit only. No app code was changed. Prompt: [PROMPT.md](2026-11-26-live-audit/PROMPT.md).
 Evidence: [2026-11-26-live-audit/](2026-11-26-live-audit/).
 

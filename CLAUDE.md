@@ -47,7 +47,7 @@ If anything Kobe asks for goes against standard practice or what an experienced 
 
 All live from free public APIs — **no** CSV/PFR layer (removed 2026-10-01). Endpoints + gotchas: `DATA_SOURCES.md`.
 
-- **Schedule + live scores:** ESPN scoreboard (`lib/espnScoreboard.ts` mapper, `lib/schedule.ts`). Betting line kept for any game state; closing-odds fallback cached 6h. Live scores + box scores go through our proxy `/api/live/scoreboard` + `/api/live/summary` (`lib/espnLive.ts`: shared memory cache, last-good on ESPN failure, responses gzipped by us) — the browser never calls ESPN (ADR `docs/adr/2026-10-12-live-scores-proxy.md`).
+- **Schedule + live scores:** ESPN scoreboard (`lib/espnScoreboard.ts` mapper, `lib/schedule.ts`). Betting line kept for any game state; closing-odds fallback cached 6h. Live scores + box scores go through our proxy `/api/live/scoreboard` + `/api/live/summary` (`lib/espnLive.ts`: shared memory cache, last-good on ESPN failure, plain JSON — never gzip in a route, Next ≥ 15.5.29 strips the header: `docs/devnotes/2026-11-26-live-double-gzip.md`) — the browser never calls ESPN (ADR `docs/adr/2026-10-12-live-scores-proxy.md`).
 - **Offense stats:** ESPN team statistics (`lib/espnStats.ts`). Yards are NET (`netPassingYards`/`netTotalYards`) so offense matches defense-allowed.
 - **Defense:** points allowed via ESPN standings; yards + opponent 3rd-down % aggregated from final-game box scores (`lib/espnStats.ts`).
 - **Last 4 (Compare `PG | L4 | TOT`):** `/api/nfl-2025/last4` sums each team's last 4 games played from the box-score game log (`lib/last4.ts`, `DATA_SOURCES.md` §8); rows carry `g` = games in the window so the per-game transform gives averages and ranks are among all 32 teams' last 4.
@@ -62,7 +62,7 @@ All live from free public APIs — **no** CSV/PFR layer (removed 2026-10-01). En
 
 | Data | Refresh | Lag after ESPN |
 |---|---|---|
-| Live score / clock / final | browser polls `/api/live/scoreboard` every **5s** (`LIVE_POLL_MS`, never two requests at once) while a game is live **or** 10 min before → 3h after kickoff (`lib/liveWindow.ts`); server memory cache **10s** live / ≤5 min idle, never past the next live window (`scoreboardTtlMs`); responses **gzip**ped (scoreboard 8.3 → 1.7 KB) | ~5–15s |
+| Live score / clock / final | browser polls `/api/live/scoreboard` every **5s** (`LIVE_POLL_MS`, never two requests at once) while a game is live **or** 10 min before → 3h after kickoff (`lib/liveWindow.ts`); server memory cache **10s** live / ≤5 min idle, never past the next live window (`scoreboardTtlMs`); the app sends **plain JSON** (`next start` doesn't compress route handlers, measured 2026-11-26) and **Cloudflare** compresses to the browser (gzip/br/zstd) | ~5–15s |
 | Standings | `no-store` + `force-dynamic` (ESPN ≈0.19s of a 0.22s TTFB — no cache needed); 5s timeout → last-good copy on ESPN failure; open tab re-fetches on return after 60s (`useRefreshOnReturn`) | instant |
 | Leaders division strip | `getStandingsCached()` = `unstable_cache` 60s over the same no-store fetch (keeps `/leaderboards` ISR). Next takes the shortest timer on a page, so this pulls the **whole Leaders page to a 1-min ISR window** (build route table: `/leaderboards` 1m; Kobe kept it, 2026-10-23) | ≤~2 min (tap → `/standings` is instant) |
 | Home schedule + `/api/schedule` | fetch cache 5 min (`LIVE_REVALIDATE_SECONDS`); a loaded week >5 min old is re-fetched (week ±1) on scroll-into-view / app foreground (`ScheduleProvider.refreshStaleWeeks`) | ≤5 min after you look |
@@ -120,6 +120,7 @@ Bars grow inward and meet at the exact ratio; elite-vs-poor matchups get up to 3
 ## Verification (token-thrifty)
 
 - **Quality gate: `npm run verify`** (`scripts/verify.mjs`, Windows box only) = typecheck → lint → vitest → production build into `.next-verify` → `next start` on **:3100** + Playwright (iPhone 393 + iPad 834, axe on Leans). Never touches :4000 or `.next`, so it's safe while dev runs; cleans up the server + folder. After every feature or fix: add tests, run it, show the summary; not done until every step is ✓. `npm run verify -- e2e/leans.spec.ts` passes args to Playwright. Never on the Mac mini (Playwright there is banned).
+- **Any `next` / `react` bump must pass `npm run verify` on a prod build, including the API contract e2e (`e2e/api-contract.spec.ts`: every GET `/api/*` body is JSON after HTTP decoding), before deploy.** Unit tests call route handlers directly and can't see what Next does to the response (the 15.5.29 bump broke live scores for a week, 2026-11-26).
 - `npm run check` (tsc + eslint) · `npm run test:run` (Vitest, pure logic) · `npm run build` · curl + jq (offense/defense APIs must return **32** rows) · `/api/health` shows the deployed `commit` + `builtAt`.
 - CI (`.github/workflows/ci.yml`): `npm ci` → `npm run check` → design-token guard → `npm run test:run`.
 

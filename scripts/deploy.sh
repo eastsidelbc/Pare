@@ -15,6 +15,8 @@
 #
 # SHARED HOST: every pm2 command here names `pare`. Never all / resurrect / kill / update.
 # Tests: PARE_DEPLOY_TEST_FAIL=1 makes the health check fail on purpose (proves auto-rollback).
+# After the commit check, the live API must answer JSON a browser can read (verify_live_json) —
+# a dependency bump once double-gzipped /api/live/* for a week (2026-11-26 live audit).
 set -euo pipefail
 
 REPO="$HOME/Pare"
@@ -110,6 +112,26 @@ verify_live() { # <short sha>
   local code; code="$(curl -s -m 10 -o /dev/null -w '%{http_code}' "$PUBLIC_HOME" || true)"
   [ "$code" = "200" ] || { red "  ✗ $PUBLIC_HOME → $code"; return 1; }
   green "  ✓ $PUBLIC_HOME → 200"
+}
+
+# The live routes' bodies must be JSON after curl undoes the Content-Encoding (like a browser).
+# Any status is fine (ESPN down → 502 JSON); gzip-inside-gzip or a stripped header is not.
+# Forward deploys only: a --rollback target may predate this check.
+LIVE_JSON_PATHS="/api/live/scoreboard?week=1 /api/live/summary?event=401873079"
+verify_live_json() {
+  local base path body_ok
+  for base in "http://127.0.0.1:4000" "https://pare.gg"; do
+    for path in $LIVE_JSON_PATHS; do
+      body_ok="$(curl -s -m 15 --compressed -H 'Accept-Encoding: gzip, br' "$base$path" 2>/dev/null | node -e '
+        const c = []; process.stdin.on("data", (d) => c.push(d)).on("end", () => {
+          const b = Buffer.concat(c);
+          if (b[0] === 0x1f && b[1] === 0x8b) return process.stdout.write("still gzip after decoding");
+          try { JSON.parse(b.toString("utf8")); process.stdout.write("ok"); } catch { process.stdout.write("not JSON"); }
+        });' || true)"
+      [ "$body_ok" = "ok" ] || { red "  ✗ $base$path → ${body_ok:-no answer}"; return 1; }
+      green "  ✓ $base$path → JSON"
+    done
+  done
 }
 
 # Keep the live release + one previous; remove older release worktrees.
@@ -246,6 +268,10 @@ SWITCHED=1
 activate "$REL"
 if ! verify_live "$SHORT"; then
   roll_back "health check failed"
+  exit 1
+fi
+if ! verify_live_json; then
+  roll_back "live API not readable as JSON"
   exit 1
 fi
 VERIFIED=1
