@@ -135,6 +135,8 @@ Commit: fix(live): poll failures surface + fall back to the week refresh; box sc
 
 ### Phase 3: watch it on game day (optional, small)
 
+> **Status:** built 2026-11-26 on `chore/live-smoke` as `scripts/live-smoke.ts` (`npm run smoke:live`; the repo runs TS scripts through vite-node, hence not `.mjs`). Run by hand; no pm2 cron yet (needs Kobe's OK). Dev note: `docs/devnotes/2026-11-26-live-smoke.md`.
+
 - **Files:** `scripts/live-smoke.mjs` (a cleaned-up `lag-probe.mjs`: browser-JSON check plus lag vs ESPN, exits non-zero over 15s), added to the Mac's leans-lab-style pm2 cron for Sundays, or run by hand.
 - **Why:** a "≤15s behind ESPN" promise that nobody measures stops being true without anyone noticing.
 

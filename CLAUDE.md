@@ -140,6 +140,7 @@ npm run build          # production build
 npm run check          # tsc --noEmit && eslint   (gate before committing)
 npm run test:run       # vitest
 npm run verify         # quality gate: types, lint, unit, build (.next-verify), Playwright on :3100
+npm run smoke:live -- <week> [seconds]   # game day: pare.gg vs ESPN, exit 1 if lag > 15s or a body isn't JSON (Mac-safe)
 npm run clean          # wipe .next etc. (run before a prod build)
 ```
 

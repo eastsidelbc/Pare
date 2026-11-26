@@ -15,6 +15,7 @@
     "test:run": "vitest run",
     "verify": "node scripts/verify.mjs",
     "backtest:leans": "vite-node --config vitest.config.ts scripts/leans-backtest.ts",
+    "smoke:live": "vite-node --config vitest.config.ts scripts/live-smoke.ts --",
     "deploy": "bash scripts/deploy.sh"
   },
   "dependencies": {
