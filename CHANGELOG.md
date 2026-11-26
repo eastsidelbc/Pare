@@ -33,6 +33,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   - See: `docs/devnotes/2026-10-23-compare-select-all-stats.md`.
 
 ### Added
+- **`npm run smoke:live`: game-day check, Pare vs ESPN** (2026-11-26, branch `chore/live-smoke`). Every 5s it reads pare.gg's live scoreboard the way a phone does, and ESPN's scoreboard (at most 1 ESPN request every 5s). It fails (exit 1) when a Pare body isn't JSON after decoding, when an ESPN change (score, clock, final) reaches Pare more than 15s later (+ one 5s tick of sampling), when the game clock is more than 15s behind, or when the state is wrong for more than 3 ticks in a row. `--save` records a run, and `--fixture` replays one. Tested on a real run recorded today: prod's double-gzip bytes fail, the same ticks as the fixed build send them pass. Safe to run on the Mac mini (read-only GETs, no browser).
+  - See: `docs/devnotes/2026-11-26-live-smoke.md` (audit Phase 3: `docs/plans/2026-11-26-live-audit.md`).
 - **`npm run verify` — one-command quality gate** (2026-11-24, branch `feat/leans-reorg`) — typecheck → lint → unit tests → production build into `.next-verify` → `next start` on :3100 + Playwright (iPhone 393 + iPad 834, axe on Leans), with a ✓/✗ summary; always kills the server and deletes the folder. Never touches :4000 or `.next`, so it's safe while dev runs. `@axe-core/playwright` 4.14.0 pinned. Sandbox-only My Team specs now skip on production builds (as in CI) and the mockup screenshot test no longer rewrites tracked PNGs during verify.
   - Hardened the same day: tools run without a shell (Playwright args with spaces stay intact), cleanup can't skip the summary, Ctrl+C cleans up.
   - See: `docs/devnotes/2026-11-24-quality-gate.md`.

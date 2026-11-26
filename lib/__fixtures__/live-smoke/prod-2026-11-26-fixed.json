@@ -1,0 +1,415 @@
+{
+ "note": "DERIVED from the same run: inner gzip layer removed (what the fixed build sends: plain JSON), matchups trimmed to games that had started. Pare server copy as it really was at each tick.",
+ "week": 12,
+ "base": "https://pare.gg",
+ "ticks": [
+  {
+   "at": "2026-11-26T22:38:04.733Z",
+   "espn": [
+    {
+     "id": "401873080",
+     "label": "PHI @ DAL",
+     "state": "in",
+     "detail": "12:58 - 2nd",
+     "away": 0,
+     "home": 14
+    },
+    {
+     "id": "401873081",
+     "label": "CHI @ DET",
+     "state": "post",
+     "detail": "Final",
+     "away": 39,
+     "home": 35
+    },
+    {
+     "id": "401873079",
+     "label": "GB @ LAR",
+     "state": "post",
+     "detail": "Final",
+     "away": 13,
+     "home": 26
+    }
+   ],
+   "pare": {
+    "status": 200,
+    "contentEncoding": "br",
+    "bodyBase64": "eyJ3ZWVrIjoxMiwidXBkYXRlZEF0IjoiMjAyNi0xMS0yNlQyMjozODowMy4yMTRaIiwic3RhbGUiOmZhbHNlLCJtYXRjaHVwcyI6W3siaWQiOiIyMDI2LXcxMi1HQi1MQVIiLCJ3ZWVrIjoxMiwiYXdheSI6eyJhYmJyIjoiR0IiLCJuYW1lIjoiR3JlZW4gQmF5IFBhY2tlcnMiLCJsb2NhdGlvbiI6IkdyZWVuIEJheSIsIm5pY2tuYW1lIjoiUGFja2VycyIsImVzcG5JZCI6OSwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwiaG9tZSI6eyJhYmJyIjoiTEFSIiwibmFtZSI6IkxvcyBBbmdlbGVzIFJhbXMiLCJsb2NhdGlvbiI6IkxvcyBBbmdlbGVzIiwibmlja25hbWUiOiJSYW1zIiwiZXNwbklkIjoxNCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiV2VzdCJ9LCJraWNrb2ZmIjoiMjAyNi0xMS0yNlQwMTowMDowMC4wMDBaIiwic3RhdGUiOiJwb3N0IiwiY29tcGxldGVkIjp0cnVlLCJzdGF0dXNEZXRhaWwiOiJGaW5hbCIsImF3YXlTY29yZSI6MTMsImhvbWVTY29yZSI6MjYsIndpbm5lciI6ImhvbWUiLCJvZGRzIjpudWxsLCJhd2F5UmVjb3JkIjoiNi01IiwiaG9tZVJlY29yZCI6IjctNCIsIm5ldHdvcmsiOiJOZXRmbGl4IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwNzkifSx7ImlkIjoiMjAyNi13MTItQ0hJLURFVCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJDSEkiLCJuYW1lIjoiQ2hpY2FnbyBCZWFycyIsImxvY2F0aW9uIjoiQ2hpY2FnbyIsIm5pY2tuYW1lIjoiQmVhcnMiLCJlc3BuSWQiOjMsImNvbmZlcmVuY2UiOiJORkMiLCJkaXZpc2lvbiI6Ik5vcnRoIn0sImhvbWUiOnsiYWJiciI6IkRFVCIsIm5hbWUiOiJEZXRyb2l0IExpb25zIiwibG9jYXRpb24iOiJEZXRyb2l0Iiwibmlja25hbWUiOiJMaW9ucyIsImVzcG5JZCI6OCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwia2lja29mZiI6IjIwMjYtMTEtMjZUMTg6MDA6MDAuMDAwWiIsInN0YXRlIjoicG9zdCIsImNvbXBsZXRlZCI6dHJ1ZSwic3RhdHVzRGV0YWlsIjoiRmluYWwiLCJhd2F5U2NvcmUiOjM5LCJob21lU2NvcmUiOjM1LCJ3aW5uZXIiOiJhd2F5Iiwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjktMiIsImhvbWVSZWNvcmQiOiI4LTMiLCJuZXR3b3JrIjoiQ0JTIiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODEifSx7ImlkIjoiMjAyNi13MTItUEhJLURBTCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJQSEkiLCJuYW1lIjoiUGhpbGFkZWxwaGlhIEVhZ2xlcyIsImxvY2F0aW9uIjoiUGhpbGFkZWxwaGlhIiwibmlja25hbWUiOiJFYWdsZXMiLCJlc3BuSWQiOjIxLCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImhvbWUiOnsiYWJiciI6IkRBTCIsIm5hbWUiOiJEYWxsYXMgQ293Ym95cyIsImxvY2F0aW9uIjoiRGFsbGFzIiwibmlja25hbWUiOiJDb3dib3lzIiwiZXNwbklkIjo2LCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImtpY2tvZmYiOiIyMDI2LTExLTI2VDIxOjMwOjAwLjAwMFoiLCJzdGF0ZSI6ImluIiwiY29tcGxldGVkIjpmYWxzZSwic3RhdHVzRGV0YWlsIjoiMTI6NTggLSAybmQiLCJhd2F5U2NvcmUiOjAsImhvbWVTY29yZSI6MTQsIndpbm5lciI6bnVsbCwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjMtNyIsImhvbWVSZWNvcmQiOiI1LTYiLCJuZXR3b3JrIjoiRm94IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODAiLCJzaXR1YXRpb24iOnsiZG93biI6IjFzdCAmIDEwIiwic3BvdCI6IkRBTCAzNSIsInBvc3Nlc3Npb24iOiJob21lIiwicmVkWm9uZSI6ZmFsc2V9fV19"
+   }
+  },
+  {
+   "at": "2026-11-26T22:38:09.741Z",
+   "espn": [
+    {
+     "id": "401873080",
+     "label": "PHI @ DAL",
+     "state": "in",
+     "detail": "12:58 - 2nd",
+     "away": 0,
+     "home": 14
+    },
+    {
+     "id": "401873081",
+     "label": "CHI @ DET",
+     "state": "post",
+     "detail": "Final",
+     "away": 39,
+     "home": 35
+    },
+    {
+     "id": "401873079",
+     "label": "GB @ LAR",
+     "state": "post",
+     "detail": "Final",
+     "away": 13,
+     "home": 26
+    }
+   ],
+   "pare": {
+    "status": 200,
+    "contentEncoding": "br",
+    "bodyBase64": "eyJ3ZWVrIjoxMiwidXBkYXRlZEF0IjoiMjAyNi0xMS0yNlQyMjozODowMy4yMTRaIiwic3RhbGUiOmZhbHNlLCJtYXRjaHVwcyI6W3siaWQiOiIyMDI2LXcxMi1HQi1MQVIiLCJ3ZWVrIjoxMiwiYXdheSI6eyJhYmJyIjoiR0IiLCJuYW1lIjoiR3JlZW4gQmF5IFBhY2tlcnMiLCJsb2NhdGlvbiI6IkdyZWVuIEJheSIsIm5pY2tuYW1lIjoiUGFja2VycyIsImVzcG5JZCI6OSwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwiaG9tZSI6eyJhYmJyIjoiTEFSIiwibmFtZSI6IkxvcyBBbmdlbGVzIFJhbXMiLCJsb2NhdGlvbiI6IkxvcyBBbmdlbGVzIiwibmlja25hbWUiOiJSYW1zIiwiZXNwbklkIjoxNCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiV2VzdCJ9LCJraWNrb2ZmIjoiMjAyNi0xMS0yNlQwMTowMDowMC4wMDBaIiwic3RhdGUiOiJwb3N0IiwiY29tcGxldGVkIjp0cnVlLCJzdGF0dXNEZXRhaWwiOiJGaW5hbCIsImF3YXlTY29yZSI6MTMsImhvbWVTY29yZSI6MjYsIndpbm5lciI6ImhvbWUiLCJvZGRzIjpudWxsLCJhd2F5UmVjb3JkIjoiNi01IiwiaG9tZVJlY29yZCI6IjctNCIsIm5ldHdvcmsiOiJOZXRmbGl4IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwNzkifSx7ImlkIjoiMjAyNi13MTItQ0hJLURFVCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJDSEkiLCJuYW1lIjoiQ2hpY2FnbyBCZWFycyIsImxvY2F0aW9uIjoiQ2hpY2FnbyIsIm5pY2tuYW1lIjoiQmVhcnMiLCJlc3BuSWQiOjMsImNvbmZlcmVuY2UiOiJORkMiLCJkaXZpc2lvbiI6Ik5vcnRoIn0sImhvbWUiOnsiYWJiciI6IkRFVCIsIm5hbWUiOiJEZXRyb2l0IExpb25zIiwibG9jYXRpb24iOiJEZXRyb2l0Iiwibmlja25hbWUiOiJMaW9ucyIsImVzcG5JZCI6OCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwia2lja29mZiI6IjIwMjYtMTEtMjZUMTg6MDA6MDAuMDAwWiIsInN0YXRlIjoicG9zdCIsImNvbXBsZXRlZCI6dHJ1ZSwic3RhdHVzRGV0YWlsIjoiRmluYWwiLCJhd2F5U2NvcmUiOjM5LCJob21lU2NvcmUiOjM1LCJ3aW5uZXIiOiJhd2F5Iiwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjktMiIsImhvbWVSZWNvcmQiOiI4LTMiLCJuZXR3b3JrIjoiQ0JTIiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODEifSx7ImlkIjoiMjAyNi13MTItUEhJLURBTCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJQSEkiLCJuYW1lIjoiUGhpbGFkZWxwaGlhIEVhZ2xlcyIsImxvY2F0aW9uIjoiUGhpbGFkZWxwaGlhIiwibmlja25hbWUiOiJFYWdsZXMiLCJlc3BuSWQiOjIxLCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImhvbWUiOnsiYWJiciI6IkRBTCIsIm5hbWUiOiJEYWxsYXMgQ293Ym95cyIsImxvY2F0aW9uIjoiRGFsbGFzIiwibmlja25hbWUiOiJDb3dib3lzIiwiZXNwbklkIjo2LCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImtpY2tvZmYiOiIyMDI2LTExLTI2VDIxOjMwOjAwLjAwMFoiLCJzdGF0ZSI6ImluIiwiY29tcGxldGVkIjpmYWxzZSwic3RhdHVzRGV0YWlsIjoiMTI6NTggLSAybmQiLCJhd2F5U2NvcmUiOjAsImhvbWVTY29yZSI6MTQsIndpbm5lciI6bnVsbCwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjMtNyIsImhvbWVSZWNvcmQiOiI1LTYiLCJuZXR3b3JrIjoiRm94IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODAiLCJzaXR1YXRpb24iOnsiZG93biI6IjFzdCAmIDEwIiwic3BvdCI6IkRBTCAzNSIsInBvc3Nlc3Npb24iOiJob21lIiwicmVkWm9uZSI6ZmFsc2V9fV19"
+   }
+  },
+  {
+   "at": "2026-11-26T22:38:14.748Z",
+   "espn": [
+    {
+     "id": "401873080",
+     "label": "PHI @ DAL",
+     "state": "in",
+     "detail": "12:58 - 2nd",
+     "away": 0,
+     "home": 14
+    },
+    {
+     "id": "401873081",
+     "label": "CHI @ DET",
+     "state": "post",
+     "detail": "Final",
+     "away": 39,
+     "home": 35
+    },
+    {
+     "id": "401873079",
+     "label": "GB @ LAR",
+     "state": "post",
+     "detail": "Final",
+     "away": 13,
+     "home": 26
+    }
+   ],
+   "pare": {
+    "status": 200,
+    "contentEncoding": "br",
+    "bodyBase64": "eyJ3ZWVrIjoxMiwidXBkYXRlZEF0IjoiMjAyNi0xMS0yNlQyMjozODowMy4yMTRaIiwic3RhbGUiOmZhbHNlLCJtYXRjaHVwcyI6W3siaWQiOiIyMDI2LXcxMi1HQi1MQVIiLCJ3ZWVrIjoxMiwiYXdheSI6eyJhYmJyIjoiR0IiLCJuYW1lIjoiR3JlZW4gQmF5IFBhY2tlcnMiLCJsb2NhdGlvbiI6IkdyZWVuIEJheSIsIm5pY2tuYW1lIjoiUGFja2VycyIsImVzcG5JZCI6OSwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwiaG9tZSI6eyJhYmJyIjoiTEFSIiwibmFtZSI6IkxvcyBBbmdlbGVzIFJhbXMiLCJsb2NhdGlvbiI6IkxvcyBBbmdlbGVzIiwibmlja25hbWUiOiJSYW1zIiwiZXNwbklkIjoxNCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiV2VzdCJ9LCJraWNrb2ZmIjoiMjAyNi0xMS0yNlQwMTowMDowMC4wMDBaIiwic3RhdGUiOiJwb3N0IiwiY29tcGxldGVkIjp0cnVlLCJzdGF0dXNEZXRhaWwiOiJGaW5hbCIsImF3YXlTY29yZSI6MTMsImhvbWVTY29yZSI6MjYsIndpbm5lciI6ImhvbWUiLCJvZGRzIjpudWxsLCJhd2F5UmVjb3JkIjoiNi01IiwiaG9tZVJlY29yZCI6IjctNCIsIm5ldHdvcmsiOiJOZXRmbGl4IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwNzkifSx7ImlkIjoiMjAyNi13MTItQ0hJLURFVCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJDSEkiLCJuYW1lIjoiQ2hpY2FnbyBCZWFycyIsImxvY2F0aW9uIjoiQ2hpY2FnbyIsIm5pY2tuYW1lIjoiQmVhcnMiLCJlc3BuSWQiOjMsImNvbmZlcmVuY2UiOiJORkMiLCJkaXZpc2lvbiI6Ik5vcnRoIn0sImhvbWUiOnsiYWJiciI6IkRFVCIsIm5hbWUiOiJEZXRyb2l0IExpb25zIiwibG9jYXRpb24iOiJEZXRyb2l0Iiwibmlja25hbWUiOiJMaW9ucyIsImVzcG5JZCI6OCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwia2lja29mZiI6IjIwMjYtMTEtMjZUMTg6MDA6MDAuMDAwWiIsInN0YXRlIjoicG9zdCIsImNvbXBsZXRlZCI6dHJ1ZSwic3RhdHVzRGV0YWlsIjoiRmluYWwiLCJhd2F5U2NvcmUiOjM5LCJob21lU2NvcmUiOjM1LCJ3aW5uZXIiOiJhd2F5Iiwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjktMiIsImhvbWVSZWNvcmQiOiI4LTMiLCJuZXR3b3JrIjoiQ0JTIiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODEifSx7ImlkIjoiMjAyNi13MTItUEhJLURBTCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJQSEkiLCJuYW1lIjoiUGhpbGFkZWxwaGlhIEVhZ2xlcyIsImxvY2F0aW9uIjoiUGhpbGFkZWxwaGlhIiwibmlja25hbWUiOiJFYWdsZXMiLCJlc3BuSWQiOjIxLCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImhvbWUiOnsiYWJiciI6IkRBTCIsIm5hbWUiOiJEYWxsYXMgQ293Ym95cyIsImxvY2F0aW9uIjoiRGFsbGFzIiwibmlja25hbWUiOiJDb3dib3lzIiwiZXNwbklkIjo2LCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImtpY2tvZmYiOiIyMDI2LTExLTI2VDIxOjMwOjAwLjAwMFoiLCJzdGF0ZSI6ImluIiwiY29tcGxldGVkIjpmYWxzZSwic3RhdHVzRGV0YWlsIjoiMTI6NTggLSAybmQiLCJhd2F5U2NvcmUiOjAsImhvbWVTY29yZSI6MTQsIndpbm5lciI6bnVsbCwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjMtNyIsImhvbWVSZWNvcmQiOiI1LTYiLCJuZXR3b3JrIjoiRm94IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODAiLCJzaXR1YXRpb24iOnsiZG93biI6IjFzdCAmIDEwIiwic3BvdCI6IkRBTCAzNSIsInBvc3Nlc3Npb24iOiJob21lIiwicmVkWm9uZSI6ZmFsc2V9fV19"
+   }
+  },
+  {
+   "at": "2026-11-26T22:38:19.761Z",
+   "espn": [
+    {
+     "id": "401873080",
+     "label": "PHI @ DAL",
+     "state": "in",
+     "detail": "12:58 - 2nd",
+     "away": 0,
+     "home": 14
+    },
+    {
+     "id": "401873081",
+     "label": "CHI @ DET",
+     "state": "post",
+     "detail": "Final",
+     "away": 39,
+     "home": 35
+    },
+    {
+     "id": "401873079",
+     "label": "GB @ LAR",
+     "state": "post",
+     "detail": "Final",
+     "away": 13,
+     "home": 26
+    }
+   ],
+   "pare": {
+    "status": 200,
+    "contentEncoding": "br",
+    "bodyBase64": "eyJ3ZWVrIjoxMiwidXBkYXRlZEF0IjoiMjAyNi0xMS0yNlQyMjozODoxOC4xNzVaIiwic3RhbGUiOmZhbHNlLCJtYXRjaHVwcyI6W3siaWQiOiIyMDI2LXcxMi1HQi1MQVIiLCJ3ZWVrIjoxMiwiYXdheSI6eyJhYmJyIjoiR0IiLCJuYW1lIjoiR3JlZW4gQmF5IFBhY2tlcnMiLCJsb2NhdGlvbiI6IkdyZWVuIEJheSIsIm5pY2tuYW1lIjoiUGFja2VycyIsImVzcG5JZCI6OSwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwiaG9tZSI6eyJhYmJyIjoiTEFSIiwibmFtZSI6IkxvcyBBbmdlbGVzIFJhbXMiLCJsb2NhdGlvbiI6IkxvcyBBbmdlbGVzIiwibmlja25hbWUiOiJSYW1zIiwiZXNwbklkIjoxNCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiV2VzdCJ9LCJraWNrb2ZmIjoiMjAyNi0xMS0yNlQwMTowMDowMC4wMDBaIiwic3RhdGUiOiJwb3N0IiwiY29tcGxldGVkIjp0cnVlLCJzdGF0dXNEZXRhaWwiOiJGaW5hbCIsImF3YXlTY29yZSI6MTMsImhvbWVTY29yZSI6MjYsIndpbm5lciI6ImhvbWUiLCJvZGRzIjpudWxsLCJhd2F5UmVjb3JkIjoiNi01IiwiaG9tZVJlY29yZCI6IjctNCIsIm5ldHdvcmsiOiJOZXRmbGl4IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwNzkifSx7ImlkIjoiMjAyNi13MTItQ0hJLURFVCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJDSEkiLCJuYW1lIjoiQ2hpY2FnbyBCZWFycyIsImxvY2F0aW9uIjoiQ2hpY2FnbyIsIm5pY2tuYW1lIjoiQmVhcnMiLCJlc3BuSWQiOjMsImNvbmZlcmVuY2UiOiJORkMiLCJkaXZpc2lvbiI6Ik5vcnRoIn0sImhvbWUiOnsiYWJiciI6IkRFVCIsIm5hbWUiOiJEZXRyb2l0IExpb25zIiwibG9jYXRpb24iOiJEZXRyb2l0Iiwibmlja25hbWUiOiJMaW9ucyIsImVzcG5JZCI6OCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwia2lja29mZiI6IjIwMjYtMTEtMjZUMTg6MDA6MDAuMDAwWiIsInN0YXRlIjoicG9zdCIsImNvbXBsZXRlZCI6dHJ1ZSwic3RhdHVzRGV0YWlsIjoiRmluYWwiLCJhd2F5U2NvcmUiOjM5LCJob21lU2NvcmUiOjM1LCJ3aW5uZXIiOiJhd2F5Iiwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjktMiIsImhvbWVSZWNvcmQiOiI4LTMiLCJuZXR3b3JrIjoiQ0JTIiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODEifSx7ImlkIjoiMjAyNi13MTItUEhJLURBTCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJQSEkiLCJuYW1lIjoiUGhpbGFkZWxwaGlhIEVhZ2xlcyIsImxvY2F0aW9uIjoiUGhpbGFkZWxwaGlhIiwibmlja25hbWUiOiJFYWdsZXMiLCJlc3BuSWQiOjIxLCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImhvbWUiOnsiYWJiciI6IkRBTCIsIm5hbWUiOiJEYWxsYXMgQ293Ym95cyIsImxvY2F0aW9uIjoiRGFsbGFzIiwibmlja25hbWUiOiJDb3dib3lzIiwiZXNwbklkIjo2LCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImtpY2tvZmYiOiIyMDI2LTExLTI2VDIxOjMwOjAwLjAwMFoiLCJzdGF0ZSI6ImluIiwiY29tcGxldGVkIjpmYWxzZSwic3RhdHVzRGV0YWlsIjoiMTI6NTggLSAybmQiLCJhd2F5U2NvcmUiOjAsImhvbWVTY29yZSI6MTQsIndpbm5lciI6bnVsbCwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjMtNyIsImhvbWVSZWNvcmQiOiI1LTYiLCJuZXR3b3JrIjoiRm94IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODAiLCJzaXR1YXRpb24iOnsiZG93biI6IjFzdCAmIDEwIiwic3BvdCI6IkRBTCAzNSIsInBvc3Nlc3Npb24iOiJob21lIiwicmVkWm9uZSI6ZmFsc2V9fV19"
+   }
+  },
+  {
+   "at": "2026-11-26T22:38:24.774Z",
+   "espn": [
+    {
+     "id": "401873080",
+     "label": "PHI @ DAL",
+     "state": "in",
+     "detail": "12:58 - 2nd",
+     "away": 0,
+     "home": 14
+    },
+    {
+     "id": "401873081",
+     "label": "CHI @ DET",
+     "state": "post",
+     "detail": "Final",
+     "away": 39,
+     "home": 35
+    },
+    {
+     "id": "401873079",
+     "label": "GB @ LAR",
+     "state": "post",
+     "detail": "Final",
+     "away": 13,
+     "home": 26
+    }
+   ],
+   "pare": {
+    "status": 200,
+    "contentEncoding": "br",
+    "bodyBase64": "eyJ3ZWVrIjoxMiwidXBkYXRlZEF0IjoiMjAyNi0xMS0yNlQyMjozODoxOC4xNzVaIiwic3RhbGUiOmZhbHNlLCJtYXRjaHVwcyI6W3siaWQiOiIyMDI2LXcxMi1HQi1MQVIiLCJ3ZWVrIjoxMiwiYXdheSI6eyJhYmJyIjoiR0IiLCJuYW1lIjoiR3JlZW4gQmF5IFBhY2tlcnMiLCJsb2NhdGlvbiI6IkdyZWVuIEJheSIsIm5pY2tuYW1lIjoiUGFja2VycyIsImVzcG5JZCI6OSwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwiaG9tZSI6eyJhYmJyIjoiTEFSIiwibmFtZSI6IkxvcyBBbmdlbGVzIFJhbXMiLCJsb2NhdGlvbiI6IkxvcyBBbmdlbGVzIiwibmlja25hbWUiOiJSYW1zIiwiZXNwbklkIjoxNCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiV2VzdCJ9LCJraWNrb2ZmIjoiMjAyNi0xMS0yNlQwMTowMDowMC4wMDBaIiwic3RhdGUiOiJwb3N0IiwiY29tcGxldGVkIjp0cnVlLCJzdGF0dXNEZXRhaWwiOiJGaW5hbCIsImF3YXlTY29yZSI6MTMsImhvbWVTY29yZSI6MjYsIndpbm5lciI6ImhvbWUiLCJvZGRzIjpudWxsLCJhd2F5UmVjb3JkIjoiNi01IiwiaG9tZVJlY29yZCI6IjctNCIsIm5ldHdvcmsiOiJOZXRmbGl4IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwNzkifSx7ImlkIjoiMjAyNi13MTItQ0hJLURFVCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJDSEkiLCJuYW1lIjoiQ2hpY2FnbyBCZWFycyIsImxvY2F0aW9uIjoiQ2hpY2FnbyIsIm5pY2tuYW1lIjoiQmVhcnMiLCJlc3BuSWQiOjMsImNvbmZlcmVuY2UiOiJORkMiLCJkaXZpc2lvbiI6Ik5vcnRoIn0sImhvbWUiOnsiYWJiciI6IkRFVCIsIm5hbWUiOiJEZXRyb2l0IExpb25zIiwibG9jYXRpb24iOiJEZXRyb2l0Iiwibmlja25hbWUiOiJMaW9ucyIsImVzcG5JZCI6OCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwia2lja29mZiI6IjIwMjYtMTEtMjZUMTg6MDA6MDAuMDAwWiIsInN0YXRlIjoicG9zdCIsImNvbXBsZXRlZCI6dHJ1ZSwic3RhdHVzRGV0YWlsIjoiRmluYWwiLCJhd2F5U2NvcmUiOjM5LCJob21lU2NvcmUiOjM1LCJ3aW5uZXIiOiJhd2F5Iiwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjktMiIsImhvbWVSZWNvcmQiOiI4LTMiLCJuZXR3b3JrIjoiQ0JTIiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODEifSx7ImlkIjoiMjAyNi13MTItUEhJLURBTCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJQSEkiLCJuYW1lIjoiUGhpbGFkZWxwaGlhIEVhZ2xlcyIsImxvY2F0aW9uIjoiUGhpbGFkZWxwaGlhIiwibmlja25hbWUiOiJFYWdsZXMiLCJlc3BuSWQiOjIxLCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImhvbWUiOnsiYWJiciI6IkRBTCIsIm5hbWUiOiJEYWxsYXMgQ293Ym95cyIsImxvY2F0aW9uIjoiRGFsbGFzIiwibmlja25hbWUiOiJDb3dib3lzIiwiZXNwbklkIjo2LCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImtpY2tvZmYiOiIyMDI2LTExLTI2VDIxOjMwOjAwLjAwMFoiLCJzdGF0ZSI6ImluIiwiY29tcGxldGVkIjpmYWxzZSwic3RhdHVzRGV0YWlsIjoiMTI6NTggLSAybmQiLCJhd2F5U2NvcmUiOjAsImhvbWVTY29yZSI6MTQsIndpbm5lciI6bnVsbCwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjMtNyIsImhvbWVSZWNvcmQiOiI1LTYiLCJuZXR3b3JrIjoiRm94IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODAiLCJzaXR1YXRpb24iOnsiZG93biI6IjFzdCAmIDEwIiwic3BvdCI6IkRBTCAzNSIsInBvc3Nlc3Npb24iOiJob21lIiwicmVkWm9uZSI6ZmFsc2V9fV19"
+   }
+  },
+  {
+   "at": "2026-11-26T22:38:29.778Z",
+   "espn": [
+    {
+     "id": "401873080",
+     "label": "PHI @ DAL",
+     "state": "in",
+     "detail": "12:58 - 2nd",
+     "away": 0,
+     "home": 14
+    },
+    {
+     "id": "401873081",
+     "label": "CHI @ DET",
+     "state": "post",
+     "detail": "Final",
+     "away": 39,
+     "home": 35
+    },
+    {
+     "id": "401873079",
+     "label": "GB @ LAR",
+     "state": "post",
+     "detail": "Final",
+     "away": 13,
+     "home": 26
+    }
+   ],
+   "pare": {
+    "status": 200,
+    "contentEncoding": "br",
+    "bodyBase64": "eyJ3ZWVrIjoxMiwidXBkYXRlZEF0IjoiMjAyNi0xMS0yNlQyMjozODoxOC4xNzVaIiwic3RhbGUiOmZhbHNlLCJtYXRjaHVwcyI6W3siaWQiOiIyMDI2LXcxMi1HQi1MQVIiLCJ3ZWVrIjoxMiwiYXdheSI6eyJhYmJyIjoiR0IiLCJuYW1lIjoiR3JlZW4gQmF5IFBhY2tlcnMiLCJsb2NhdGlvbiI6IkdyZWVuIEJheSIsIm5pY2tuYW1lIjoiUGFja2VycyIsImVzcG5JZCI6OSwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwiaG9tZSI6eyJhYmJyIjoiTEFSIiwibmFtZSI6IkxvcyBBbmdlbGVzIFJhbXMiLCJsb2NhdGlvbiI6IkxvcyBBbmdlbGVzIiwibmlja25hbWUiOiJSYW1zIiwiZXNwbklkIjoxNCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiV2VzdCJ9LCJraWNrb2ZmIjoiMjAyNi0xMS0yNlQwMTowMDowMC4wMDBaIiwic3RhdGUiOiJwb3N0IiwiY29tcGxldGVkIjp0cnVlLCJzdGF0dXNEZXRhaWwiOiJGaW5hbCIsImF3YXlTY29yZSI6MTMsImhvbWVTY29yZSI6MjYsIndpbm5lciI6ImhvbWUiLCJvZGRzIjpudWxsLCJhd2F5UmVjb3JkIjoiNi01IiwiaG9tZVJlY29yZCI6IjctNCIsIm5ldHdvcmsiOiJOZXRmbGl4IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwNzkifSx7ImlkIjoiMjAyNi13MTItQ0hJLURFVCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJDSEkiLCJuYW1lIjoiQ2hpY2FnbyBCZWFycyIsImxvY2F0aW9uIjoiQ2hpY2FnbyIsIm5pY2tuYW1lIjoiQmVhcnMiLCJlc3BuSWQiOjMsImNvbmZlcmVuY2UiOiJORkMiLCJkaXZpc2lvbiI6Ik5vcnRoIn0sImhvbWUiOnsiYWJiciI6IkRFVCIsIm5hbWUiOiJEZXRyb2l0IExpb25zIiwibG9jYXRpb24iOiJEZXRyb2l0Iiwibmlja25hbWUiOiJMaW9ucyIsImVzcG5JZCI6OCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwia2lja29mZiI6IjIwMjYtMTEtMjZUMTg6MDA6MDAuMDAwWiIsInN0YXRlIjoicG9zdCIsImNvbXBsZXRlZCI6dHJ1ZSwic3RhdHVzRGV0YWlsIjoiRmluYWwiLCJhd2F5U2NvcmUiOjM5LCJob21lU2NvcmUiOjM1LCJ3aW5uZXIiOiJhd2F5Iiwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjktMiIsImhvbWVSZWNvcmQiOiI4LTMiLCJuZXR3b3JrIjoiQ0JTIiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODEifSx7ImlkIjoiMjAyNi13MTItUEhJLURBTCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJQSEkiLCJuYW1lIjoiUGhpbGFkZWxwaGlhIEVhZ2xlcyIsImxvY2F0aW9uIjoiUGhpbGFkZWxwaGlhIiwibmlja25hbWUiOiJFYWdsZXMiLCJlc3BuSWQiOjIxLCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImhvbWUiOnsiYWJiciI6IkRBTCIsIm5hbWUiOiJEYWxsYXMgQ293Ym95cyIsImxvY2F0aW9uIjoiRGFsbGFzIiwibmlja25hbWUiOiJDb3dib3lzIiwiZXNwbklkIjo2LCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImtpY2tvZmYiOiIyMDI2LTExLTI2VDIxOjMwOjAwLjAwMFoiLCJzdGF0ZSI6ImluIiwiY29tcGxldGVkIjpmYWxzZSwic3RhdHVzRGV0YWlsIjoiMTI6NTggLSAybmQiLCJhd2F5U2NvcmUiOjAsImhvbWVTY29yZSI6MTQsIndpbm5lciI6bnVsbCwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjMtNyIsImhvbWVSZWNvcmQiOiI1LTYiLCJuZXR3b3JrIjoiRm94IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODAiLCJzaXR1YXRpb24iOnsiZG93biI6IjFzdCAmIDEwIiwic3BvdCI6IkRBTCAzNSIsInBvc3Nlc3Npb24iOiJob21lIiwicmVkWm9uZSI6ZmFsc2V9fV19"
+   }
+  },
+  {
+   "at": "2026-11-26T22:38:34.778Z",
+   "espn": [
+    {
+     "id": "401873080",
+     "label": "PHI @ DAL",
+     "state": "in",
+     "detail": "12:58 - 2nd",
+     "away": 0,
+     "home": 14
+    },
+    {
+     "id": "401873081",
+     "label": "CHI @ DET",
+     "state": "post",
+     "detail": "Final",
+     "away": 39,
+     "home": 35
+    },
+    {
+     "id": "401873079",
+     "label": "GB @ LAR",
+     "state": "post",
+     "detail": "Final",
+     "away": 13,
+     "home": 26
+    }
+   ],
+   "pare": {
+    "status": 200,
+    "contentEncoding": "br",
+    "bodyBase64": "eyJ3ZWVrIjoxMiwidXBkYXRlZEF0IjoiMjAyNi0xMS0yNlQyMjozODozMy4yNDRaIiwic3RhbGUiOmZhbHNlLCJtYXRjaHVwcyI6W3siaWQiOiIyMDI2LXcxMi1HQi1MQVIiLCJ3ZWVrIjoxMiwiYXdheSI6eyJhYmJyIjoiR0IiLCJuYW1lIjoiR3JlZW4gQmF5IFBhY2tlcnMiLCJsb2NhdGlvbiI6IkdyZWVuIEJheSIsIm5pY2tuYW1lIjoiUGFja2VycyIsImVzcG5JZCI6OSwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwiaG9tZSI6eyJhYmJyIjoiTEFSIiwibmFtZSI6IkxvcyBBbmdlbGVzIFJhbXMiLCJsb2NhdGlvbiI6IkxvcyBBbmdlbGVzIiwibmlja25hbWUiOiJSYW1zIiwiZXNwbklkIjoxNCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiV2VzdCJ9LCJraWNrb2ZmIjoiMjAyNi0xMS0yNlQwMTowMDowMC4wMDBaIiwic3RhdGUiOiJwb3N0IiwiY29tcGxldGVkIjp0cnVlLCJzdGF0dXNEZXRhaWwiOiJGaW5hbCIsImF3YXlTY29yZSI6MTMsImhvbWVTY29yZSI6MjYsIndpbm5lciI6ImhvbWUiLCJvZGRzIjpudWxsLCJhd2F5UmVjb3JkIjoiNi01IiwiaG9tZVJlY29yZCI6IjctNCIsIm5ldHdvcmsiOiJOZXRmbGl4IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwNzkifSx7ImlkIjoiMjAyNi13MTItQ0hJLURFVCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJDSEkiLCJuYW1lIjoiQ2hpY2FnbyBCZWFycyIsImxvY2F0aW9uIjoiQ2hpY2FnbyIsIm5pY2tuYW1lIjoiQmVhcnMiLCJlc3BuSWQiOjMsImNvbmZlcmVuY2UiOiJORkMiLCJkaXZpc2lvbiI6Ik5vcnRoIn0sImhvbWUiOnsiYWJiciI6IkRFVCIsIm5hbWUiOiJEZXRyb2l0IExpb25zIiwibG9jYXRpb24iOiJEZXRyb2l0Iiwibmlja25hbWUiOiJMaW9ucyIsImVzcG5JZCI6OCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwia2lja29mZiI6IjIwMjYtMTEtMjZUMTg6MDA6MDAuMDAwWiIsInN0YXRlIjoicG9zdCIsImNvbXBsZXRlZCI6dHJ1ZSwic3RhdHVzRGV0YWlsIjoiRmluYWwiLCJhd2F5U2NvcmUiOjM5LCJob21lU2NvcmUiOjM1LCJ3aW5uZXIiOiJhd2F5Iiwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjktMiIsImhvbWVSZWNvcmQiOiI4LTMiLCJuZXR3b3JrIjoiQ0JTIiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODEifSx7ImlkIjoiMjAyNi13MTItUEhJLURBTCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJQSEkiLCJuYW1lIjoiUGhpbGFkZWxwaGlhIEVhZ2xlcyIsImxvY2F0aW9uIjoiUGhpbGFkZWxwaGlhIiwibmlja25hbWUiOiJFYWdsZXMiLCJlc3BuSWQiOjIxLCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImhvbWUiOnsiYWJiciI6IkRBTCIsIm5hbWUiOiJEYWxsYXMgQ293Ym95cyIsImxvY2F0aW9uIjoiRGFsbGFzIiwibmlja25hbWUiOiJDb3dib3lzIiwiZXNwbklkIjo2LCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImtpY2tvZmYiOiIyMDI2LTExLTI2VDIxOjMwOjAwLjAwMFoiLCJzdGF0ZSI6ImluIiwiY29tcGxldGVkIjpmYWxzZSwic3RhdHVzRGV0YWlsIjoiMTI6NTggLSAybmQiLCJhd2F5U2NvcmUiOjAsImhvbWVTY29yZSI6MTQsIndpbm5lciI6bnVsbCwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjMtNyIsImhvbWVSZWNvcmQiOiI1LTYiLCJuZXR3b3JrIjoiRm94IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODAiLCJzaXR1YXRpb24iOnsiZG93biI6IjJuZCAmIDUiLCJzcG90IjoiREFMIDQwIiwicG9zc2Vzc2lvbiI6ImhvbWUiLCJyZWRab25lIjpmYWxzZX19XX0="
+   }
+  },
+  {
+   "at": "2026-11-26T22:38:39.786Z",
+   "espn": [
+    {
+     "id": "401873080",
+     "label": "PHI @ DAL",
+     "state": "in",
+     "detail": "12:58 - 2nd",
+     "away": 0,
+     "home": 14
+    },
+    {
+     "id": "401873081",
+     "label": "CHI @ DET",
+     "state": "post",
+     "detail": "Final",
+     "away": 39,
+     "home": 35
+    },
+    {
+     "id": "401873079",
+     "label": "GB @ LAR",
+     "state": "post",
+     "detail": "Final",
+     "away": 13,
+     "home": 26
+    }
+   ],
+   "pare": {
+    "status": 200,
+    "contentEncoding": "br",
+    "bodyBase64": "eyJ3ZWVrIjoxMiwidXBkYXRlZEF0IjoiMjAyNi0xMS0yNlQyMjozODozMy4yNDRaIiwic3RhbGUiOmZhbHNlLCJtYXRjaHVwcyI6W3siaWQiOiIyMDI2LXcxMi1HQi1MQVIiLCJ3ZWVrIjoxMiwiYXdheSI6eyJhYmJyIjoiR0IiLCJuYW1lIjoiR3JlZW4gQmF5IFBhY2tlcnMiLCJsb2NhdGlvbiI6IkdyZWVuIEJheSIsIm5pY2tuYW1lIjoiUGFja2VycyIsImVzcG5JZCI6OSwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwiaG9tZSI6eyJhYmJyIjoiTEFSIiwibmFtZSI6IkxvcyBBbmdlbGVzIFJhbXMiLCJsb2NhdGlvbiI6IkxvcyBBbmdlbGVzIiwibmlja25hbWUiOiJSYW1zIiwiZXNwbklkIjoxNCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiV2VzdCJ9LCJraWNrb2ZmIjoiMjAyNi0xMS0yNlQwMTowMDowMC4wMDBaIiwic3RhdGUiOiJwb3N0IiwiY29tcGxldGVkIjp0cnVlLCJzdGF0dXNEZXRhaWwiOiJGaW5hbCIsImF3YXlTY29yZSI6MTMsImhvbWVTY29yZSI6MjYsIndpbm5lciI6ImhvbWUiLCJvZGRzIjpudWxsLCJhd2F5UmVjb3JkIjoiNi01IiwiaG9tZVJlY29yZCI6IjctNCIsIm5ldHdvcmsiOiJOZXRmbGl4IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwNzkifSx7ImlkIjoiMjAyNi13MTItQ0hJLURFVCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJDSEkiLCJuYW1lIjoiQ2hpY2FnbyBCZWFycyIsImxvY2F0aW9uIjoiQ2hpY2FnbyIsIm5pY2tuYW1lIjoiQmVhcnMiLCJlc3BuSWQiOjMsImNvbmZlcmVuY2UiOiJORkMiLCJkaXZpc2lvbiI6Ik5vcnRoIn0sImhvbWUiOnsiYWJiciI6IkRFVCIsIm5hbWUiOiJEZXRyb2l0IExpb25zIiwibG9jYXRpb24iOiJEZXRyb2l0Iiwibmlja25hbWUiOiJMaW9ucyIsImVzcG5JZCI6OCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwia2lja29mZiI6IjIwMjYtMTEtMjZUMTg6MDA6MDAuMDAwWiIsInN0YXRlIjoicG9zdCIsImNvbXBsZXRlZCI6dHJ1ZSwic3RhdHVzRGV0YWlsIjoiRmluYWwiLCJhd2F5U2NvcmUiOjM5LCJob21lU2NvcmUiOjM1LCJ3aW5uZXIiOiJhd2F5Iiwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjktMiIsImhvbWVSZWNvcmQiOiI4LTMiLCJuZXR3b3JrIjoiQ0JTIiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODEifSx7ImlkIjoiMjAyNi13MTItUEhJLURBTCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJQSEkiLCJuYW1lIjoiUGhpbGFkZWxwaGlhIEVhZ2xlcyIsImxvY2F0aW9uIjoiUGhpbGFkZWxwaGlhIiwibmlja25hbWUiOiJFYWdsZXMiLCJlc3BuSWQiOjIxLCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImhvbWUiOnsiYWJiciI6IkRBTCIsIm5hbWUiOiJEYWxsYXMgQ293Ym95cyIsImxvY2F0aW9uIjoiRGFsbGFzIiwibmlja25hbWUiOiJDb3dib3lzIiwiZXNwbklkIjo2LCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImtpY2tvZmYiOiIyMDI2LTExLTI2VDIxOjMwOjAwLjAwMFoiLCJzdGF0ZSI6ImluIiwiY29tcGxldGVkIjpmYWxzZSwic3RhdHVzRGV0YWlsIjoiMTI6NTggLSAybmQiLCJhd2F5U2NvcmUiOjAsImhvbWVTY29yZSI6MTQsIndpbm5lciI6bnVsbCwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjMtNyIsImhvbWVSZWNvcmQiOiI1LTYiLCJuZXR3b3JrIjoiRm94IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODAiLCJzaXR1YXRpb24iOnsiZG93biI6IjJuZCAmIDUiLCJzcG90IjoiREFMIDQwIiwicG9zc2Vzc2lvbiI6ImhvbWUiLCJyZWRab25lIjpmYWxzZX19XX0="
+   }
+  },
+  {
+   "at": "2026-11-26T22:38:44.789Z",
+   "espn": [
+    {
+     "id": "401873080",
+     "label": "PHI @ DAL",
+     "state": "in",
+     "detail": "12:58 - 2nd",
+     "away": 0,
+     "home": 14
+    },
+    {
+     "id": "401873081",
+     "label": "CHI @ DET",
+     "state": "post",
+     "detail": "Final",
+     "away": 39,
+     "home": 35
+    },
+    {
+     "id": "401873079",
+     "label": "GB @ LAR",
+     "state": "post",
+     "detail": "Final",
+     "away": 13,
+     "home": 26
+    }
+   ],
+   "pare": {
+    "status": 200,
+    "contentEncoding": "br",
+    "bodyBase64": "eyJ3ZWVrIjoxMiwidXBkYXRlZEF0IjoiMjAyNi0xMS0yNlQyMjozODozMy4yNDRaIiwic3RhbGUiOmZhbHNlLCJtYXRjaHVwcyI6W3siaWQiOiIyMDI2LXcxMi1HQi1MQVIiLCJ3ZWVrIjoxMiwiYXdheSI6eyJhYmJyIjoiR0IiLCJuYW1lIjoiR3JlZW4gQmF5IFBhY2tlcnMiLCJsb2NhdGlvbiI6IkdyZWVuIEJheSIsIm5pY2tuYW1lIjoiUGFja2VycyIsImVzcG5JZCI6OSwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwiaG9tZSI6eyJhYmJyIjoiTEFSIiwibmFtZSI6IkxvcyBBbmdlbGVzIFJhbXMiLCJsb2NhdGlvbiI6IkxvcyBBbmdlbGVzIiwibmlja25hbWUiOiJSYW1zIiwiZXNwbklkIjoxNCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiV2VzdCJ9LCJraWNrb2ZmIjoiMjAyNi0xMS0yNlQwMTowMDowMC4wMDBaIiwic3RhdGUiOiJwb3N0IiwiY29tcGxldGVkIjp0cnVlLCJzdGF0dXNEZXRhaWwiOiJGaW5hbCIsImF3YXlTY29yZSI6MTMsImhvbWVTY29yZSI6MjYsIndpbm5lciI6ImhvbWUiLCJvZGRzIjpudWxsLCJhd2F5UmVjb3JkIjoiNi01IiwiaG9tZVJlY29yZCI6IjctNCIsIm5ldHdvcmsiOiJOZXRmbGl4IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwNzkifSx7ImlkIjoiMjAyNi13MTItQ0hJLURFVCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJDSEkiLCJuYW1lIjoiQ2hpY2FnbyBCZWFycyIsImxvY2F0aW9uIjoiQ2hpY2FnbyIsIm5pY2tuYW1lIjoiQmVhcnMiLCJlc3BuSWQiOjMsImNvbmZlcmVuY2UiOiJORkMiLCJkaXZpc2lvbiI6Ik5vcnRoIn0sImhvbWUiOnsiYWJiciI6IkRFVCIsIm5hbWUiOiJEZXRyb2l0IExpb25zIiwibG9jYXRpb24iOiJEZXRyb2l0Iiwibmlja25hbWUiOiJMaW9ucyIsImVzcG5JZCI6OCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwia2lja29mZiI6IjIwMjYtMTEtMjZUMTg6MDA6MDAuMDAwWiIsInN0YXRlIjoicG9zdCIsImNvbXBsZXRlZCI6dHJ1ZSwic3RhdHVzRGV0YWlsIjoiRmluYWwiLCJhd2F5U2NvcmUiOjM5LCJob21lU2NvcmUiOjM1LCJ3aW5uZXIiOiJhd2F5Iiwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjktMiIsImhvbWVSZWNvcmQiOiI4LTMiLCJuZXR3b3JrIjoiQ0JTIiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODEifSx7ImlkIjoiMjAyNi13MTItUEhJLURBTCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJQSEkiLCJuYW1lIjoiUGhpbGFkZWxwaGlhIEVhZ2xlcyIsImxvY2F0aW9uIjoiUGhpbGFkZWxwaGlhIiwibmlja25hbWUiOiJFYWdsZXMiLCJlc3BuSWQiOjIxLCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImhvbWUiOnsiYWJiciI6IkRBTCIsIm5hbWUiOiJEYWxsYXMgQ293Ym95cyIsImxvY2F0aW9uIjoiRGFsbGFzIiwibmlja25hbWUiOiJDb3dib3lzIiwiZXNwbklkIjo2LCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImtpY2tvZmYiOiIyMDI2LTExLTI2VDIxOjMwOjAwLjAwMFoiLCJzdGF0ZSI6ImluIiwiY29tcGxldGVkIjpmYWxzZSwic3RhdHVzRGV0YWlsIjoiMTI6NTggLSAybmQiLCJhd2F5U2NvcmUiOjAsImhvbWVTY29yZSI6MTQsIndpbm5lciI6bnVsbCwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjMtNyIsImhvbWVSZWNvcmQiOiI1LTYiLCJuZXR3b3JrIjoiRm94IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODAiLCJzaXR1YXRpb24iOnsiZG93biI6IjJuZCAmIDUiLCJzcG90IjoiREFMIDQwIiwicG9zc2Vzc2lvbiI6ImhvbWUiLCJyZWRab25lIjpmYWxzZX19XX0="
+   }
+  },
+  {
+   "at": "2026-11-26T22:38:49.794Z",
+   "espn": [
+    {
+     "id": "401873080",
+     "label": "PHI @ DAL",
+     "state": "in",
+     "detail": "12:58 - 2nd",
+     "away": 0,
+     "home": 14
+    },
+    {
+     "id": "401873081",
+     "label": "CHI @ DET",
+     "state": "post",
+     "detail": "Final",
+     "away": 39,
+     "home": 35
+    },
+    {
+     "id": "401873079",
+     "label": "GB @ LAR",
+     "state": "post",
+     "detail": "Final",
+     "away": 13,
+     "home": 26
+    }
+   ],
+   "pare": {
+    "status": 200,
+    "contentEncoding": "br",
+    "bodyBase64": "eyJ3ZWVrIjoxMiwidXBkYXRlZEF0IjoiMjAyNi0xMS0yNlQyMjozODo0Ni43NTdaIiwic3RhbGUiOmZhbHNlLCJtYXRjaHVwcyI6W3siaWQiOiIyMDI2LXcxMi1HQi1MQVIiLCJ3ZWVrIjoxMiwiYXdheSI6eyJhYmJyIjoiR0IiLCJuYW1lIjoiR3JlZW4gQmF5IFBhY2tlcnMiLCJsb2NhdGlvbiI6IkdyZWVuIEJheSIsIm5pY2tuYW1lIjoiUGFja2VycyIsImVzcG5JZCI6OSwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwiaG9tZSI6eyJhYmJyIjoiTEFSIiwibmFtZSI6IkxvcyBBbmdlbGVzIFJhbXMiLCJsb2NhdGlvbiI6IkxvcyBBbmdlbGVzIiwibmlja25hbWUiOiJSYW1zIiwiZXNwbklkIjoxNCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiV2VzdCJ9LCJraWNrb2ZmIjoiMjAyNi0xMS0yNlQwMTowMDowMC4wMDBaIiwic3RhdGUiOiJwb3N0IiwiY29tcGxldGVkIjp0cnVlLCJzdGF0dXNEZXRhaWwiOiJGaW5hbCIsImF3YXlTY29yZSI6MTMsImhvbWVTY29yZSI6MjYsIndpbm5lciI6ImhvbWUiLCJvZGRzIjpudWxsLCJhd2F5UmVjb3JkIjoiNi01IiwiaG9tZVJlY29yZCI6IjctNCIsIm5ldHdvcmsiOiJOZXRmbGl4IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwNzkifSx7ImlkIjoiMjAyNi13MTItQ0hJLURFVCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJDSEkiLCJuYW1lIjoiQ2hpY2FnbyBCZWFycyIsImxvY2F0aW9uIjoiQ2hpY2FnbyIsIm5pY2tuYW1lIjoiQmVhcnMiLCJlc3BuSWQiOjMsImNvbmZlcmVuY2UiOiJORkMiLCJkaXZpc2lvbiI6Ik5vcnRoIn0sImhvbWUiOnsiYWJiciI6IkRFVCIsIm5hbWUiOiJEZXRyb2l0IExpb25zIiwibG9jYXRpb24iOiJEZXRyb2l0Iiwibmlja25hbWUiOiJMaW9ucyIsImVzcG5JZCI6OCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwia2lja29mZiI6IjIwMjYtMTEtMjZUMTg6MDA6MDAuMDAwWiIsInN0YXRlIjoicG9zdCIsImNvbXBsZXRlZCI6dHJ1ZSwic3RhdHVzRGV0YWlsIjoiRmluYWwiLCJhd2F5U2NvcmUiOjM5LCJob21lU2NvcmUiOjM1LCJ3aW5uZXIiOiJhd2F5Iiwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjktMiIsImhvbWVSZWNvcmQiOiI4LTMiLCJuZXR3b3JrIjoiQ0JTIiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODEifSx7ImlkIjoiMjAyNi13MTItUEhJLURBTCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJQSEkiLCJuYW1lIjoiUGhpbGFkZWxwaGlhIEVhZ2xlcyIsImxvY2F0aW9uIjoiUGhpbGFkZWxwaGlhIiwibmlja25hbWUiOiJFYWdsZXMiLCJlc3BuSWQiOjIxLCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImhvbWUiOnsiYWJiciI6IkRBTCIsIm5hbWUiOiJEYWxsYXMgQ293Ym95cyIsImxvY2F0aW9uIjoiRGFsbGFzIiwibmlja25hbWUiOiJDb3dib3lzIiwiZXNwbklkIjo2LCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImtpY2tvZmYiOiIyMDI2LTExLTI2VDIxOjMwOjAwLjAwMFoiLCJzdGF0ZSI6ImluIiwiY29tcGxldGVkIjpmYWxzZSwic3RhdHVzRGV0YWlsIjoiMTI6NTggLSAybmQiLCJhd2F5U2NvcmUiOjAsImhvbWVTY29yZSI6MTQsIndpbm5lciI6bnVsbCwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjMtNyIsImhvbWVSZWNvcmQiOiI1LTYiLCJuZXR3b3JrIjoiRm94IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODAiLCJzaXR1YXRpb24iOnsiZG93biI6IjJuZCAmIDUiLCJzcG90IjoiREFMIDQwIiwicG9zc2Vzc2lvbiI6ImhvbWUiLCJyZWRab25lIjpmYWxzZX19XX0="
+   }
+  },
+  {
+   "at": "2026-11-26T22:38:54.800Z",
+   "espn": [
+    {
+     "id": "401873080",
+     "label": "PHI @ DAL",
+     "state": "in",
+     "detail": "12:58 - 2nd",
+     "away": 0,
+     "home": 14
+    },
+    {
+     "id": "401873081",
+     "label": "CHI @ DET",
+     "state": "post",
+     "detail": "Final",
+     "away": 39,
+     "home": 35
+    },
+    {
+     "id": "401873079",
+     "label": "GB @ LAR",
+     "state": "post",
+     "detail": "Final",
+     "away": 13,
+     "home": 26
+    }
+   ],
+   "pare": {
+    "status": 200,
+    "contentEncoding": "br",
+    "bodyBase64": "eyJ3ZWVrIjoxMiwidXBkYXRlZEF0IjoiMjAyNi0xMS0yNlQyMjozODo0Ni43NTdaIiwic3RhbGUiOmZhbHNlLCJtYXRjaHVwcyI6W3siaWQiOiIyMDI2LXcxMi1HQi1MQVIiLCJ3ZWVrIjoxMiwiYXdheSI6eyJhYmJyIjoiR0IiLCJuYW1lIjoiR3JlZW4gQmF5IFBhY2tlcnMiLCJsb2NhdGlvbiI6IkdyZWVuIEJheSIsIm5pY2tuYW1lIjoiUGFja2VycyIsImVzcG5JZCI6OSwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwiaG9tZSI6eyJhYmJyIjoiTEFSIiwibmFtZSI6IkxvcyBBbmdlbGVzIFJhbXMiLCJsb2NhdGlvbiI6IkxvcyBBbmdlbGVzIiwibmlja25hbWUiOiJSYW1zIiwiZXNwbklkIjoxNCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiV2VzdCJ9LCJraWNrb2ZmIjoiMjAyNi0xMS0yNlQwMTowMDowMC4wMDBaIiwic3RhdGUiOiJwb3N0IiwiY29tcGxldGVkIjp0cnVlLCJzdGF0dXNEZXRhaWwiOiJGaW5hbCIsImF3YXlTY29yZSI6MTMsImhvbWVTY29yZSI6MjYsIndpbm5lciI6ImhvbWUiLCJvZGRzIjpudWxsLCJhd2F5UmVjb3JkIjoiNi01IiwiaG9tZVJlY29yZCI6IjctNCIsIm5ldHdvcmsiOiJOZXRmbGl4IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwNzkifSx7ImlkIjoiMjAyNi13MTItQ0hJLURFVCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJDSEkiLCJuYW1lIjoiQ2hpY2FnbyBCZWFycyIsImxvY2F0aW9uIjoiQ2hpY2FnbyIsIm5pY2tuYW1lIjoiQmVhcnMiLCJlc3BuSWQiOjMsImNvbmZlcmVuY2UiOiJORkMiLCJkaXZpc2lvbiI6Ik5vcnRoIn0sImhvbWUiOnsiYWJiciI6IkRFVCIsIm5hbWUiOiJEZXRyb2l0IExpb25zIiwibG9jYXRpb24iOiJEZXRyb2l0Iiwibmlja25hbWUiOiJMaW9ucyIsImVzcG5JZCI6OCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwia2lja29mZiI6IjIwMjYtMTEtMjZUMTg6MDA6MDAuMDAwWiIsInN0YXRlIjoicG9zdCIsImNvbXBsZXRlZCI6dHJ1ZSwic3RhdHVzRGV0YWlsIjoiRmluYWwiLCJhd2F5U2NvcmUiOjM5LCJob21lU2NvcmUiOjM1LCJ3aW5uZXIiOiJhd2F5Iiwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjktMiIsImhvbWVSZWNvcmQiOiI4LTMiLCJuZXR3b3JrIjoiQ0JTIiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODEifSx7ImlkIjoiMjAyNi13MTItUEhJLURBTCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJQSEkiLCJuYW1lIjoiUGhpbGFkZWxwaGlhIEVhZ2xlcyIsImxvY2F0aW9uIjoiUGhpbGFkZWxwaGlhIiwibmlja25hbWUiOiJFYWdsZXMiLCJlc3BuSWQiOjIxLCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImhvbWUiOnsiYWJiciI6IkRBTCIsIm5hbWUiOiJEYWxsYXMgQ293Ym95cyIsImxvY2F0aW9uIjoiRGFsbGFzIiwibmlja25hbWUiOiJDb3dib3lzIiwiZXNwbklkIjo2LCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImtpY2tvZmYiOiIyMDI2LTExLTI2VDIxOjMwOjAwLjAwMFoiLCJzdGF0ZSI6ImluIiwiY29tcGxldGVkIjpmYWxzZSwic3RhdHVzRGV0YWlsIjoiMTI6NTggLSAybmQiLCJhd2F5U2NvcmUiOjAsImhvbWVTY29yZSI6MTQsIndpbm5lciI6bnVsbCwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjMtNyIsImhvbWVSZWNvcmQiOiI1LTYiLCJuZXR3b3JrIjoiRm94IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODAiLCJzaXR1YXRpb24iOnsiZG93biI6IjJuZCAmIDUiLCJzcG90IjoiREFMIDQwIiwicG9zc2Vzc2lvbiI6ImhvbWUiLCJyZWRab25lIjpmYWxzZX19XX0="
+   }
+  },
+  {
+   "at": "2026-11-26T22:38:59.801Z",
+   "espn": [
+    {
+     "id": "401873080",
+     "label": "PHI @ DAL",
+     "state": "in",
+     "detail": "12:29 - 2nd",
+     "away": 0,
+     "home": 14
+    },
+    {
+     "id": "401873081",
+     "label": "CHI @ DET",
+     "state": "post",
+     "detail": "Final",
+     "away": 39,
+     "home": 35
+    },
+    {
+     "id": "401873079",
+     "label": "GB @ LAR",
+     "state": "post",
+     "detail": "Final",
+     "away": 13,
+     "home": 26
+    }
+   ],
+   "pare": {
+    "status": 200,
+    "contentEncoding": "br",
+    "bodyBase64": "eyJ3ZWVrIjoxMiwidXBkYXRlZEF0IjoiMjAyNi0xMS0yNlQyMjozODo1OC4yMjRaIiwic3RhbGUiOmZhbHNlLCJtYXRjaHVwcyI6W3siaWQiOiIyMDI2LXcxMi1HQi1MQVIiLCJ3ZWVrIjoxMiwiYXdheSI6eyJhYmJyIjoiR0IiLCJuYW1lIjoiR3JlZW4gQmF5IFBhY2tlcnMiLCJsb2NhdGlvbiI6IkdyZWVuIEJheSIsIm5pY2tuYW1lIjoiUGFja2VycyIsImVzcG5JZCI6OSwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwiaG9tZSI6eyJhYmJyIjoiTEFSIiwibmFtZSI6IkxvcyBBbmdlbGVzIFJhbXMiLCJsb2NhdGlvbiI6IkxvcyBBbmdlbGVzIiwibmlja25hbWUiOiJSYW1zIiwiZXNwbklkIjoxNCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiV2VzdCJ9LCJraWNrb2ZmIjoiMjAyNi0xMS0yNlQwMTowMDowMC4wMDBaIiwic3RhdGUiOiJwb3N0IiwiY29tcGxldGVkIjp0cnVlLCJzdGF0dXNEZXRhaWwiOiJGaW5hbCIsImF3YXlTY29yZSI6MTMsImhvbWVTY29yZSI6MjYsIndpbm5lciI6ImhvbWUiLCJvZGRzIjpudWxsLCJhd2F5UmVjb3JkIjoiNi01IiwiaG9tZVJlY29yZCI6IjctNCIsIm5ldHdvcmsiOiJOZXRmbGl4IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwNzkifSx7ImlkIjoiMjAyNi13MTItQ0hJLURFVCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJDSEkiLCJuYW1lIjoiQ2hpY2FnbyBCZWFycyIsImxvY2F0aW9uIjoiQ2hpY2FnbyIsIm5pY2tuYW1lIjoiQmVhcnMiLCJlc3BuSWQiOjMsImNvbmZlcmVuY2UiOiJORkMiLCJkaXZpc2lvbiI6Ik5vcnRoIn0sImhvbWUiOnsiYWJiciI6IkRFVCIsIm5hbWUiOiJEZXRyb2l0IExpb25zIiwibG9jYXRpb24iOiJEZXRyb2l0Iiwibmlja25hbWUiOiJMaW9ucyIsImVzcG5JZCI6OCwiY29uZmVyZW5jZSI6Ik5GQyIsImRpdmlzaW9uIjoiTm9ydGgifSwia2lja29mZiI6IjIwMjYtMTEtMjZUMTg6MDA6MDAuMDAwWiIsInN0YXRlIjoicG9zdCIsImNvbXBsZXRlZCI6dHJ1ZSwic3RhdHVzRGV0YWlsIjoiRmluYWwiLCJhd2F5U2NvcmUiOjM5LCJob21lU2NvcmUiOjM1LCJ3aW5uZXIiOiJhd2F5Iiwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjktMiIsImhvbWVSZWNvcmQiOiI4LTMiLCJuZXR3b3JrIjoiQ0JTIiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODEifSx7ImlkIjoiMjAyNi13MTItUEhJLURBTCIsIndlZWsiOjEyLCJhd2F5Ijp7ImFiYnIiOiJQSEkiLCJuYW1lIjoiUGhpbGFkZWxwaGlhIEVhZ2xlcyIsImxvY2F0aW9uIjoiUGhpbGFkZWxwaGlhIiwibmlja25hbWUiOiJFYWdsZXMiLCJlc3BuSWQiOjIxLCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImhvbWUiOnsiYWJiciI6IkRBTCIsIm5hbWUiOiJEYWxsYXMgQ293Ym95cyIsImxvY2F0aW9uIjoiRGFsbGFzIiwibmlja25hbWUiOiJDb3dib3lzIiwiZXNwbklkIjo2LCJjb25mZXJlbmNlIjoiTkZDIiwiZGl2aXNpb24iOiJFYXN0In0sImtpY2tvZmYiOiIyMDI2LTExLTI2VDIxOjMwOjAwLjAwMFoiLCJzdGF0ZSI6ImluIiwiY29tcGxldGVkIjpmYWxzZSwic3RhdHVzRGV0YWlsIjoiMTI6MjkgLSAybmQiLCJhd2F5U2NvcmUiOjAsImhvbWVTY29yZSI6MTQsIndpbm5lciI6bnVsbCwib2RkcyI6bnVsbCwiYXdheVJlY29yZCI6IjMtNyIsImhvbWVSZWNvcmQiOiI1LTYiLCJuZXR3b3JrIjoiRm94IiwiZXNwbkV2ZW50SWQiOiI0MDE4NzMwODAiLCJzaXR1YXRpb24iOnsiZG93biI6IjJuZCAmIDUiLCJzcG90IjoiREFMIDQwIiwicG9zc2Vzc2lvbiI6ImhvbWUiLCJyZWRab25lIjpmYWxzZX19XX0="
+   }
+  }
+ ]
+}
