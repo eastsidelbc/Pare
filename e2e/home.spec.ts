@@ -4,6 +4,8 @@
  * `teamGridA11y.test.ts`). A fresh browser has no `pare:favorites`, so Home opens the
  * "Who do you root for?" screen first; "Skip for now" closes it, as a new visitor would.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -53,5 +55,67 @@ test.describe('Home — accessibility', () => {
     const open = page.locator('button[aria-expanded="true"]').filter({ has: page.locator('.grid') });
     await expect(open).toHaveCount(1);
     await expect(open).not.toHaveAttribute('aria-label', /.*/);
+  });
+});
+
+// Finished game: box score + "Game details", and the error row when the summary fails
+// (2026-11-26 live audit, Phase 2). /api/live/summary is mocked with a real final
+// (e2e/fixtures/live-summary-final.json), so no ESPN call and no dependence on the live feed.
+// Week N-1 is seeded server-side above the current week, so a Final card is always loaded
+// (except in week 1 → skipped).
+test.describe('Home — finished game box score', () => {
+  const SUMMARY = readFileSync(join(__dirname, 'fixtures', 'live-summary-final.json'), 'utf8');
+  const HEADLINE = (JSON.parse(SUMMARY) as { headline: string }).headline;
+  const finals = (page: Page) => cards(page).filter({ hasText: 'Final' });
+  const openCard = (page: Page) => page.locator('button[aria-expanded="true"]').filter({ has: page.locator('.grid') });
+
+  /** Mock the summary; `status()` is read per request so a test can flip it (Retry). */
+  async function mockSummary(page: Page, status: () => number) {
+    await page.route('**/api/live/summary**', (route) =>
+      status() === 200
+        ? route.fulfill({ status: 200, contentType: 'application/json', body: SUMMARY })
+        : route.fulfill({ status: status(), contentType: 'application/json', body: '{"error":"upstream"}' }),
+    );
+  }
+
+  /** Open a Final card. Weeks load around the current one, so retry until the OPEN card is a final. */
+  async function openFinal(page: Page) {
+    await skipFirstLaunch(page);
+    await expect(cards(page).first()).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    test.skip((await finals(page).count()) === 0, 'no finished game loaded (week 1)');
+    await expect(async () => {
+      if ((await openCard(page).count()) > 0) await openCard(page).first().click(); // close a wrong one
+      await finals(page).first().click();
+      await expect(openCard(page)).toHaveCount(1, { timeout: 2_000 });
+      await expect(openCard(page)).toContainText('Final', { timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+  }
+
+  test('summary 200 → headline + "Game details" fold', async ({ page }) => {
+    await mockSummary(page, () => 200);
+    await openFinal(page);
+    await expect(page.getByText(HEADLINE)).toBeVisible();
+    const details = page.getByRole('button', { name: 'Game details' });
+    await expect(details).toBeVisible();
+    await details.click();
+    await expect(details).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('summary 500 → "Box score unavailable" + Retry (44pt), Retry loads it', async ({ page }) => {
+    let status = 500;
+    await mockSummary(page, () => status);
+    await openFinal(page);
+    await expect(page.getByText('Box score unavailable')).toBeVisible();
+    const retry = page.getByRole('button', { name: 'Retry' });
+    await expect(retry).toBeVisible();
+    expect((await retry.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await expect(page.getByRole('button', { name: 'Game details' })).toHaveCount(0);
+
+    status = 200;
+    await retry.click();
+    await expect(page.getByText(HEADLINE)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Game details' })).toBeVisible();
+    await expect(page.getByText('Box score unavailable')).toHaveCount(0);
   });
 });

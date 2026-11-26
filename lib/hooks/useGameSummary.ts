@@ -3,12 +3,13 @@
  * `/api/live/summary?event=ID` (the browser never calls ESPN). The server
  * fetches ESPN's summary, parses it (`lib/gameSummary.ts`) and shares one copy
  * (6h for a final game — lib/espnLive.ts). Fetched lazily on first open and
- * cached here by event id.
+ * cached here by event id (successes only — a failed load is retried on the
+ * next mount or by `retry()`).
  */
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { GameSummary } from '@/lib/gameSummary';
 
 export type { PlayerLine, TeamBox, GameSummary } from '@/lib/gameSummary';
@@ -21,6 +22,8 @@ interface UseGameSummaryResult {
   data: GameSummary | null;
   loading: boolean;
   error: boolean;
+  /** Fetch again after an error (PostGameBox's Retry). */
+  retry: () => void;
 }
 
 export function useGameSummary(eventId: string | null): UseGameSummaryResult {
@@ -29,6 +32,9 @@ export function useGameSummary(eventId: string | null): UseGameSummaryResult {
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  // Bumped by retry() to re-run the fetch effect for the same event.
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
     if (!eventId) return;
@@ -66,7 +72,7 @@ export function useGameSummary(eventId: string | null): UseGameSummaryResult {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [eventId]);
+  }, [eventId, attempt]);
 
-  return { data, loading, error };
+  return { data, loading, error, retry };
 }

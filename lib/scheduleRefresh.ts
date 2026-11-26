@@ -15,7 +15,10 @@
  *    ESPN (server fetch cache), while the 5s live poll may already have moved
  *    a game to `in`/`post`. A fresh copy that is behind keeps the on-screen game.
  *  • Games in progress belong to the live poll (fresher than this fetch) —
- *    only a missing line is filled in.
+ *    only a missing line is filled in. EXCEPT when the poll is down
+ *    (`trustLivePoll: false`, lib/liveHealth.ts): then this fetch is the only
+ *    source, and an in-progress game takes the fresh copy as long as it isn't
+ *    older than the screen (score total and game clock never go backwards).
  *  • An empty fresh list is treated as a failed fetch (the API returns `[]` on
  *    ESPN errors) → keep what is on screen.
  *
@@ -42,14 +45,51 @@ function sameGame(a: Matchup, b: Matchup): boolean {
     a.espnEventId === b.espnEventId &&
     a.kickoff.getTime() === b.kickoff.getTime() &&
     (a.odds?.spread ?? null) === (b.odds?.spread ?? null) &&
-    (a.odds?.overUnder ?? null) === (b.odds?.overUnder ?? null)
+    (a.odds?.overUnder ?? null) === (b.odds?.overUnder ?? null) &&
+    (a.situation?.down ?? null) === (b.situation?.down ?? null) &&
+    (a.situation?.possession ?? null) === (b.situation?.possession ?? null) &&
+    (a.situation?.spot ?? null) === (b.situation?.spot ?? null) &&
+    (a.situation?.redZone ?? null) === (b.situation?.redZone ?? null)
   );
 }
 
-function mergeGame(old: Matchup, fresh: Matchup): Matchup {
+const PERIOD: Record<string, number> = { '1st': 1, '2nd': 2, '3rd': 3, '4th': 4, OT: 5 };
+const PERIOD_S = 15 * 60;
+
+/**
+ * Game-clock seconds elapsed from ESPN's short status ("8:00 - 2nd", "End of 3rd",
+ * "Halftime", "12:34 - OT"); null when it can't tell (then only the score decides).
+ */
+export function gameElapsedSeconds(statusDetail: string): number | null {
+  const clock = /^(\d{1,2}):(\d{2}) - (1st|2nd|3rd|4th|OT)\b/.exec(statusDetail);
+  if (clock) return PERIOD[clock[3]] * PERIOD_S - (Number(clock[1]) * 60 + Number(clock[2]));
+  const end = /^End of (1st|2nd|3rd|4th|OT)\b/.exec(statusDetail);
+  if (end) return PERIOD[end[1]] * PERIOD_S;
+  if (/^Halftime\b/.test(statusDetail)) return 2 * PERIOD_S;
+  return null;
+}
+
+/** Both copies `in`: is `fresh` at least as far along as `old`? */
+function notOlder(old: Matchup, fresh: Matchup): boolean {
+  if ((fresh.awayScore ?? 0) + (fresh.homeScore ?? 0) < (old.awayScore ?? 0) + (old.homeScore ?? 0)) return false;
+  const o = gameElapsedSeconds(old.statusDetail);
+  const f = gameElapsedSeconds(fresh.statusDetail);
+  return o === null || f === null || f >= o;
+}
+
+export interface MergeOptions {
+  /**
+   * The 5s live poll is landing (default). False while it's down
+   * (lib/liveHealth.ts): in-progress games then take a not-older fresh copy.
+   */
+  trustLivePoll?: boolean;
+}
+
+function mergeGame(old: Matchup, fresh: Matchup, trustLivePoll: boolean): Matchup {
   const odds = fresh.odds ?? old.odds;
+  const bothLive = old.state === 'in' && fresh.state === 'in';
   const behindLivePoll =
-    STATE_RANK[fresh.state] < STATE_RANK[old.state] || (old.state === 'in' && fresh.state === 'in');
+    STATE_RANK[fresh.state] < STATE_RANK[old.state] || (bothLive && (trustLivePoll || !notOlder(old, fresh)));
   const merged = behindLivePoll ? { ...old, odds } : { ...fresh, odds };
   // Keep the old object when nothing visible changed (no needless re-render).
   return sameGame(old, merged) ? old : merged;
@@ -59,13 +99,17 @@ function mergeGame(old: Matchup, fresh: Matchup): Matchup {
  * Merge a re-fetched week into the current one.
  * @returns the merged list, or `null` when nothing changed (keep the old entry).
  */
-export function mergeRefreshedWeek(current: Matchup[], fresh: Matchup[]): Matchup[] | null {
+export function mergeRefreshedWeek(
+  current: Matchup[],
+  fresh: Matchup[],
+  { trustLivePoll = true }: MergeOptions = {},
+): Matchup[] | null {
   if (fresh.length === 0) return null;
 
   const byId = new Map(current.map((m) => [m.id, m]));
   const merged = fresh.map((f) => {
     const old = byId.get(f.id);
-    return old ? mergeGame(old, f) : f;
+    return old ? mergeGame(old, f, trustLivePoll) : f;
   });
 
   const changed =

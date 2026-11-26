@@ -46,6 +46,7 @@ import type { TeamData } from '@/lib/useNflStats';
 import { useSharedNflStats } from '@/components/NflStatsProvider';
 import { useLiveScores } from '@/lib/hooks/useLiveScores';
 import { isDataStale } from '@/lib/hooks/useRefreshOnReturn';
+import { startLiveFallback } from '@/lib/liveHealth';
 import { mergeRefreshedWeek } from '@/lib/scheduleRefresh';
 import { APP_CONSTANTS } from '@/config/constants';
 
@@ -125,6 +126,7 @@ function differsLive(a: Matchup, b: Matchup): boolean {
     (a.situation?.down ?? null) !== (b.situation?.down ?? null) ||
     (a.situation?.possession ?? null) !== (b.situation?.possession ?? null) ||
     (a.situation?.spot ?? null) !== (b.situation?.spot ?? null) ||
+    (a.situation?.redZone ?? null) !== (b.situation?.redZone ?? null) ||
     // Odds only count as a change when the poll HAS a line. A poll with no
     // line (ESPN often drops it once a game is final) must never erase the
     // closing line the server already attached.
@@ -332,36 +334,45 @@ export function ScheduleProvider({
    * loaded before ESPN posted its lines stays blank for the whole session (the
    * live poll only covers the current week). Failures keep what's on screen.
    */
+  // Is the 5s live poll landing? Set from useLiveScores below; read by the merge (a ref, so
+  // refreshWeek stays stable). While it's down, in-progress games take the refreshed copy.
+  const liveHealthyRef = useRef(true);
+
+  /** Re-fetch one loaded week now and merge it in place. Failures keep what's on screen. */
+  const refreshWeek = useCallback((w: number) => {
+    const entry = weeksRef.current[w];
+    if (!entry || entry.status === 'loading' || refreshingRef.current.has(w)) return;
+
+    refreshingRef.current.add(w);
+    fetchWeekMatchups(w)
+      .then((fresh) => {
+        if (fresh.length === 0) return; // ESPN failure → keep, retry next trigger
+        fetchedAtRef.current.set(w, Date.now());
+        setWeeks((prev) => {
+          const cur = prev[w];
+          // Window was reset / week is reloading meanwhile → that fetch wins.
+          if (!cur || cur.status === 'loading') return prev;
+          const merged = mergeRefreshedWeek(cur.matchups, fresh, { trustLivePoll: liveHealthyRef.current });
+          if (!merged) return prev;
+          return { ...prev, [w]: { week: w, status: 'ready', matchups: merged } };
+        });
+      })
+      .catch(() => {
+        // Best-effort — keep what's on screen.
+      })
+      .finally(() => {
+        refreshingRef.current.delete(w);
+      });
+  }, []);
+
   const refreshStaleWeeks = useCallback((around: number) => {
     const now = Date.now();
     for (let w = around - 1; w <= around + 1; w++) {
-      const entry = weeksRef.current[w];
-      if (!entry || entry.status === 'loading' || refreshingRef.current.has(w)) continue;
       const fetchedAt = fetchedAtRef.current.get(w);
       if (fetchedAt !== undefined && !isDataStale(fetchedAt, now, WEEK_STALE_AFTER_MS)) continue;
-
-      refreshingRef.current.add(w);
-      fetchWeekMatchups(w)
-        .then((fresh) => {
-          if (fresh.length === 0) return; // ESPN failure → keep, retry next trigger
-          fetchedAtRef.current.set(w, Date.now());
-          setWeeks((prev) => {
-            const cur = prev[w];
-            // Window was reset / week is reloading meanwhile → that fetch wins.
-            if (!cur || cur.status === 'loading') return prev;
-            const merged = mergeRefreshedWeek(cur.matchups, fresh);
-            if (!merged) return prev;
-            return { ...prev, [w]: { week: w, status: 'ready', matchups: merged } };
-          });
-        })
-        .catch(() => {
-          // Best-effort — keep what's on screen.
-        })
-        .finally(() => {
-          refreshingRef.current.delete(w);
-        });
+      refreshWeek(w);
     }
-  }, []);
+  }, [refreshWeek]);
 
   // Check the in-view week whenever it changes (scrolling / jumping) …
   useEffect(() => {
@@ -442,8 +453,17 @@ export function ScheduleProvider({
   // Live scores — polls the current NFL week while any loaded game is live and
   // merges by id. Lives HERE (layout-mounted), not in ScheduleScreen, so it
   // keeps running on every tab: Home cards and the Compare preset pills both
-  // read this one store. Free (direct to ESPN, browser-side).
-  useLiveScores(currentNflWeek, allMatchups, patchLiveMatchups);
+  // read this one store. Goes through our /api/live/scoreboard (never ESPN).
+  const { liveHealthy } = useLiveScores(currentNflWeek, allMatchups, patchLiveMatchups);
+  liveHealthyRef.current = liveHealthy;
+
+  // Poll down (3 failures in a row) → re-fetch the current week every 60s through
+  // /api/schedule until it recovers, so a live game is at most ~1–5 min behind instead of
+  // frozen at page load (lib/liveHealth.ts; the 2026-11-26 live audit).
+  useEffect(() => {
+    if (liveHealthy) return;
+    return startLiveFallback(() => refreshWeek(currentNflWeek), { hidden: () => document.hidden });
+  }, [liveHealthy, currentNflWeek, refreshWeek]);
 
   const stats = useMemo<ScheduleStats>(
     () => ({ offenseData, defenseData, isLoading, isLoadingOffense, isLoadingDefense }),

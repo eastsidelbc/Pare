@@ -22,8 +22,11 @@
  *     (the 5s poll is shorter than the 8s timeout), so an older answer can
  *     never land after a newer one.
  *   • Skip ticks while the tab is hidden; fire one immediately on refocus.
- *   • 8s timeout; failures are swallowed → last-known data stays. Pure
- *     progressive enhancement.
+ *   • 8s timeout; a failed poll keeps last-known data on screen, but it is
+ *     COUNTED (lib/liveHealth.ts): LIVE_UNHEALTHY_AFTER failures in a row →
+ *     `liveHealthy: false` + one console.warn; the next success → true. The
+ *     caller then falls back to re-fetching the week (ScheduleProvider). Until
+ *     2026-11-26 failures were silently swallowed, which hid a week-long outage.
  *
  * The merge (by matchup id, change-detected) lives in ScheduleProvider's
  * `patchLiveMatchups`; this hook just fetches, revives, and hands it the games.
@@ -34,6 +37,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { LIVE_HEALTHY, recordLivePoll, wentDown, type LiveHealth } from '@/lib/liveHealth';
 import { reviveMatchups, type LiveScoreboardResponse } from '@/lib/liveClient';
 import { LIVE_POLL_MS, shouldPollLive } from '@/lib/liveWindow';
 import type { Matchup } from '@/lib/schedule';
@@ -46,12 +50,13 @@ const FETCH_TIMEOUT_MS = 8_000;
  * @param pollWeek  The week to poll (the current NFL week — where live games are).
  * @param matchups  Currently loaded matchups; used only to gate polling.
  * @param patch     Merges the freshly-polled games into app state (by id).
+ * @returns `liveHealthy` — false while the poll keeps failing (always true when not polling).
  */
 export function useLiveScores(
   pollWeek: number,
   matchups: Matchup[],
   patch: (live: Matchup[]) => void,
-): void {
+): { liveHealthy: boolean } {
   // `shouldPoll` is state (not derived per render) because it also depends on
   // the CLOCK: a "pre" game enters the window as kickoff approaches with no
   // data change at all. setState with an unchanged boolean is a no-op, so the
@@ -71,11 +76,29 @@ export function useLiveScores(
   const patchRef = useRef(patch);
   patchRef.current = patch;
 
+  // Consecutive-failure count in a ref (every tick), the boolean in state (re-renders only on a flip).
+  const healthRef = useRef<LiveHealth>(LIVE_HEALTHY);
+  const [liveHealthy, setLiveHealthy] = useState(true);
+
   useEffect(() => {
-    if (!shouldPoll) return;
+    if (!shouldPoll) {
+      healthRef.current = LIVE_HEALTHY;
+      setLiveHealthy(true);
+      return;
+    }
 
     let cancelled = false;
     let inFlight = false;
+
+    const record = (ok: boolean) => {
+      if (cancelled) return;
+      const next = recordLivePoll(healthRef.current, ok);
+      if (wentDown(healthRef.current, next)) {
+        console.warn(`[live] /api/live/scoreboard failed ${next.failures}× in a row — falling back to the week refresh`);
+      }
+      healthRef.current = next;
+      setLiveHealthy(next.healthy);
+    };
 
     const tick = async () => {
       if (inFlight) return; // 5s poll vs 8s timeout: never stack requests
@@ -91,8 +114,10 @@ export function useLiveScores(
         const body = (await res.json()) as LiveScoreboardResponse;
         if (cancelled) return;
         patchRef.current(reviveMatchups(body.matchups));
+        record(true);
       } catch {
-        // Swallow — keep last-known data. Live scores are best-effort.
+        // Keep last-known data on screen; count it (≥3 in a row → caller falls back).
+        record(false);
       } finally {
         clearTimeout(timer);
         inFlight = false;
@@ -113,4 +138,6 @@ export function useLiveScores(
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [pollWeek, shouldPoll]);
+
+  return { liveHealthy };
 }
