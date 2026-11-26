@@ -1,0 +1,41 @@
+== /api/schedule?week=12
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+cf-cache-status: DYNAMIC
+Content-Encoding: gzip
+body after removing ONE gzip layer starts with:
+"{\"week\":12,\"matchups\":[{\"id\":\"2026-w12-G"
+== /api/live/scoreboard?week=12
+Cache-Control: public, s-maxage=4, stale-while-revalidate=8
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+vary: Accept-Encoding
+x-pare-cache: HIT
+cf-cache-status: DYNAMIC
+Content-Encoding: gzip
+body after removing ONE gzip layer starts with:
+1f8b  <-- STILL GZIP (double-encoded)
+== /api/live/summary?event=401873081
+Cache-Control: public, s-maxage=21555, stale-while-revalidate=43110
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+vary: Accept-Encoding
+x-pare-cache: HIT
+cf-cache-status: DYNAMIC
+Content-Encoding: gzip
+body after removing ONE gzip layer starts with:
+1f8b  <-- STILL GZIP (double-encoded)
+== /api/health
+Cache-Control: no-store
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+cf-cache-status: DYNAMIC
+Content-Encoding: gzip
+body after removing ONE gzip layer starts with:
+"{\"ok\":true,\"commit\":\"3121651\",\"builtAt\":"
+== /api/nfl-2025/offense
+Cache-Control: public, max-age=300
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+cf-cache-status: DYNAMIC
+Content-Encoding: gzip
+body after removing ONE gzip layer starts with:
+"{\"season\":2026,\"type\":\"offense\",\"updated"
+== SW flag in served HTML
+var ENABLE_SW = false
+var ENABLE_SW = false

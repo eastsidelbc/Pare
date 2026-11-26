@@ -1,0 +1,16 @@
+== localhost:4000/api/live/scoreboard?week=12 (Accept-Encoding: gzip)
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+vary: Accept-Encoding
+x-pare-cache: MISS
+raw first bytes 1f8b0800 len 2125
+after ONE gunzip: "{\"week\":12,\"updatedAt\":\"2026-1"
+== localhost:4000/api/live/summary?event=401873081 (Accept-Encoding: gzip)
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+vary: Accept-Encoding
+x-pare-cache: HIT
+raw first bytes 1f8b0800 len 1515
+after ONE gunzip: "{\"byAbbr\":{\"CHI\":{\"abbr\":\"CHI\""
+== localhost:4000/api/schedule?week=12 (Accept-Encoding: gzip)
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+raw first bytes 7b227765 len 10727
+after ONE gunzip: "{\"week\":12,\"matchups\":[{\"id\":\""
