@@ -7,24 +7,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { gunzipSync } from 'node:zlib';
 import { KICKOFF_LEAD_MS } from '@/lib/liveWindow';
 import { applySleeperPoints, parePoints, type PprIndex } from '@/lib/fantasyPoints';
 import { toWireSummary, type GameSummary, type ParsedSummary } from '@/lib/gameSummary';
 import type { PlayerGameLine } from '@/lib/myteam/types';
 
 vi.mock('server-only', () => ({}));
-
-/** Counts gzipSync calls (the real one still runs) — proves "once per fetch". */
-const zlibSpy = vi.hoisted(() => ({ gzipCalls: 0 }));
-vi.mock('node:zlib', async (importOriginal) => {
-  const real = await importOriginal<typeof import('node:zlib')>();
-  const gzipSync: typeof real.gzipSync = (...args) => {
-    zlibSpy.gzipCalls += 1;
-    return real.gzipSync(...args);
-  };
-  return { ...real, gzipSync };
-});
 
 /** Mocked Sleeper — empty by default (no points yet); tests fill or break it. */
 const sleeper = vi.hoisted(() => ({
@@ -74,9 +62,8 @@ async function load() {
   return { scoreboard, summary, live };
 }
 const req = (path: string) => new Request(`http://localhost${path}`);
-const gzReq = (path: string, encoding = 'gzip, deflate, br') =>
+const gzReq = (path: string, encoding = 'gzip, br') =>
   new Request(`http://localhost${path}`, { headers: { 'accept-encoding': encoding } });
-const bytes = async (res: Response) => Buffer.from(await res.arrayBuffer());
 const sMaxAge = (res: Response) => Number(/s-maxage=(\d+)/.exec(res.headers.get('cache-control') ?? '')?.[1]);
 
 /** Deep copy of the scoreboard fixture with every game's state rewritten. */
@@ -102,7 +89,6 @@ beforeEach(() => {
   sleeper.lines = [];
   sleeper.players = {};
   sleeper.down = false;
-  zlibSpy.gzipCalls = 0;
   serve();
 });
 afterEach(() => {
@@ -385,113 +371,78 @@ describe('GET /api/live/summary — Pare points', () => {
   });
 });
 
-// ── gzip (we compress /api/live/* ourselves; `next start` doesn't) ──────
-describe('/api/live/* gzip', () => {
+// ── plain JSON only (compression is Cloudflare's job, never the route's) ──
+// Next ≥ 15.5.29 drops a route's own Content-Encoding / Content-Length but still sends its
+// bytes, so clients got unlabeled gzip (Cloudflare wrapped it once more) instead of JSON
+// (docs/devnotes/2026-11-26-live-double-gzip.md). These tests pin "the route never encodes";
+// e2e/api-contract.spec.ts checks the real server's bytes.
+describe('/api/live/* plain JSON', () => {
   const SB = `/api/live/scoreboard?week=${WEEK}`;
   const SM = `/api/live/summary?event=${EVENT}`;
+  const ACCEPTS = [null, 'gzip', 'gzip, br', 'gzip, deflate, br, zstd', 'br', 'identity'];
+  const get = (route: { GET: (r: Request) => Promise<Response> }, path: string, enc: string | null) =>
+    route.GET(enc === null ? req(path) : gzReq(path, enc));
 
-  it('gzip scoreboard: encoded, Vary, Content-Length, decodes to the plain body byte for byte', async () => {
-    const { scoreboard } = await load();
-    const plain = await (await scoreboard.GET(req(SB))).text();
-    const res = await scoreboard.GET(gzReq(SB));
+  /** Status, headers and body of a live 200 that every client can parse as is. */
+  async function expectPlainJson(res: Response) {
     expect(res.status).toBe(200);
-    expect(res.headers.get('content-encoding')).toBe('gzip');
-    expect(res.headers.get('vary')).toContain('Accept-Encoding');
-    const body = await bytes(res);
-    expect(Number(res.headers.get('content-length'))).toBe(body.byteLength);
-    expect(body.byteLength * 3).toBeLessThan(Buffer.byteLength(plain));
-    expect(gunzipSync(body).toString('utf8')).toBe(plain);
-    expect(res.headers.get('x-pare-cache')).toMatch(/^(HIT|MISS|STALE)$/);
-    expect(res.headers.get('cache-control')).toMatch(CACHE_CONTROL);
+    expect(res.headers.get('content-encoding')).toBeNull();
+    expect(res.headers.get('content-length')).toBeNull();
     expect(res.headers.get('content-type')).toContain('application/json');
-  });
+    expect(res.headers.get('vary')).toContain('Accept-Encoding');
+    expect(res.headers.get('cache-control')).toMatch(CACHE_CONTROL);
+    const text = await res.text();
+    expect(text.startsWith('{')).toBe(true);
+    return JSON.parse(text) as Record<string, unknown>;
+  }
 
-  it('no accept-encoding → plain (and gzip;q=0 → plain)', async () => {
+  it('scoreboard: plain JSON for every Accept-Encoding (MISS + HIT)', async () => {
     const { scoreboard } = await load();
-    for (const r of [req(SB), gzReq(SB, 'gzip;q=0'), gzReq(SB, 'br, identity')]) {
-      const res = await scoreboard.GET(r);
-      expect(res.headers.get('content-encoding')).toBeNull();
-      expect(res.headers.get('vary')).toContain('Accept-Encoding');
-      const body = await res.json();
+    for (const enc of ACCEPTS) {
+      const body = await expectPlainJson(await get(scoreboard, SB, enc));
       expect(body.week).toBe(WEEK);
       expect(body.stale).toBe(false);
     }
-    expect(zlibSpy.gzipCalls).toBe(0);
-  });
-
-  it('gzip once per fetch: 1 MISS + 100 HITs → gzipSync called once', async () => {
-    const { scoreboard } = await load();
-    const first = await scoreboard.GET(gzReq(SB));
-    expect(first.headers.get('x-pare-cache')).toBe('MISS');
-    for (let i = 0; i < 100; i += 1) {
-      const res = await scoreboard.GET(gzReq(SB));
-      expect(res.headers.get('x-pare-cache')).toBe('HIT');
-      expect(res.headers.get('content-encoding')).toBe('gzip');
-    }
-    expect(zlibSpy.gzipCalls).toBe(1);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('stale variant gzipped separately (once), decodes to the plain STALE body', async () => {
+  it('scoreboard STALE: plain JSON, stale: true', async () => {
     const { scoreboard } = await load();
     await scoreboard.GET(gzReq(SB));
-    expect(zlibSpy.gzipCalls).toBe(1);
-
     vi.setSystemTime(NOW + 16_000);
     fetchMock.mockResolvedValue(json({}, 500));
-    const staleGz = await scoreboard.GET(gzReq(SB));
-    expect(staleGz.headers.get('x-pare-cache')).toBe('STALE');
-    expect(staleGz.headers.get('content-encoding')).toBe('gzip');
-    const decoded = gunzipSync(await bytes(staleGz)).toString('utf8');
-    expect(JSON.parse(decoded).stale).toBe(true);
-    expect(zlibSpy.gzipCalls).toBe(2);
-
-    const stalePlain = await scoreboard.GET(req(SB));
-    expect(stalePlain.headers.get('x-pare-cache')).toBe('STALE');
-    expect(await stalePlain.text()).toBe(decoded);
-
-    const again = await scoreboard.GET(gzReq(SB));
-    expect(again.headers.get('x-pare-cache')).toBe('STALE');
-    expect(zlibSpy.gzipCalls).toBe(2);
-  });
-
-  it('summary under 1 KB stays plain (real fixture)', async () => {
-    const { summary, live } = await load();
-    const res = await summary.GET(gzReq(SM));
-    expect(res.status).toBe(200);
-    expect(res.headers.get('content-encoding')).toBeNull();
-    expect(res.headers.get('vary')).toContain('Accept-Encoding');
-    expect(Buffer.byteLength(await res.text())).toBeLessThan(live.GZIP_MIN_BYTES);
-    expect(zlibSpy.gzipCalls).toBe(0);
-  });
-
-  it('summary ≥ 1 KB gzipped per response', async () => {
-    serve(SCOREBOARD, { ...SUMMARY, article: { headline: 'x'.repeat(2_000) } });
-    const { summary } = await load();
-    const plain = await (await summary.GET(req(SM))).text();
-    expect(Buffer.byteLength(plain)).toBeGreaterThanOrEqual(1_024);
-    for (let i = 0; i < 2; i += 1) {
-      const res = await summary.GET(gzReq(SM));
-      expect(res.headers.get('content-encoding')).toBe('gzip');
-      expect(res.headers.get('vary')).toContain('Accept-Encoding');
-      const body = await bytes(res);
-      expect(Number(res.headers.get('content-length'))).toBe(body.byteLength);
-      expect(gunzipSync(body).toString('utf8')).toBe(plain);
-    }
-    expect(zlibSpy.gzipCalls).toBe(2);
-  });
-
-  it('acceptsGzip: explicit gzip with q > 0 only', async () => {
-    const { live } = await load();
-    for (const h of ['gzip', 'gzip, deflate, br', 'br;q=1.0, gzip;q=0.8', ' GZIP ', 'deflate, gzip;q=0.5']) {
-      expect(live.acceptsGzip(h), h).toBe(true);
-    }
-    for (const h of [null, '', 'br', 'identity', 'gzip;q=0', 'gzip;q=0.0', 'deflate, br']) {
-      expect(live.acceptsGzip(h), String(h)).toBe(false);
+    for (const enc of ACCEPTS) {
+      const res = await get(scoreboard, SB, enc);
+      expect(res.headers.get('x-pare-cache')).toBe('STALE');
+      expect((await expectPlainJson(res)).stale).toBe(true);
     }
   });
 
-  it('errors unchanged: 400 and 502 are plain, no Vary, no-store', async () => {
+  it('scoreboard body text built once per upstream fetch (HITs reuse the same string)', async () => {
+    const { scoreboard, live } = await load();
+    const first = await (await scoreboard.GET(gzReq(SB))).text();
+    for (let i = 0; i < 50; i += 1) {
+      const res = await scoreboard.GET(gzReq(SB));
+      expect(res.headers.get('x-pare-cache')).toBe('HIT');
+      expect(await res.text()).toBe(first);
+    }
+    const result = await live.getLiveScoreboard(WEEK);
+    expect(live.scoreboardWire(result)).toBe(live.scoreboardWire(result));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('summary: plain JSON for every Accept-Encoding, small and large (> 1 KB) bodies', async () => {
+    for (const fixture of [SUMMARY, { ...SUMMARY, article: { headline: 'x'.repeat(2_000) } }]) {
+      serve(SCOREBOARD, fixture);
+      const { summary } = await load();
+      for (const enc of ACCEPTS) {
+        const body = await expectPlainJson(await get(summary, SM, enc));
+        expect(Object.keys(body)).toEqual(expect.arrayContaining(['byAbbr', 'headline']));
+      }
+    }
+  });
+
+  it('errors: 400 / 502 are plain JSON, no-store, no Vary, no Content-Encoding', async () => {
     const { scoreboard, summary } = await load();
     fetchMock.mockResolvedValueOnce(json({}, 503));
     const responses = [
@@ -504,7 +455,7 @@ describe('/api/live/* gzip', () => {
       expect(res.headers.get('content-encoding')).toBeNull();
       expect(res.headers.get('vary')).toBeNull();
       expect(res.headers.get('cache-control')).toBe('no-store');
+      expect(typeof (await res.json()).error).toBe('string');
     }
-    expect(zlibSpy.gzipCalls).toBe(0);
   });
 });
