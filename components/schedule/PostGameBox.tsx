@@ -9,7 +9,9 @@
  * full-PPR figure; the recap headline sits in italics below.
  *
  * Fetched lazily + cached by useGameSummary; renders nothing until a finished
- * game's row is opened, and nothing at all if the game has no data.
+ * game's row is opened, and nothing at all if the game has no data. A failed
+ * load shows one muted "Box score unavailable · Retry" row (Kobe's pick,
+ * 2026-11-26) — it used to render nothing, which hid a week-long outage.
  */
 
 'use client';
@@ -57,8 +59,29 @@ function LoadingRows() {
   );
 }
 
+/** Failed load: one muted line + a Retry text button (44pt tall tap area). */
+function UnavailableRow({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div
+      className="flex items-center justify-center gap-1 px-3"
+      style={{ borderBottom: '1px solid var(--hairline)', fontSize: '11px', color: 'var(--subtext)' }}
+    >
+      <span>Box score unavailable</span>
+      <span aria-hidden>·</span>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="touch-optimized px-2"
+        style={{ minHeight: 44, color: 'var(--gold)', fontWeight: 700 }}
+      >
+        Retry
+      </button>
+    </div>
+  );
+}
+
 export default function PostGameBox({ matchup }: { matchup: Matchup }) {
-  const { data, loading, error } = useGameSummary(matchup.espnEventId);
+  const { data, loading, error, retry } = useGameSummary(matchup.espnEventId);
 
   if (!matchup.espnEventId) return null;
 
@@ -70,7 +93,8 @@ export default function PostGameBox({ matchup }: { matchup: Matchup }) {
     );
   }
 
-  if (error || !data) return null;
+  if (error && !data) return <UnavailableRow onRetry={retry} />;
+  if (!data) return null;
   const away: TeamBox | undefined = data.byAbbr[matchup.away.abbr];
   const home: TeamBox | undefined = data.byAbbr[matchup.home.abbr];
   if (!away && !home && !data.headline) return null;

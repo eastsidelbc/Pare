@@ -73,6 +73,8 @@ The data is correct; it just can't be read.
 
 ### Phase 1: stop gzipping ourselves (fixes both symptoms)
 
+> **Status:** built 2026-11-26 on `fix/live-double-gzip`. Dev note: `docs/devnotes/2026-11-26-live-double-gzip.md`.
+
 - **Files:** `lib/espnLive.ts` (`liveOk` sends plain text; delete `acceptsGzip`, `GZIP_MIN_BYTES`, `WireBody.gz`, the `gzipSync` import), `lib/__tests__/liveRoutes.test.ts` (the gzip block becomes "never sets Content-Encoding; body is plain JSON"), new `e2e/live-api.spec.ts`, `scripts/deploy.sh` (one extra post-flip check), fix the comment at `lib/espnLive.ts:16` and the CLAUDE.md freshness row.
 - **Why this fix:** we can't send pre-compressed bodies from a route handler on 15.5.29 (Next strips the header). Next's `compress` already gzips every route once, and Cloudflare re-encodes to br/zstd for browsers anyway.
 - **Tradeoff:** we lose "gzip once per ESPN fetch". Next gzips about 8 KB per response instead, a fraction of a millisecond of CPU. At today's traffic that's noise. The 10-12 scale table (2,000 req/s) is hypothetical.
@@ -101,6 +103,8 @@ After deploy, Kobe runs: node docs/plans/2026-11-26-live-audit/lag-probe.mjs <we
 ```
 
 ### Phase 2: a broken live feed can't hide again
+
+> **Status:** built 2026-11-26 on `fix/live-failure-visible` (Kobe picked "muted line + Retry"). Dev note: `docs/devnotes/2026-11-26-live-failure-visible.md`.
 
 - **Files:**
   - `lib/hooks/useLiveScores.ts`: count consecutive failures, `console.warn` once, expose `liveHealthy`.
