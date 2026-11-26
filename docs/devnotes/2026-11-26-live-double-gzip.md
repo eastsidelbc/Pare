@@ -49,9 +49,12 @@ The production `next start` serving this PC's :4000 reports `/api/health` `commi
 - Through Cloudflare, the same routes come back `Content-Encoding: gzip | br | zstd` (whatever the client asks for).
 
 So **Cloudflare is the only compressor** for the browser, and the Mac → tunnel leg is uncompressed. After the fix,
-`/api/live/*` matches every other route. The verify run's `[wire]` lines (below) confirm it on the fixed build. Still to do
-on the Mac after deploy: `curl -s -D - -o /dev/null -H "Accept-Encoding: gzip" "http://127.0.0.1:4000/api/live/scoreboard?week=12"`
-should show no `Content-Encoding` (see Kobe's Mac box).
+`/api/live/*` matches every other route. The verify run's `[wire]` lines (below) confirm it on the fixed build. **Confirmed on the Mac
+after the deploy** (7156343, 2026-11-26 16:49 CST, over SSH):
+- `curl -s -D - -o /dev/null -H "Accept-Encoding: gzip" "http://127.0.0.1:4000/api/live/scoreboard?week=12"` → `200`,
+  `cache-control: public, s-maxage=10, …`, `x-pare-cache: HIT`, **no `Content-Encoding`**.
+- The body starts `7b22` (`{"`); before the fix it started with `1f8b`.
+- `npm run smoke:live -- 12 45` from the Mac → PASS (PHI@DAL, 9/9 JSON, state match).
 
 ## Verification
 
