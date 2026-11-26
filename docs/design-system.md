@@ -286,8 +286,12 @@ Comparison tab pills: every pill is washed in its two teams' colors — 22% acti
 
 **Nav (Round 4 K):** `--nav-bg` capsule (darkest surface; no backdrop blur — at 94% opacity it was
 invisible, pixel diff max 2/255, but cost a re-blur per frame); the active tab is a sliding gold neon outline
-(`--gold-bright` border + glow). Sizing: `--nav-pill-h` / `--nav-h` — since My Team P4 (2026-10-07) the
-nav is **N3** (5 stacked tabs, 58 / 78; recipe in §9.4 "Nav"). The nav is one instance of the
+(`--gold-bright` border + glow). Sizing: `--nav-pill-h` / `--nav-bottom` / `--nav-reserve` — since My Team P4 (2026-10-07) the
+nav is **N3** (5 stacked tabs, 58px pill; recipe in §9.4 "Nav"). **Position (2026-11-26):** like the iOS 26
+native floating tab bar, the pill sits 21pt from the screen edge, inside the home-indicator zone —
+`--nav-bottom: max(12px, min(21px, env(safe-area-inset-bottom)))` (was safe area + 12 = 46pt on iPhone 14 Pro).
+Anything that must clear the nav uses `calc(var(--nav-reserve) + Npx)` — never add `env(safe-area-inset-bottom)`
+on top (it's already inside). Bottom sheets that cover the nav keep their own safe-area padding. The nav is one instance of the
 shared **glass toggle** recipe (§9 rule 7) — `ActivePill` layoutId `'nav-active-pill'` (reserved for the nav).
 
 **Density rule:** on an iPhone 14 Pro in app mode (393×759 usable) Offense **and** Defense
@@ -552,7 +556,7 @@ management, opponent scoreboards).
 | iPad (QE) | List left; **PINNED** panel right (340px portrait / 440px landscape): pin icon + "PINNED" + count + "Clear all"; empty = dashed gold card "Pin players to keep them here". Pins stack in order; a pinned card (gold edge, 35% → 60% when open) starts short (34px circle, name, line 2, 64px meter, ✕ 44px, next-5 cells with the week inside, chevron hint) and opens on a tap anywhere to show the hero ("· #27", 22px), why-stats (34px rows) and Open in Compare (44px) |
 | Onboarding | **Inline** on the My Team screen: header + week bar + a **setup card** where the roster goes + 4 ghost rows ("Your starters, bench and IR / Taxi show up here."). Card: "Link your fantasy league" + one line of value · "Sleeper username" input (48px, 16px text, edge `--seed-edge`, `--radius-md`) · **Continue** (gold-ring glass button) · lock line "Read-only — Pare can't change your lineup. Your username is saved on this device and only used to load your leagues." States in the same card: not found / bad characters (inline red line + red field edge, `role=alert`) · loading (shimmer skeleton, no spinner) · pick a league (64px rows, format + "In season" chip; skipped when there's only one) · no leagues ("Check again" + "Use another username") · pre-draft ("{league} hasn't drafted yet" + Check again) · can't reach Sleeper ("Try again"). Keyboard: Continue stays visible (`visualViewport` handler). iPad: card max 560px |
 | Game day (P6) | Layout reserved now: points column beside the meter (the meter is never hidden), small starters total in the STARTERS header (`aria-live="polite"`), bench points shown, Pare's `.pare-live-dot`. **No total card** |
-| Nav (all pages) | Floating capsule, **5 tabs**, icon (18) stacked over an 11px label, items **66×48**, gap 2, padding 5 → `--nav-pill-h` **58**, `--nav-h` **78**; sliding gold ring (`ActivePill` `'nav-active-pill'`). Tabs: Home · Compare · **Leans** (lucide `Scale`, since 2026-10-14 — §9.5) · Leaders · **Fantasy** (lucide `Shirt`). Standings left the nav for a 44px `ListOrdered` button in the Home header; `components/BottomNav.tsx` exports a `STANDINGS` item so swapping back is one line |
+| Nav (all pages) | Floating capsule, **5 tabs**, icon (18) stacked over an 11px label, items **66×48**, gap 2, padding 5 → `--nav-pill-h` **58**, 21pt above the screen edge (`--nav-bottom`), footprint `--nav-reserve` (pill + gap + 8); sliding gold ring (`ActivePill` `'nav-active-pill'`). Tabs: Home · Compare · **Leans** (lucide `Scale`, since 2026-10-14 — §9.5) · Leaders · **Fantasy** (lucide `Shirt`). Standings left the nav for a 44px `ListOrdered` button in the Home header; `components/BottomNav.tsx` exports a `STANDINGS` item so swapping back is one line |
 | Radii · motion | Radii 6 / 10 / 14 / 20 only. 0 animations at rest; reduced motion = no slides / flashes, live dot steady |
 
 Shipped: P5 `dc93658`, mockup fix pass `b84a91d` (source of truth `docs/design/my-team-p4/Final*.dc.html`,

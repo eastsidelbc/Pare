@@ -22,7 +22,7 @@ function Toast() {
       role="status"
       aria-live="polite"
       className="pointer-events-none fixed inset-x-0 z-[70] flex justify-center"
-      style={{ bottom: 'calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px)' }}
+      style={{ bottom: 'calc(var(--nav-reserve) + 16px)' }}
     >
       <AnimatePresence>
         {notice && (

@@ -95,7 +95,7 @@ export default async function LeaderboardsPage() {
         style={{
           touchAction: 'pan-y',
           overscrollBehavior: 'contain',
-          paddingBottom: 'calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px)',
+          paddingBottom: 'calc(var(--nav-reserve) + 16px)',
         }}
       >
         <div className="mx-auto w-full max-w-[1440px] px-3 pt-1">

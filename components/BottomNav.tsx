@@ -15,8 +15,8 @@
  * Pill + label colors are the shared glass-toggle recipe (`ActivePill`, `glassControl`),
  * also used by the header capsules; this nav owns layoutId 'nav-active-pill'.
  *
- * A centered, rounded capsule floating just above the bottom edge, iOS
- * safe-area aware. The full-width outer wrapper is click-through
+ * A centered, rounded capsule floating 21pt above the bottom edge like the iOS 26
+ * native tab bar — inside the home-indicator zone, not on top of it (`--nav-bottom`). The full-width outer wrapper is click-through
  * (`pointer-events-none`) so only the capsule captures taps.
  */
 
@@ -57,7 +57,7 @@ export default function BottomNav() {
     // Full-width, click-through wrapper — only the capsule inside captures taps.
     <div
       className="fixed inset-x-0 bottom-0 z-40 flex justify-center pointer-events-none"
-      style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}
+      style={{ paddingBottom: 'var(--nav-bottom)' }}
     >
       <nav
         aria-label="Primary"

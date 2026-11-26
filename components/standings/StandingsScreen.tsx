@@ -110,7 +110,7 @@ export default function StandingsScreen({ conferences }: { conferences: Conferen
         style={{
           touchAction: 'pan-y',
           overscrollBehavior: 'contain',
-          paddingBottom: 'calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px)',
+          paddingBottom: 'calc(var(--nav-reserve) + 16px)',
         }}
       >
         <div className="mx-auto w-full max-w-[1440px] px-4 pt-1">

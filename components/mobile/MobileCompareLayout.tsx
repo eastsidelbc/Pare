@@ -93,7 +93,7 @@ function MobileCompareLayout({
     ? GAP
     : variant === 'inline'
       ? 8
-      : 'calc(var(--nav-h) + env(safe-area-inset-bottom) + 6px)';
+      : 'calc(var(--nav-reserve) + 6px)';
   const padRight = isQuad ? GAP : undefined;
   const padLeft = isQuad ? GAP : undefined; // undefined → px-3 (12px) for full/inline
   const padTop = isQuad ? GAP : undefined;  // undefined → py-2 (8px) for full/inline

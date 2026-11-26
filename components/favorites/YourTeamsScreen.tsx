@@ -96,7 +96,7 @@ export default function YourTeamsScreen() {
 
       <main
         className="min-h-0 flex-1 overflow-y-auto"
-        style={{ overscrollBehavior: 'contain', paddingBottom: 'calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px)' }}
+        style={{ overscrollBehavior: 'contain', paddingBottom: 'calc(var(--nav-reserve) + 24px)' }}
       >
         <div className="mx-auto flex w-full max-w-[600px] flex-col gap-2.5 px-4 pt-4">
           <div className="flex items-center justify-between">

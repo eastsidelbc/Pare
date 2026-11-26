@@ -133,7 +133,7 @@ export default function CompareQuadrants({
                 {mounted && (
                   <div
                     className="grid grid-cols-2 gap-3 p-3"
-                    style={{ paddingBottom: 'calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px)' }}
+                    style={{ paddingBottom: 'calc(var(--nav-reserve) + 16px)' }}
                   >
                     {cellsForPage(p).map((cell, i) => (
                       <Quadrant

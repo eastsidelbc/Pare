@@ -37,7 +37,7 @@ export function LeansShell({ header, children, wide = false, mainRef }: { header
         style={{
           touchAction: 'pan-y',
           overscrollBehavior: 'contain',
-          paddingBottom: 'calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px)',
+          paddingBottom: 'calc(var(--nav-reserve) + 16px)',
         }}
       >
         <div className={`mx-auto w-full ${wide ? 'max-w-[1040px]' : 'max-w-[600px]'}`}>{children}</div>

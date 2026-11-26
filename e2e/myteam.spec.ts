@@ -102,8 +102,12 @@ async function checkNav(page: Page) {
     expect(icon && label && icon.y + icon.height <= label.y + 1).toBeTruthy();
   }
   const pillH = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--nav-pill-h').trim());
-  const navH = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--nav-h').trim());
-  expect([pillH, navH]).toEqual(['58px', '78px']);
+  expect(pillH).toBe('58px');
+  // Gap under the pill (--nav-bottom, iOS 26 style): 21pt on Face ID iPhones; Playwright has
+  // no safe-area inset, so the 12px floor applies here.
+  const pill = await nav.boundingBox();
+  const vh = page.viewportSize()?.height ?? 0;
+  expect(pill && Math.round(vh - (pill.y + pill.height))).toBe(12);
   expect(await smallTargets(page, 'nav[aria-label="Primary"]')).toEqual([]);
 }
 

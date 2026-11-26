@@ -40,7 +40,7 @@ export default function MyTeamShell({
         style={{
           touchAction: 'pan-y',
           overscrollBehavior: 'contain',
-          paddingBottom: 'calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px)',
+          paddingBottom: 'calc(var(--nav-reserve) + 16px)',
         }}
       >
         <div className="mx-auto w-full max-w-[1180px] px-4 pb-2">{children}</div>

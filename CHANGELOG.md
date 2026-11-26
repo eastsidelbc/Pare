@@ -6,6 +6,10 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ## [Unreleased]
 
+### Changed
+- **Bottom nav sits 21pt from the screen edge, like the iOS 26 tab bar** (2026-11-26, branch `ui/nav-ios26-position`) — was safe area + 12 (46pt on iPhone 14 Pro, 104pt total footprint vs Apple's 83). New tokens `--nav-bottom` = `max(12px, min(21px, env(safe-area-inset-bottom)))` and `--nav-reserve` (pill + gap + 8) replace `--nav-h`; the 13 scroll areas / toasts / PinnedPanel that cleared the nav now use `calc(var(--nav-reserve) + Npx)` (~25pt more content on iPhone). Bottom sheets unchanged. e2e nav check now measures the gap under the pill.
+  - See: `docs/devnotes/2026-11-26-nav-ios26-position.md`.
+
 ### Security
 - **Generic API errors, slimmer `/api/health`, no fake `PUT`** (2026-11-19, branch `security/phase3-errors-health`) — stale-data responses from offense / defense / last4 say `upstream-unavailable` instead of the raw upstream error (details stay in the server log); `/api/health` returns only `{ ok, commit, builtAt }`; `PUT`/`POST /api/preferences` → 405 (stub removed). e2e-tested.
   - See: `docs/devnotes/2026-11-19-security-phase3-errors-health.md`.
