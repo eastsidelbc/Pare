@@ -9,9 +9,13 @@
  *   2. Pare shows an ESPN change (score / clock / state) more than `maxChangeLagMs` after
  *      ESPN first showed it — the "≤15s behind ESPN" promise, measured on the wall clock
  *      (5s sampling, so the bar is 15s + one tick), or
- *   3. the worst game-clock gap (ESPN elapsed − Pare elapsed) exceeds `maxClockLagS`, or
- *   4. Pare's state differs from ESPN's (or Pare has no data) for more than
+ *   3. Pare's state differs from ESPN's (or Pare has no data) for more than
  *      `maxMismatchRun` ticks in a row.
+ *
+ * The game-clock gap (ESPN elapsed − Pare elapsed) is REPORTED, never failed on: ESPN's
+ * scoreboard clock jumps once per play (~40s), so one 5s-late tick reads as a whole play
+ * behind (KC@BUF 2026-11-27: "41s" while Pare was ≤15s late). Rule 2 already catches a late
+ * clock, since every clock change is an ESPN change.
  */
 
 import { gameElapsedSeconds } from '@/lib/scheduleRefresh';
@@ -43,13 +47,11 @@ export interface SmokeTick {
 
 export interface SmokeThresholds {
   maxChangeLagMs: number;
-  maxClockLagS: number;
   maxMismatchRun: number;
 }
 
 export const DEFAULT_THRESHOLDS: SmokeThresholds = {
   maxChangeLagMs: 15_000 + SMOKE_TICK_MS,
-  maxClockLagS: 15,
   maxMismatchRun: 3,
 };
 
@@ -218,7 +220,7 @@ export function evaluateSmoke(ticks: readonly SmokeTick[], th: SmokeThresholds =
         }
       }
 
-      // Game-clock gap while both are live.
+      // Game-clock gap while both are live (info only, see header).
       if (p && e.state === 'in' && p.state === 'in') {
         const ee = gameElapsedSeconds(e.detail);
         const pe = gameElapsedSeconds(p.detail);
@@ -248,9 +250,6 @@ export function evaluateSmoke(ticks: readonly SmokeTick[], th: SmokeThresholds =
     const lastAt = ticks.at(-1)?.at ?? 0;
     const overdue = pending.filter((c) => lastAt - c.at > th.maxChangeLagMs).length;
     if (overdue > 0) failures.push(`${name}: ${overdue} ESPN change(s) never reached Pare within ${th.maxChangeLagMs / 1000}s`);
-    if (rep.clockLagWorstS !== null && rep.clockLagWorstS > th.maxClockLagS) {
-      failures.push(`${name}: game clock ${rep.clockLagWorstS}s behind ESPN (max ${th.maxClockLagS}s)`);
-    }
     if (rep.mismatchRunMax > th.maxMismatchRun) {
       failures.push(`${name}: state differed from ESPN (or no data) for ${rep.mismatchRunMax} ticks in a row (max ${th.maxMismatchRun})`);
     }

@@ -18,7 +18,8 @@ turns the audit's throwaway `lag-probe.mjs` into a tool with pass/fail rules and
   2. an ESPN change (score, clock, state) reaches Pare more than **15s + one 5s tick** later (wall clock).
      "Reached" means Pare is at least as far along, by state, then game clock, then points. A change still pending
      at the end of the run counts only once it's older than the bar;
-  3. the game clock is more than **15s** behind while both are live;
+  3. ~~the game clock is more than **15s** behind while both are live~~. Now info only: ESPN's clock jumps per play, so this
+     failed a healthy game ([2026-12-02-live-smoke-clock-info.md](2026-12-02-live-smoke-clock-info.md));
   4. the state differs (or Pare has no data) for more than **3 ticks** in a row.
 
   Only games live during the run are judged (ESPN-failed ticks are skipped). Game clock parsing reuses
