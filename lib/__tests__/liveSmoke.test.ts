@@ -2,6 +2,8 @@
  * lib/liveSmoke.ts — the game-day smoke rules (audit Phase 3).
  * Two fixtures from a REAL run (pare.gg, PHI@DAL live, 2026-11-26): the double-gzip bytes prod
  * sent (must FAIL) and the same ticks with the inner layer removed = the fixed build (must PASS).
+ * Plus KC@BUF (2026-11-27, clock running, rebuilt from the run's printed log): must PASS even
+ * though ESPN's per-play clock jumps read as a 41s gap.
  * Synthetic ticks cover each threshold.
  */
 import { describe, expect, it } from 'vitest';
@@ -9,7 +11,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import {
-  DEFAULT_THRESHOLDS,
   espnGames,
   evaluateSmoke,
   fromFixture,
@@ -38,6 +39,17 @@ describe('recorded fixtures (real prod run)', () => {
     expect(r.pareBodyProblems['double-gzip']).toBe(12);
     expect(r.failures[0]).toMatch(/12 of 12 Pare 200 bodies aren't JSON/);
     expect(r.failures.some((f) => /PHI @ DAL: state differed .* 12 ticks/.test(f))).toBe(true);
+  });
+
+  it('KC@BUF with the clock running → PASS; the 41s clock gap is reported, not failed', () => {
+    const r = evaluateSmoke(load('prod-2026-11-27-kcbuf.json'));
+    expect(r.failures).toEqual([]);
+    expect(r.pass).toBe(true);
+    expect(r.games['401873082']).toMatchObject({
+      label: 'KC @ BUF', ticks: 120, changes: 7, changeLagAvgMs: 10_000, changeLagWorstMs: 15_000,
+      missedChanges: 0, clockLagWorstS: 41, mismatchRunMax: 0,
+    });
+    expect(r.games['401873080']).toMatchObject({ label: 'PHI @ DAL', changes: 1, changeLagWorstMs: 5_000, mismatchRunMax: 1 });
   });
 
   it('fixture round-trip keeps the exact bytes', () => {
@@ -96,10 +108,20 @@ describe('evaluateSmoke thresholds', () => {
     expect(r.pass).toBe(true);
   });
 
-  it('game clock more than 15s behind → fail', () => {
-    const r = evaluateSmoke(run([[g('9:40 - 2nd', 7, 3), g('10:00 - 2nd', 7, 3)]]), { ...DEFAULT_THRESHOLDS, maxChangeLagMs: 60_000 });
-    expect(r.games['401873087'].clockLagWorstS).toBe(20);
-    expect(r.failures).toEqual(['NO @ CIN: game clock 20s behind ESPN (max 15s)']);
+  it('game clock gap is reported, not failed: a one-tick lag behind a per-play jump passes', () => {
+    const P1 = g('10:23 - 1st', 0, 0);
+    const P2 = g('9:42 - 1st', 0, 0); // ESPN's clock jumps 41s at the next snap
+    const r = evaluateSmoke(run([[P1, P1], [P2, P1], [P2, P1], [P2, P2]]));
+    expect(r.games['401873087']).toMatchObject({ clockLagWorstS: 41, changeLagWorstMs: 10_000 });
+    expect(r.pass).toBe(true);
+  });
+
+  it('a clock that stays behind still fails, via the change-lag rule', () => {
+    const P1 = g('10:23 - 1st', 0, 0);
+    const P2 = g('9:42 - 1st', 0, 0);
+    const r = evaluateSmoke(run([[P1, P1], [P2, P1], [P2, P1], [P2, P1], [P2, P1], [P2, P1], [P2, P1]]));
+    expect(r.pass).toBe(false);
+    expect(r.failures.join('\n')).toMatch(/never reached Pare within 20s/);
   });
 
   it('state mismatch: 3 ticks in a row is tolerated, 4 fails', () => {

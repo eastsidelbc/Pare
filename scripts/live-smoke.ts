@@ -83,7 +83,7 @@ function print(report: SmokeReport): void {
     const s = (ms: number | null) => (ms === null ? '—' : `${(ms / 1000).toFixed(1)}s`);
     console.log(
       `${g.label}: ${g.ticks} ticks · ${g.changes} ESPN changes, Pare lag avg ${s(g.changeLagAvgMs)} worst ${s(g.changeLagWorstMs)}` +
-        `${g.missedChanges ? `, ${g.missedChanges} not caught up` : ''} · game clock avg ${g.clockLagAvgS ?? '—'}s worst ${g.clockLagWorstS ?? '—'}s · state mismatch run ${g.mismatchRunMax}`,
+        `${g.missedChanges ? `, ${g.missedChanges} not caught up` : ''} · game clock gap (info, ESPN jumps per play) avg ${g.clockLagAvgS ?? '—'}s worst ${g.clockLagWorstS ?? '—'}s · state mismatch run ${g.mismatchRunMax}`,
     );
   }
   if (report.pass) console.log('PASS');
