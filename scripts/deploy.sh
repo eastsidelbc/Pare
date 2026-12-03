@@ -117,12 +117,14 @@ verify_live() { # <short sha>
 # The live routes' bodies must be JSON after curl undoes the Content-Encoding (like a browser).
 # Any status is fine (ESPN down → 502 JSON); gzip-inside-gzip or a stripped header is not.
 # Forward deploys only: a --rollback target may predate this check.
+# Ask for gzip only: macOS /usr/bin/curl (8.7.1) has no Brotli, so `br` from Cloudflare made curl
+# exit 56 and every deploy roll back (2026-12-02). gzip still catches the gzip-inside-gzip bug.
 LIVE_JSON_PATHS="/api/live/scoreboard?week=1 /api/live/summary?event=401873079"
 verify_live_json() {
   local base path body_ok
   for base in "http://127.0.0.1:4000" "https://pare.gg"; do
     for path in $LIVE_JSON_PATHS; do
-      body_ok="$(curl -s -m 15 --compressed -H 'Accept-Encoding: gzip, br' "$base$path" 2>/dev/null | node -e '
+      body_ok="$(curl -s -m 15 --compressed -H 'Accept-Encoding: gzip' "$base$path" 2>/dev/null | node -e '
         const c = []; process.stdin.on("data", (d) => c.push(d)).on("end", () => {
           const b = Buffer.concat(c);
           if (b[0] === 0x1f && b[1] === 0x8b) return process.stdout.write("still gzip after decoding");
