@@ -10,7 +10,7 @@
 
 import { LIST_CARD } from '@/components/myteam/style';
 import CardGrid from '@/components/ui/CardGrid';
-import { propsPerGame, type BoardFilter, type LeansBoard } from '@/lib/leans/board';
+import { propsByGame, type BoardFilter, type BoardProp, type LeansBoard } from '@/lib/leans/board';
 import type { GameLeans } from '@/lib/leans/gameLean';
 import { LEANS_RECORD, recordText } from '@/lib/leans/record';
 import type { Matchup } from '@/lib/schedule';
@@ -46,11 +46,12 @@ export interface LeansListViewProps {
   /** null until the prop lines + bundle are in. */
   board: LeansBoard | null;
   propsState: 'loading' | 'ready' | 'error';
-  onView: (v: LeansView) => void;
   /** Props-board Over / Under filter (from the URL). */
   side: BoardFilter;
   onSide: (f: BoardFilter) => void;
 }
+
+const NO_PROPS: readonly BoardProp[] = [];
 
 const NOTE = { ...LIST_CARD, margin: 0, padding: '12px 14px', fontSize: 12, fontWeight: 600, lineHeight: 1.45, color: 'var(--subtext)' } as const;
 
@@ -71,8 +72,8 @@ function PropsView({ board, propsState, side, onSide }: Pick<LeansListViewProps,
   );
 }
 
-function GamesView({ week, status, groups, board, propsState, onView }: Pick<LeansListViewProps, 'week' | 'status' | 'groups' | 'board' | 'propsState' | 'onView'>) {
-  const perGame = board ? propsPerGame(board) : new Map<string, number>();
+function GamesView({ week, status, groups, board, propsState }: Pick<LeansListViewProps, 'week' | 'status' | 'groups' | 'board' | 'propsState'>) {
+  const perGame = board ? propsByGame(board) : new Map<string, readonly BoardProp[]>();
   return (
     <>
       {board ? <PropCarousel items={board.carousel} /> : propsState === 'loading' && <PropCarouselSkeleton />}
@@ -98,7 +99,7 @@ function GamesView({ week, status, groups, board, propsState, onView }: Pick<Lea
             <h2 style={{ ...SECTION_LABEL, margin: '4px 0 0', color: 'var(--gold)' }}>{g.label}</h2>
             <CardGrid minCard={340} maxCard={500} maxCols={2} gap={8}>
               {g.games.map(({ matchup, leans }) => (
-                <GameCard key={matchup.id} matchup={matchup} leans={leans} propCount={perGame.get(matchup.id) ?? 0} onProps={() => onView('props')} />
+                <GameCard key={matchup.id} matchup={matchup} leans={leans} props={perGame.get(matchup.id) ?? NO_PROPS} />
               ))}
             </CardGrid>
           </section>

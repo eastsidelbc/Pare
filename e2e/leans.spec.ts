@@ -90,6 +90,28 @@ test.describe('Leans list — Games | Props', () => {
     }
   });
 
+  test('games view: "N props" opens that game’s props under the card (stays on Games); a row opens the prop', async ({ page }) => {
+    // Settle the prop lines on the Props view first (the "N props" button only appears once they're in).
+    await page.goto('/leans?view=props');
+    await propsReady(page);
+    test.skip((await page.locator('[data-tier]').count()) === 0, 'no leaning props this week');
+    await toggle(page, 'Games').click();
+    await gamesReady(page);
+    const link = page.locator('[data-props-link]').first();
+    await expect(link).toBeVisible();
+    const count = Number((await link.textContent())?.match(/\d+/)?.[0]);
+    await expect(link).toHaveAttribute('aria-expanded', 'false');
+    await link.click();
+    await expect(link).toHaveAttribute('aria-expanded', 'true');
+    await expect(page).toHaveURL(/\/leans$/);
+    const rows = page.locator('[data-game-props] a[data-rank]');
+    await expect(rows).toHaveCount(count);
+    await noHorizontalScroll(page);
+    await axeClean(page);
+    await rows.first().click();
+    await expect(page).toHaveURL(/\/leans\/prop\//);
+  });
+
   test('props board: a row opens the prop, Back returns to the Props view', async ({ page }) => {
     await page.goto('/leans?view=props');
     await propsReady(page);

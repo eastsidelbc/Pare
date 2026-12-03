@@ -1,36 +1,42 @@
 /**
  * GameCard — one game in the Leans Games view (Leans reorg, mockup iphone-games.png): Home's
  * Frame Row card (MatchupCard, untouched — spread + O/U in its centre, as on Home) + one 48px
- * row: the lean pill, and "N props ›" (the game's leaning props) which switches to the Props
- * tab. All inside ONE Frame Row frame (1.5px team-color fade, radius 14, subtle side glow —
- * design-system §9.1); MatchupCard's own frame is switched off by `.leans-frame-card`.
+ * row: the lean pill, and "N props ⌄" (the game's leaning props) which opens them right under
+ * the card (board rows, Strongest first; 2026-12-02 — before, it switched to the Props tab). All
+ * inside ONE Frame Row frame (1.5px team-color fade, radius 14, subtle side glow — design-system
+ * §9.1); MatchupCard's own frame is switched off by `.leans-frame-card`.
  *
- * Tap the card → the game screen (where the three checks live).
+ * Tap the card → the game screen (where the three checks live). Tap a prop row → the prop.
  */
 
 'use client';
 
-import { useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { ChevronDown } from 'lucide-react';
 import MatchupCard from '@/components/schedule/MatchupCard';
 import { getMatchupPalettes } from '@/lib/teamColors';
 import { leanText } from '@/lib/leans/copy';
+import type { BoardProp } from '@/lib/leans/board';
 import type { GameLeans } from '@/lib/leans/gameLean';
 import type { Matchup } from '@/lib/schedule';
 import LeanPill from './LeanPill';
+import { BoardRow } from './PropBoard';
 
 export const gameHref = (id: string) => `/leans/${encodeURIComponent(id)}`;
 
 export interface GameCardProps {
   matchup: Matchup;
   leans: GameLeans | null;
-  /** Leaning props in this game (OUT players excluded). 0 hides the link. */
-  propCount: number;
-  onProps: () => void;
+  /** This game's leaning props, board order (OUT players excluded). Empty hides the button. */
+  props: readonly BoardProp[];
 }
 
-export default function GameCard({ matchup, leans, propCount, onProps }: GameCardProps) {
+export default function GameCard({ matchup, leans, props }: GameCardProps) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  const propCount = props.length;
   const { a, b } = useMemo(() => getMatchupPalettes(matchup.away.name, matchup.home.name), [matchup.away.name, matchup.home.name]);
 
   const head = leans?.headline;
@@ -74,14 +80,29 @@ export default function GameCard({ matchup, leans, propCount, onProps }: GameCar
             <button
               type="button"
               data-props-link
-              onClick={onProps}
-              className="flex-none touch-optimized active:opacity-70"
-              style={{ height: 44, padding: '0 8px', fontSize: 13, fontWeight: 600, color: 'var(--gold-bright)' }}
+              aria-expanded={open}
+              aria-controls={listId}
+              onClick={() => setOpen((o) => !o)}
+              className="flex flex-none items-center touch-optimized active:opacity-70"
+              style={{ height: 44, gap: 4, padding: '0 8px', fontSize: 13, fontWeight: 600, color: 'var(--gold-bright)' }}
             >
-              {propCount} {propCount === 1 ? 'prop' : 'props'} ›
+              {propCount} {propCount === 1 ? 'prop' : 'props'}
+              <ChevronDown
+                size={15}
+                strokeWidth={2.4}
+                aria-hidden
+                style={{ transition: 'transform .18s ease', transform: open ? 'rotate(180deg)' : 'none' }}
+              />
             </button>
           )}
         </div>
+        {open && propCount > 0 && (
+          <div id={listId} data-game-props style={{ borderTop: '1px solid var(--hairline)', background: 'var(--card-deep-mid)' }}>
+            {props.map((r, i) => (
+              <BoardRow key={r.e.prop.id} r={r} rank={i + 1} showGame={false} />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
