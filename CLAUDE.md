@@ -170,6 +170,21 @@ pm2 logs pare                               # watch for ESPN 429/403
   there would be public.
 - pm2 on this host is shared: name the app (`pm2 reload pare`), never `all` / `resurrect` / `kill` / `update`.
 
+**Claude ships it, not Kobe (Kobe's standing rule, 2026-12-02).** When a feature or fix is done and `npm run verify`
+passed, Claude runs the git + deploy commands itself. Don't hand Kobe command boxes for this.
+1. **PC:** commit on the branch (never `.claude/settings.json` or secrets) → `git switch main` →
+   `git merge --no-ff --no-edit <branch>` → `git push origin main`.
+2. **CI:** wait for green on that commit. `gh` on the PC is 401, so check over SSH:
+   `ssh mac-mini 'cd ~/Pare && gh run list --branch main --limit 3'`.
+3. **Mac** (`ssh mac-mini`, Node 24: `export PATH="$HOME/.nvm/versions/node/v24.22.3/bin:$PATH"`):
+   `cd ~/Pare && git pull --ff-only && npm run deploy < /dev/null`, then confirm `/api/health` shows the new commit.
+   If the change doesn't touch what pare.gg runs (scripts, tests, docs only): pull, skip the deploy.
+4. Report what shipped: commit, health, and any smoke/JSON check.
+
+**Stop and ask Kobe** when verify fails, CI is red, there's a merge conflict, or deploy refuses or rolls back. Same when
+the change is a `next`/`react` bump, a data-layer swap, or anything the deploy checks can't see. Every other Mac rule
+above still applies. If the permission check blocks a command, say which one and give Kobe that box instead.
+
 **Leans lab (Mac mini, weekly, since 2026-10-23):** defined in `ecosystem.config.cjs` (runs in `~/Pare`, Node 24; starting it runs the job right away); originally `pm2 start scripts/leans-lab.sh --name leans-lab --cron-restart "0 6 * * 2" --no-autorestart` then `pm2 save`. Tuesdays 06:00 it grades last week (champion = the live lean, challengers = frozen rules), re-learns, freezes ≤ 3 new challengers. Read `.cache/leans-lab/2026/scoreboard.md`; a "READY" rule goes live only after Kobe says yes. Manual run: `sh scripts/leans-lab.sh`. Pre-registration: `docs/plans/2026-10-23-leans-lab/preregistration.md`.
 
 **iOS (Mac mini only, in `~/Pare-ios` — never `~/Pare`):** `open ios/Pare.xcodeproj` (build/run) · terminal build: `xcodebuild -project ios/Pare.xcodeproj -scheme Pare -destination "id=<UDID>" build` (UDIDs: `xcrun simctl list devices available`).
