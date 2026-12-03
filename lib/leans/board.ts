@@ -106,11 +106,20 @@ export function gameLabel(p: Pick<SavedProp, 'team' | 'opp' | 'home'>): string {
   return p.home ? `${p.opp} @ ${p.team}` : `${p.team} @ ${p.opp}`;
 }
 
+/** gameId → the board's leaning rows for that game, in board order (Strongest first, then Solid). */
+export function propsByGame(b: LeansBoard): ReadonlyMap<string, readonly BoardProp[]> {
+  const m = new Map<string, BoardProp[]>();
+  for (const r of [...b.strongest, ...b.solid]) {
+    const rows = m.get(r.e.prop.gameId);
+    if (rows) rows.push(r);
+    else m.set(r.e.prop.gameId, [r]);
+  }
+  return m;
+}
+
 /** gameId → how many leaning props the board holds for that game. */
 export function propsPerGame(b: LeansBoard): ReadonlyMap<string, number> {
-  const m = new Map<string, number>();
-  for (const r of [...b.strongest, ...b.solid]) m.set(r.e.prop.gameId, (m.get(r.e.prop.gameId) ?? 0) + 1);
-  return m;
+  return new Map([...propsByGame(b)].map(([id, rows]) => [id, rows.length]));
 }
 
 /**

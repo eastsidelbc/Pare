@@ -4,7 +4,7 @@
  * counts that always add up.
  */
 import { describe, expect, it } from 'vitest';
-import { buildBoard, filterBoard, gameLabel, isOut, propsPerGame, splitShare, tierLabel } from '../board';
+import { buildBoard, filterBoard, gameLabel, isOut, propsByGame, propsPerGame, splitShare, tierLabel } from '../board';
 import { LEAN_CONFIG } from '../config';
 import type { EvaluatedProp } from '../evaluate';
 import type { InjuryTag } from '@/lib/myteam/types';
@@ -132,6 +132,16 @@ describe('propsPerGame', () => {
     const b = buildBoard([ep({ id: '1', game: 'early' }), ep({ id: '2', game: 'early', hits: 3 }), ep({ id: '3', game: 'late', injury: 'O' }), ep({ id: '4', game: 'late', verdict: 'none' })], KO);
     const m = propsPerGame(b);
     expect(m.get('early')).toBe(2);
+    expect(m.has('late')).toBe(false);
+  });
+});
+
+describe('propsByGame', () => {
+  it('propsByGame: each game’s leaning rows in board order (Strongest first), OUT excluded', () => {
+    const b = buildBoard([ep({ id: '1', game: 'early', hits: 3 }), ep({ id: '2', game: 'early' }), ep({ id: '3', game: 'late', injury: 'O' })], KO);
+    const m = propsByGame(b);
+    expect(m.get('early')?.map((r) => r.e.prop.id)).toEqual(['2', '1']);
+    expect(m.get('early')?.map((r) => r.tier)).toEqual(['strongest', 'solid']);
     expect(m.has('late')).toBe(false);
   });
 });

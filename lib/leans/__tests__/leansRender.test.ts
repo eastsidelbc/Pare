@@ -31,7 +31,7 @@ describe('Leans list (/leans)', () => {
   ];
   const board = buildBoard(props, new Map([[atl.id, atl.kickoff.getTime()]]));
   const list = (over: Partial<LeansListViewProps> = {}) =>
-    render(createElement(LeansListView, { week: 7, view: 'games', status: 'ready', groups, board, propsState: 'ready', onView: () => {}, side: 'all', onSide: () => {}, ...over }));
+    render(createElement(LeansListView, { week: 7, view: 'games', status: 'ready', groups, board, propsState: 'ready', side: 'all', onSide: () => {}, ...over }));
   const html = list();
 
   it('list: footer on both views', () => {
@@ -49,10 +49,14 @@ describe('Leans list (/leans)', () => {
     expect(html).not.toContain('aria-label="Compare');
     expect(html).not.toMatch(/leans-frame-card"><button[^>]*aria-expanded/);
   });
-  it('games: "N props ›" counts the game’s leaning props; hidden at 0', () => {
-    expect(html).toMatch(/data-props-link[^>]*>2 props ›<\/button>/);
+  it('games: "N props" counts the game’s leaning props; hidden at 0', () => {
+    expect(html).toMatch(/data-props-link[^>]*>2 props<svg/);
     const none = list({ board: buildBoard([], new Map()) });
     expect(none).not.toContain('data-props-link');
+  });
+  it('games: "N props" is a closed toggle (opens the rows under the card, not the Props tab)', () => {
+    expect(html).toMatch(/data-props-link[^>]*aria-expanded="false"/);
+    expect(html).not.toContain('data-game-props');
   });
   it('games: the strongest carousel on top, no board', () => {
     expect(html).toContain('data-carousel-card');
@@ -347,7 +351,7 @@ describe('Leans player vs defense (/leans/player/[playerId])', () => {
 describe('Leans track record (honesty note)', () => {
   it('list: shows the measured prop-lean record under the Props board', () => {
     const html = render(
-      createElement(LeansListView, { week: 7, view: 'props', status: 'ready', groups: [], board: buildBoard([], new Map()), propsState: 'ready', onView: () => {}, side: 'all', onSide: () => {} }),
+      createElement(LeansListView, { week: 7, view: 'props', status: 'ready', groups: [], board: buildBoard([], new Map()), propsState: 'ready', side: 'all', onSide: () => {} }),
     );
     expect(html).toContain('2025 317–273 (−2.7%) · 2024 439–355 (−5.6%)');
     expect(html).toContain('not an edge');

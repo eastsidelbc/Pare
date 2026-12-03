@@ -57,7 +57,8 @@ function InjuryTag({ tag }: { tag: 'Q' | 'D' }) {
   );
 }
 
-function BoardRow({ r, rank }: { r: BoardProp; rank: number }) {
+/** One ranked row → the prop. `showGame` off inside a game card (the card already names the game). */
+export function BoardRow({ r, rank, showGame = true }: { r: BoardProp; rank: number; showGame?: boolean }) {
   const { prop, player } = r.e;
   const injury = player?.injury === 'Q' || player?.injury === 'D' ? player.injury : null;
   const perfect = r.hits === r.games;
@@ -82,7 +83,7 @@ function BoardRow({ r, rank }: { r: BoardProp; rank: number }) {
           <span className="tabular-nums" style={{ fontSize: 11, fontWeight: 800, color: perfect ? 'var(--gold)' : 'var(--subtext)' }}>
             {r.hits}/{r.games}
           </span>
-          <span className="truncate">· {gameLabel(prop)}</span>
+          {showGame && <span className="truncate">· {gameLabel(prop)}</span>}
         </span>
       </span>
       <LineBlock side={r.side} line={prop.line} stat={prop.stat} />

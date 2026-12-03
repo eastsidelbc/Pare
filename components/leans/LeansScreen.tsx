@@ -91,7 +91,7 @@ export default function LeansScreen() {
       mainRef={mainRef}
       header={<LeansHeader week={week} view={view} onView={onView} onStep={(d) => setWeek(clamp(week + d))} onJump={(w) => setWeek(clamp(w))} />}
     >
-      <LeansListView week={week} view={view} status={status} groups={groups} board={board} propsState={propsState} onView={onView} side={side} onSide={onSide} />
+      <LeansListView week={week} view={view} status={status} groups={groups} board={board} propsState={propsState} side={side} onSide={onSide} />
     </LeansShell>
   );
 }
