@@ -13,6 +13,7 @@ import { filterBoard, gameLabel, splitShare, tierLabel, type BoardFilter, type B
 import { shortPlayerName } from '@/lib/playerName';
 import HitDots from './HitDots';
 import LineBlock from './LineBlock';
+import ResultBlock, { dimsRow } from './ResultBlock';
 import { DIRECTION, DirArrow } from './direction';
 import { SECTION_LABEL } from './PropCarousel';
 import { propHref } from './propLinks';
@@ -57,7 +58,10 @@ function InjuryTag({ tag }: { tag: 'Q' | 'D' }) {
   );
 }
 
-/** One ranked row → the prop. `showGame` off inside a game card (the card already names the game). */
+/**
+ * One ranked row → the prop. `showGame` off inside a game card (the card already names the game).
+ * Graded (past week): the result block replaces the line block; a miss / DNP dims the name.
+ */
 export function BoardRow({ r, rank, showGame = true }: { r: BoardProp; rank: number; showGame?: boolean }) {
   const { prop, player } = r.e;
   const injury = player?.injury === 'Q' || player?.injury === 'D' ? player.injury : null;
@@ -73,7 +77,7 @@ export function BoardRow({ r, rank, showGame = true }: { r: BoardProp; rank: num
         {rank}
       </span>
       <span className="flex min-w-0 flex-col" style={{ gap: 4, lineHeight: 1.2 }}>
-        <span className="truncate" style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }} title={prop.playerName}>
+        <span className="truncate" style={{ fontSize: 14, fontWeight: 700, color: dimsRow(r.result) ? 'var(--subtext)' : 'var(--text)' }} title={prop.playerName}>
           <span style={{ fontSize: 11, fontWeight: 800, color: posColors(prop.position).fg }}>{prop.position}</span>{' '}
           {prop.playerName.length > 15 ? shortPlayerName(prop.playerName) : prop.playerName}
           {injury && <InjuryTag tag={injury} />}
@@ -86,7 +90,7 @@ export function BoardRow({ r, rank, showGame = true }: { r: BoardProp; rank: num
           {showGame && <span className="truncate">· {gameLabel(prop)}</span>}
         </span>
       </span>
-      <LineBlock side={r.side} line={prop.line} stat={prop.stat} />
+      {r.result ? <ResultBlock result={r.result} side={r.side} line={prop.line} stat={prop.stat} /> : <LineBlock side={r.side} line={prop.line} stat={prop.stat} />}
     </Link>
   );
 }

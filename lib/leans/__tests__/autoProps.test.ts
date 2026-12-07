@@ -64,6 +64,13 @@ describe('lines → props', () => {
     expect(high.prop.side).toBe('over');
     expect(high.lean?.last.over).toBe(0);
   });
+  it('a player traded since then still shows in his old team’s game (that week’s team)', () => {
+    const traded = { ...BIJAN, team: 'TB', games: [...BIJAN.games, { week: 7, opp: 'LV', team: 'ATL', rush_yd: 90, rec: 1, rec_yd: 5, rush_td: 0, rec_td: 0 }] };
+    const props = buildGameProps({ ...m, state: 'post' }, lines, { players: [traded] });
+    expect(props[0]).toMatchObject({ playerId: BIJAN.id, team: 'ATL', opp: 'LV', home: false });
+    // Not played yet → today's team decides (TB isn't in ATL @ LV → left out).
+    expect(buildGameProps(m, lines, { players: [{ ...traded, games: BIJAN.games }] })).toEqual([]);
+  });
   it('no lines / no bundle → no props', () => {
     expect(buildGameProps(m, undefined, b)).toEqual([]);
     expect(buildGameProps(m, lines, null)).toEqual([]);

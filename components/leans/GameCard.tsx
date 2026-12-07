@@ -7,6 +7,7 @@
  * §9.1); MatchupCard's own frame is switched off by `.leans-frame-card`.
  *
  * Tap the card → the game screen (where the three checks live). Tap a prop row → the prop.
+ * Final game: a result chip next to the pill grades the lean the pill shows (2026-12-06).
  */
 
 'use client';
@@ -18,10 +19,12 @@ import MatchupCard from '@/components/schedule/MatchupCard';
 import { getMatchupPalettes } from '@/lib/teamColors';
 import { leanText } from '@/lib/leans/copy';
 import type { BoardProp } from '@/lib/leans/board';
+import type { GameLeanResult } from '@/lib/leans/grade';
 import type { GameLeans } from '@/lib/leans/gameLean';
 import type { Matchup } from '@/lib/schedule';
 import LeanPill from './LeanPill';
 import { BoardRow } from './PropBoard';
+import { GOLD_EDGE, resultColor, ResultIcon } from './ResultBlock';
 
 export const gameHref = (id: string) => `/leans/${encodeURIComponent(id)}`;
 
@@ -30,9 +33,42 @@ export interface GameCardProps {
   leans: GameLeans | null;
   /** This game's leaning props, board order (OUT players excluded). Empty hides the button. */
   props: readonly BoardProp[];
+  /** Graded leans of a final game (lib/leans/grade.ts); the chip shows the one the pill shows. */
+  results?: readonly GameLeanResult[];
 }
 
-export default function GameCard({ matchup, leans, props }: GameCardProps) {
+const LINE_WORD = { total: 'total', spread: 'spread', moneyline: 'moneyline' } as const;
+
+/** "✓ 51" (gold, solid) / "✕ lost by 4" (slate outline) / "push 44" next to the lean pill. */
+function ResultChip({ r }: { r: GameLeanResult }) {
+  const hit = r.kind === 'hit';
+  const word = hit ? 'Hit' : r.kind === 'miss' ? 'Miss' : 'Push';
+  return (
+    <span
+      role="img"
+      data-game-result={r.kind}
+      aria-label={`${word}: ${LINE_WORD[r.line]} ${r.text}`}
+      className="inline-flex flex-none items-center whitespace-nowrap tabular-nums"
+      style={{
+        gap: 4,
+        height: 26,
+        padding: '0 8px',
+        boxSizing: 'border-box',
+        borderRadius: 'var(--radius-md)',
+        fontSize: 11.5,
+        fontWeight: 800,
+        ...(hit
+          ? { color: 'var(--bg-deep)', background: 'var(--gold)', border: `1px solid ${GOLD_EDGE}` }
+          : { color: resultColor(r.kind), border: `1px ${r.kind === 'push' ? 'dashed' : 'solid'} var(--matchup-track)` }),
+      }}
+    >
+      <ResultIcon kind={r.kind} size={12} />
+      {r.kind === 'push' ? `push ${r.text}` : r.text}
+    </span>
+  );
+}
+
+export default function GameCard({ matchup, leans, props, results = [] }: GameCardProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const listId = useId();
@@ -40,6 +76,7 @@ export default function GameCard({ matchup, leans, props }: GameCardProps) {
   const { a, b } = useMemo(() => getMatchupPalettes(matchup.away.name, matchup.home.name), [matchup.away.name, matchup.home.name]);
 
   const head = leans?.headline;
+  const headResult = head ? results.find((r) => r.line === head.line) ?? null : null;
   const ctx = {
     awayTeam: matchup.away.abbr,
     homeTeam: matchup.home.abbr,
@@ -72,7 +109,10 @@ export default function GameCard({ matchup, leans, props }: GameCardProps) {
         </div>
         <div className="flex items-center justify-between" style={{ gap: 8, height: 48, padding: '0 8px 0 14px', borderTop: '1px solid var(--hairline)' }}>
           {leans ? (
-            <LeanPill verdict={pill.verdict} text={pill.text} />
+            <span className="flex min-w-0 items-center overflow-hidden" style={{ gap: 6 }}>
+              <LeanPill verdict={pill.verdict} text={pill.text} />
+              {headResult && <ResultChip r={headResult} />}
+            </span>
           ) : (
             <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--subtext)' }}>Checking the data…</span>
           )}

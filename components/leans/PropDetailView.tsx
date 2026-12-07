@@ -31,13 +31,16 @@ export interface PropDetailViewProps {
   data?: MatchupDataModel | null;
   /** Tap-to-open sections under the card (player vs defense, team compare — the container builds them). */
   below?: ReactNode;
+  /** Above the card: the result bar on a graded week (PropResultBar). */
+  top?: ReactNode;
 }
 
-export default function PropDetailView({ e, why, loading, data = null, below = null }: PropDetailViewProps) {
+export default function PropDetailView({ e, why, loading, data = null, below = null, top = null }: PropDetailViewProps) {
   const [how, setHow] = useState(false);
   const lean = e.lean;
   return (
     <div className="flex flex-col" style={{ padding: '2px 12px 0', gap: 8 }}>
+      {top}
       <div data-prop-detail className="flex flex-col" style={PROP_CARD_STYLE}>
         <PropBody e={e} why={why} nameHref={playerHref(e.prop.playerId, e.prop.gameId)} />
         {lean ? (

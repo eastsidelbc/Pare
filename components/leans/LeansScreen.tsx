@@ -16,6 +16,7 @@ import { MAX_WEEK, MIN_WEEK } from '@/lib/schedule';
 import { useSchedule } from '@/components/schedule/ScheduleProvider';
 import { buildGameProps, evaluateAutoProp } from '@/lib/leans/autoProps';
 import { buildBoard, type BoardFilter } from '@/lib/leans/board';
+import { gradeGameLeans, weekRecord } from '@/lib/leans/grade';
 import { leansHref, leansQuery } from '@/lib/leans/url';
 import { propsLoadState, useLeansBundle, useLeansWeek, useWeekPropLines } from '@/lib/leans/client';
 import { leagueFormFor, leansForGame } from '@/lib/leans/evaluate';
@@ -66,18 +67,27 @@ export default function LeansScreen() {
   );
   const { bundle, state: bundleState } = useLeansBundle(teams);
 
-  const groups = useMemo(() => {
+  const items = useMemo(() => {
     const league = bundle ? leagueFormFor(bundle, week) : null;
-    const items = matchups.map((m) => ({ matchup: m, leans: bundle && league ? leansForGame(bundle, m, league) : null }));
-    return groupByDay(items);
+    return matchups.map((m) => {
+      const leans = bundle && league ? leansForGame(bundle, m, league) : null;
+      return { matchup: m, leans, results: leans ? gradeGameLeans(m, leans) : [] };
+    });
   }, [bundle, matchups, week]);
+  const groups = useMemo(() => groupByDay(items), [items]);
 
   const propsState = propsLoadState({ gamesStatus: status, linesState, bundleState });
   const board = useMemo(() => {
     if (propsState !== 'ready') return null;
     const evaluated = matchups.flatMap((m) => buildGameProps(m, lines?.[m.id], bundle).map((p) => evaluateAutoProp(p, bundle)));
-    return buildBoard(evaluated, new Map(matchups.map((m) => [m.id, m.kickoff.getTime()])));
+    return buildBoard(evaluated, new Map(matchups.map((m) => [m.id, m.kickoff.getTime()])), bundle?.completedWeeks ?? []);
   }, [propsState, matchups, lines, bundle]);
+
+  // Results: props graded once the week's stats are in, game leans once each game is final.
+  const record = useMemo(
+    () => weekRecord([...(board?.strongest ?? []), ...(board?.solid ?? [])].map((r) => r.result), items.flatMap((i) => i.results)),
+    [board, items],
+  );
 
   // Dev only: the board's counts once per change (Strongest + Solid must equal Over + Under).
   const countsKey = board ? JSON.stringify(board.counts) : '';
@@ -91,7 +101,7 @@ export default function LeansScreen() {
       mainRef={mainRef}
       header={<LeansHeader week={week} view={view} onView={onView} onStep={(d) => setWeek(clamp(week + d))} onJump={(w) => setWeek(clamp(w))} />}
     >
-      <LeansListView week={week} view={view} status={status} groups={groups} board={board} propsState={propsState} side={side} onSide={onSide} />
+      <LeansListView week={week} view={view} status={status} groups={groups} board={board} propsState={propsState} side={side} onSide={onSide} record={record} />
     </LeansShell>
   );
 }

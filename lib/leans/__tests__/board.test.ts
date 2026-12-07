@@ -8,7 +8,7 @@ import { buildBoard, filterBoard, gameLabel, isOut, propsByGame, propsPerGame, s
 import { LEAN_CONFIG } from '../config';
 import type { EvaluatedProp } from '../evaluate';
 import type { InjuryTag } from '@/lib/myteam/types';
-import type { PropSide, PropStat } from '../types';
+import type { PlayerGame, PropSide, PropStat } from '../types';
 
 interface Spec {
   id: string;
@@ -21,6 +21,9 @@ interface Spec {
   injury?: InjuryTag | null;
   stat?: PropStat;
   verdict?: 'over' | 'under' | 'none' | 'not-enough';
+  /** The player's logged games (results: week 11 = the prop's week). */
+  played?: PlayerGame[];
+  line?: number;
 }
 
 /** A synthetic evaluated prop: only the fields the board reads are meaningful. */
@@ -33,9 +36,9 @@ function ep(s: Spec): EvaluatedProp {
   return {
     prop: {
       id: s.id, gameId: s.game ?? 'g1', week: 11, playerId: `pl-${name}`, playerName: name, position: 'WR', team: 'NYJ', opp: 'LAC', home: false,
-      stat: s.stat ?? 'rec', side, line: 2.5, createdAt: '',
+      stat: s.stat ?? 'rec', side, line: s.line ?? 2.5, createdAt: '',
     },
-    player: { id: `pl-${name}`, name, position: 'WR', team: 'NYJ', injury: s.injury ?? null, games: [] },
+    player: { id: `pl-${name}`, name, position: 'WR', team: 'NYJ', injury: s.injury ?? null, games: s.played ?? [] },
     rating: null,
     ratingOf: 0,
     lean: {
@@ -117,6 +120,41 @@ describe('board', () => {
     expect(filterBoard(b, 'all').strongest).toHaveLength(2);
     expect(splitShare(b.counts)).toEqual({ over: 2 / 3, under: 1 / 3 });
     expect(splitShare(buildBoard([], KO).counts)).toEqual({ over: 0, under: 0 });
+  });
+});
+
+describe('board results (past weeks)', () => {
+  const wk11 = (rec: number): PlayerGame => ({ week: 11, opp: 'LAC', rush_yd: 0, rec, rec_yd: 0, rush_td: 0, rec_td: 0 });
+
+  it('no result until week 11 is in the stats', () => {
+    const b = buildBoard([ep({ id: 'a', played: [wk11(5)] })], KO);
+    expect(b.strongest[0].result).toBeNull();
+    const graded = buildBoard([ep({ id: 'a', played: [wk11(5)] })], KO, [10, 11]);
+    expect(graded.strongest[0].result).toEqual({ kind: 'hit', actual: 5 });
+  });
+
+  it('graded on the lean side: an UNDER 2.5 with 1 catch is a hit', () => {
+    const b = buildBoard([ep({ id: 'u', side: 'under', played: [wk11(1)] })], KO, [11]);
+    expect(b.strongest[0].result).toEqual({ kind: 'hit', actual: 1 });
+  });
+
+  it('a player on IR today who played that week stays on the past board (history fix)', () => {
+    const b = buildBoard([ep({ id: 'ir', injury: 'IR', played: [wk11(1)] })], KO, [11]);
+    expect(b.strongest.map((r) => r.e.prop.id)).toEqual(['ir']);
+    expect(b.strongest[0].result?.kind).toBe('miss');
+    expect(b.counts.excludedOut).toBe(0);
+  });
+
+  it('Out today and no game that week → still dropped; healthy and no game → DNP row', () => {
+    const b = buildBoard([ep({ id: 'out', name: 'Out Guy', injury: 'O' }), ep({ id: 'dnp', name: 'Late Scratch' })], KO, [11]);
+    expect(b.strongest.map((r) => r.e.prop.id)).toEqual(['dnp']);
+    expect(b.strongest[0].result).toEqual({ kind: 'dnp', actual: null });
+    expect(b.counts.excludedOut).toBe(1);
+  });
+
+  it('ranking is unchanged by results (a miss keeps its place)', () => {
+    const b = buildBoard([ep({ id: 'miss', name: 'Al', played: [wk11(0)] }), ep({ id: 'hit', name: 'Bo', played: [wk11(9)] })], KO, [11]);
+    expect(b.strongest.map((r) => r.e.prop.id)).toEqual(['miss', 'hit']);
   });
 });
 

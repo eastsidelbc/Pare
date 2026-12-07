@@ -4,7 +4,7 @@
  * the Leans bundle (the player's team) supplies his games + the opponent's tier.
  * Under the card, two tap-to-open rows keep you on the page (Kobe 2026-10-23): "<Player> vs <OPP>"
  * (the player screen's matchup view, embedded) and "<AWAY> vs <HOME> · team compare" (the game
- * screen's inline Compare pane).
+ * screen's inline Compare pane). On a graded week a result bar sits on top (PropResultBar, 2026-12-06).
  */
 
 'use client';
@@ -20,6 +20,7 @@ import { buildGameProps, evaluateAutoProp } from '@/lib/leans/autoProps';
 import { useLeansBundle, useWeekPropLines, weekOfGameId } from '@/lib/leans/client';
 import { propWhy } from '@/lib/leans/evaluate';
 import { PROP_STAT_LABEL } from '@/lib/leans/format';
+import { gradeProp } from '@/lib/leans/grade';
 import { propMatchupData } from '@/lib/leans/matchupData';
 import { parsePropId } from '@/lib/leans/propLines';
 import LeansFooter from './LeansFooter';
@@ -29,6 +30,7 @@ import ExpandRow from './ExpandRow';
 import { gameHref } from './GameCard';
 import PlayerVsDefenseView from './PlayerVsDefenseView';
 import PropDetailView from './PropDetailView';
+import PropResultBar from './PropResultBar';
 import { usePlayerVsDefense } from './usePlayerVsDefense';
 import { useWeekGames } from './useWeekGames';
 
@@ -47,6 +49,9 @@ export default function PropScreen({ propId }: { propId: string }) {
   const e = useMemo(() => (prop ? evaluateAutoProp(prop, bundle) : null), [prop, bundle]);
   const why = useMemo(() => (e ? propWhy(e, bundle) : []), [e, bundle]);
   const data = useMemo(() => (e ? propMatchupData(e, bundle, matchup?.odds ?? null) : null), [e, bundle, matchup]);
+  // Graded week: the result on the side shown (the lean's side when there is one).
+  const result = useMemo(() => (e ? gradeProp(e, e.prop.side, bundle?.completedWeeks ?? []) : null), [e, bundle]);
+  const leaned = e?.lean?.verdict === 'over' || e?.lean?.verdict === 'under';
 
   const [playerOpen, setPlayerOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -95,6 +100,7 @@ export default function PropScreen({ propId }: { propId: string }) {
         why={why}
         loading={state === 'loading'}
         data={data}
+        top={result && <PropResultBar result={result} leaned={leaned} side={e.prop.side} line={e.prop.line} stat={e.prop.stat} />}
         below={
           matchup && (
             <>
