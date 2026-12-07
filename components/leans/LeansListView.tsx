@@ -5,13 +5,15 @@
  *   Games  STRONGEST · 4 OF LAST 4 carousel → day groups of GameCards (2-across from 768px)
  *   Props  the ranked board (filter · Strongest · Solid) → past-seasons record line
  *
- * Both end with the 21+ footer. Gutter 16px, 24px from 768px.
+ * Both end with the 21+ footer. Gutter 16px, 24px from 768px. A graded week (2026-12-06) opens
+ * both views with the 2-box record card (WeekRecordCard; Games puts game leans first).
  */
 
 import { LIST_CARD } from '@/components/myteam/style';
 import CardGrid from '@/components/ui/CardGrid';
 import { propsByGame, type BoardFilter, type BoardProp, type LeansBoard } from '@/lib/leans/board';
 import type { GameLeans } from '@/lib/leans/gameLean';
+import { weekRecord, type GameLeanResult, type WeekRecord } from '@/lib/leans/grade';
 import { LEANS_RECORD, recordText } from '@/lib/leans/record';
 import type { Matchup } from '@/lib/schedule';
 import MatchupCardSkeleton from '@/components/schedule/MatchupCardSkeleton';
@@ -21,10 +23,11 @@ import LeansFooter from './LeansFooter';
 import PropBoard from './PropBoard';
 import PropCarousel, { PropCarouselSkeleton, SECTION_LABEL } from './PropCarousel';
 import type { WeekGamesStatus } from './useWeekGames';
+import WeekRecordCard from './WeekRecordCard';
 
 export interface DayGroup {
   label: string;
-  games: Array<{ matchup: Matchup; leans: GameLeans | null }>;
+  games: Array<{ matchup: Matchup; leans: GameLeans | null; results?: readonly GameLeanResult[] }>;
 }
 
 export function groupByDay<T extends { matchup: Matchup }>(items: readonly T[]): Array<{ label: string; games: T[] }> {
@@ -49,15 +52,19 @@ export interface LeansListViewProps {
   /** Props-board Over / Under filter (from the URL). */
   side: BoardFilter;
   onSide: (f: BoardFilter) => void;
+  /** The week's results (props + game leans); the card hides while nothing is graded. */
+  record?: WeekRecord;
 }
 
 const NO_PROPS: readonly BoardProp[] = [];
+const NO_RECORD: WeekRecord = weekRecord([], []);
 
 const NOTE = { ...LIST_CARD, margin: 0, padding: '12px 14px', fontSize: 12, fontWeight: 600, lineHeight: 1.45, color: 'var(--subtext)' } as const;
 
-function PropsView({ board, propsState, side, onSide }: Pick<LeansListViewProps, 'board' | 'propsState' | 'side' | 'onSide'>) {
+function PropsView({ week, board, propsState, side, onSide, record = NO_RECORD }: Pick<LeansListViewProps, 'week' | 'board' | 'propsState' | 'side' | 'onSide' | 'record'>) {
   return (
     <>
+      <WeekRecordCard week={week} record={record} first="props" />
       {board ? (
         <PropBoard board={board} filter={side} onFilter={onSide} />
       ) : (
@@ -72,10 +79,11 @@ function PropsView({ board, propsState, side, onSide }: Pick<LeansListViewProps,
   );
 }
 
-function GamesView({ week, status, groups, board, propsState }: Pick<LeansListViewProps, 'week' | 'status' | 'groups' | 'board' | 'propsState'>) {
+function GamesView({ week, status, groups, board, propsState, record = NO_RECORD }: Pick<LeansListViewProps, 'week' | 'status' | 'groups' | 'board' | 'propsState' | 'record'>) {
   const perGame = board ? propsByGame(board) : new Map<string, readonly BoardProp[]>();
   return (
     <>
+      <WeekRecordCard week={week} record={record} first="games" />
       {board ? <PropCarousel items={board.carousel} /> : propsState === 'loading' && <PropCarouselSkeleton />}
 
       {status === 'loading' && (
@@ -98,8 +106,8 @@ function GamesView({ week, status, groups, board, propsState }: Pick<LeansListVi
           <section key={g.label} className="flex flex-col" style={{ gap: 8 }}>
             <h2 style={{ ...SECTION_LABEL, margin: '4px 0 0', color: 'var(--gold)' }}>{g.label}</h2>
             <CardGrid minCard={340} maxCard={500} maxCols={2} gap={8}>
-              {g.games.map(({ matchup, leans }) => (
-                <GameCard key={matchup.id} matchup={matchup} leans={leans} props={perGame.get(matchup.id) ?? NO_PROPS} />
+              {g.games.map(({ matchup, leans, results }) => (
+                <GameCard key={matchup.id} matchup={matchup} leans={leans} props={perGame.get(matchup.id) ?? NO_PROPS} results={results} />
               ))}
             </CardGrid>
           </section>
@@ -111,7 +119,11 @@ function GamesView({ week, status, groups, board, propsState }: Pick<LeansListVi
 export default function LeansListView(props: LeansListViewProps) {
   return (
     <div className="flex flex-col px-4 md:px-6" style={{ paddingTop: 12, gap: 12 }}>
-      {props.view === 'props' ? <PropsView board={props.board} propsState={props.propsState} side={props.side} onSide={props.onSide} /> : <GamesView {...props} />}
+      {props.view === 'props' ? (
+        <PropsView week={props.week} board={props.board} propsState={props.propsState} side={props.side} onSide={props.onSide} record={props.record} />
+      ) : (
+        <GamesView {...props} />
+      )}
       <LeansFooter />
     </div>
   );

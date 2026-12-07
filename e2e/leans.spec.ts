@@ -159,3 +159,40 @@ test.describe('Leans list — Games | Props', () => {
     await expect(fresh).toHaveURL(/\/leans\?view=props$/);
   });
 });
+
+/**
+ * Results on past weeks (docs/plans/2026-12-03-leans-results.md): two weeks back is final and its
+ * stats are in (the week flips ~Tuesday), so every board row is graded and the record card shows.
+ */
+test.describe('Leans — a finished week shows results', () => {
+  async function twoWeeksBack(page: Page) {
+    for (let i = 0; i < 2; i += 1) await page.getByRole('button', { name: 'Previous week' }).click();
+  }
+
+  test('props: record card, every row graded (no line blocks), no sideways scroll, axe clean', async ({ page }) => {
+    await page.goto('/leans?view=props');
+    await propsReady(page);
+    await twoWeeksBack(page);
+    // Settled on the past week: graded rows, or the quiet "no leans" note.
+    await expect(page.locator('[data-tier] [data-result], [data-board-note]').first()).toBeVisible();
+    await expect(page.locator('[data-week-record]')).toBeVisible();
+    const rows = page.locator('[data-tier] a[data-rank]');
+    if ((await rows.count()) > 0) {
+      await expect(page.locator('[data-tier] [data-result]')).toHaveCount(await rows.count());
+      await expect(page.locator('[data-tier] [data-lineblock]')).toHaveCount(0);
+    }
+    await noHorizontalScroll(page);
+    await axeClean(page);
+  });
+
+  test('games: record card first, final games graded, no sideways scroll, axe clean', async ({ page }) => {
+    await page.goto('/leans');
+    await gamesReady(page);
+    await twoWeeksBack(page);
+    await gamesReady(page);
+    await expect(page.locator('[data-week-record]')).toBeVisible();
+    await expect(page.locator('[data-week-record]')).toContainText('Game leans');
+    await noHorizontalScroll(page);
+    await axeClean(page);
+  });
+});

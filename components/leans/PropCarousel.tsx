@@ -3,6 +3,7 @@
  * iphone-games.png): a sideways scroll-snap row of 168px cards, one per prop that hit in every
  * one of the last 4 games, by kickoff. Each card is tinted by its direction and opens the prop.
  * Renders nothing when there are none. Bleeds to the screen edge (negative margin = the gutter).
+ * On a graded week the "4/4" corner shows the result instead (✓ 112 gold · ✕ 41 · PUSH · DNP).
  */
 
 import Link from 'next/link';
@@ -10,6 +11,8 @@ import type { BoardProp } from '@/lib/leans/board';
 import { gameLabel, tierLabel } from '@/lib/leans/board';
 import { lineDisplay } from '@/lib/leans/format';
 import HitDots from './HitDots';
+import { resultColor, ResultIcon } from './ResultBlock';
+import { RESULT_WORD, resultAria, resultMain } from '@/lib/leans/resultText';
 import { DIRECTION, DirTag } from './direction';
 import { propHref } from './propLinks';
 
@@ -47,7 +50,7 @@ export default function PropCarousel({ items }: { items: readonly BoardProp[] })
         className="no-scrollbar -mx-4 flex scroll-px-4 overflow-x-auto px-4 md:-mx-6 md:scroll-px-6 md:px-6"
         style={{ gap: 10, scrollSnapType: 'x mandatory', touchAction: 'pan-x pan-y' }}
       >
-        {items.map(({ e, side, hits, games }) => {
+        {items.map(({ e, side, hits, games, result }) => {
           const d = DIRECTION[side];
           const show = lineDisplay(side, e.prop.line, e.prop.stat);
           return (
@@ -70,9 +73,21 @@ export default function PropCarousel({ items }: { items: readonly BoardProp[] })
             >
               <span className="flex items-center justify-between">
                 <DirTag side={side} word={show.word} arrow={show.arrow} />
-                <span className="tabular-nums" style={{ fontSize: 11, fontWeight: 700, color: 'var(--gold)' }}>
-                  {hits}/{games}
-                </span>
+                {result ? (
+                  <span
+                    data-result={result.kind}
+                    aria-label={resultAria(result, side, e.prop.line, e.prop.stat)}
+                    className="inline-flex items-center tabular-nums"
+                    style={{ gap: 3, fontSize: 11, fontWeight: 800, color: resultColor(result.kind) }}
+                  >
+                    <ResultIcon kind={result.kind} />
+                    {result.kind === 'hit' || result.kind === 'miss' ? resultMain(result, e.prop.stat) : RESULT_WORD[result.kind]}
+                  </span>
+                ) : (
+                  <span className="tabular-nums" style={{ fontSize: 11, fontWeight: 700, color: 'var(--gold)' }}>
+                    {hits}/{games}
+                  </span>
+                )}
               </span>
               <span className="truncate" style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>
                 {e.prop.playerName}

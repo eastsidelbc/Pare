@@ -8,12 +8,16 @@
  *   counts      for the filter buttons and the dev log
  *
  * Players tagged Out / IR are dropped (a lean for someone who won't play is noise); Questionable /
- * Doubtful stay and show their tag. Sort inside the board: hit fraction → hits → kickoff → name → stat.
+ * Doubtful stay and show their tag. The tag is TODAY's, so on a graded past week a player who played
+ * that week stays (he went on IR later); one with no game that week and Out today is still dropped.
+ * Sort inside the board: hit fraction → hits → kickoff → name → stat. Results (`statWeeks`, the
+ * bundle's completedWeeks) are added to each row; they never change the order.
  */
 
 import type { EvaluatedProp } from './evaluate';
 import { isLean } from './autoProps';
 import { LEAN_CONFIG } from './config';
+import { gradeProp, type PropResult } from './grade';
 import type { PropSide, SavedProp } from './types';
 
 export type BoardTier = 'strongest' | 'solid';
@@ -30,6 +34,8 @@ export interface BoardProp {
   tier: BoardTier;
   /** Kickoff, ms since epoch; +Infinity when the game isn't in this week's list. */
   kickoff: number;
+  /** Hit / miss / push / DNP on the lean side; null = not graded yet. */
+  result: PropResult | null;
 }
 
 export interface BoardCounts {
@@ -67,14 +73,18 @@ function strongestFirst(a: BoardProp, b: BoardProp): number {
 
 const byKickoff = (a: BoardProp, b: BoardProp) => kickoffDiff(a, b) || byName(a, b);
 
-export function buildBoard(props: readonly EvaluatedProp[], kickoffs: ReadonlyMap<string, number>): LeansBoard {
-  const leaning = props.filter(isLean);
-  const kept = leaning.filter((e) => !isOut(e));
-  const rows: BoardProp[] = kept.map((e) => {
-    const side: PropSide = e.lean?.verdict === 'under' ? 'under' : 'over';
+const sideOf = (e: EvaluatedProp): PropSide => (e.lean?.verdict === 'under' ? 'under' : 'over');
+
+/** `statWeeks` = weeks whose player stats are in (the bundle's `completedWeeks`); empty = grade nothing. */
+export function buildBoard(props: readonly EvaluatedProp[], kickoffs: ReadonlyMap<string, number>, statWeeks: readonly number[] = []): LeansBoard {
+  const leaning = props.filter(isLean).map((e) => ({ e, result: gradeProp(e, sideOf(e), statWeeks) }));
+  // Out today only drops a row he didn't play (or that isn't graded yet) — history stays whole.
+  const kept = leaning.filter(({ e, result }) => !isOut(e) || (result !== null && result.kind !== 'dnp'));
+  const rows: BoardProp[] = kept.map(({ e, result }) => {
+    const side = sideOf(e);
     const last = e.lean?.last ?? { over: 0, games: 0 };
     const hits = side === 'over' ? last.over : last.games - last.over;
-    return { e, side, hits, games: last.games, tier: hits === last.games && last.games > 0 ? 'strongest' : 'solid', kickoff: kickoffs.get(e.prop.gameId) ?? Number.POSITIVE_INFINITY };
+    return { e, side, hits, games: last.games, tier: hits === last.games && last.games > 0 ? 'strongest' : 'solid', kickoff: kickoffs.get(e.prop.gameId) ?? Number.POSITIVE_INFINITY, result };
   });
   const sorted = rows.sort(strongestFirst);
   const strongest = sorted.filter((r) => r.tier === 'strongest');

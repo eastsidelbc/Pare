@@ -21,8 +21,8 @@ import { gameLeans, leagueForm, lineFor, type LeagueForm } from './gameLean';
 import { effectiveLine, propLean, statValue } from './propLean';
 export { mergeOffers, pickMainLine, type PropOffer } from './propLines';
 import type { PlayerGame, PropPosition, PropStat, TeamGame } from './types';
-
-export type Outcome = 'win' | 'loss' | 'push';
+import { gradeCover, gradeMoneyline, gradeOverUnder, type Outcome } from './grade';
+export { gradeCover, gradeMoneyline, gradeOverUnder, type Outcome } from './grade';
 
 /** One finished game with its closing lines. */
 export interface BacktestGame {
@@ -63,22 +63,7 @@ export interface BacktestProp {
 
 // ── Lines + grading ─────────────────────────────────────────────────────
 
-/** Over/under bet on a line: strictly past the line wins, on it pushes. */
-export function gradeOverUnder(dir: 'over' | 'under', line: number, actual: number): Outcome {
-  if (actual === line) return 'push';
-  return (actual > line) === (dir === 'over') ? 'win' : 'loss';
-}
-
-/** Spread bet: the side's margin plus its line (−3 = gives 3). */
-export function gradeCover(sideMargin: number, sideLine: number): Outcome {
-  const v = sideMargin + sideLine;
-  return v > 0 ? 'win' : v < 0 ? 'loss' : 'push';
-}
-
-/** Moneyline bet: a tie refunds. */
-export function gradeMoneyline(sideMargin: number): Outcome {
-  return sideMargin > 0 ? 'win' : sideMargin < 0 ? 'loss' : 'push';
-}
+// gradeOverUnder / gradeCover / gradeMoneyline live in ./grade (the app grades past weeks with them too).
 
 /** Profit in units for 1 unit staked at a price (standard juice when the book showed none). */
 export function profit(outcome: Outcome, american: number | null): number {

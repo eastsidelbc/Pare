@@ -18,8 +18,10 @@ export function buildGameProps(matchup: Matchup, lines: readonly GamePropLine[] 
   for (const l of lines) {
     const player = bundle.players.find((p) => p.id === l.playerId);
     if (!player) continue;
-    const home = player.team === matchup.home.abbr;
-    if (!home && player.team !== matchup.away.abbr) continue;
+    // His team THAT week when he played it (traded since → still in his old team's game), else today's.
+    const team = player.games.find((g) => g.week === matchup.week)?.team ?? player.team;
+    const home = team === matchup.home.abbr;
+    if (!home && team !== matchup.away.abbr) continue;
     const offer = lineFor(l, started);
     if (!offer) continue;
     out.push({
@@ -29,7 +31,7 @@ export function buildGameProps(matchup: Matchup, lines: readonly GamePropLine[] 
       playerId: player.id,
       playerName: player.name,
       position: player.position,
-      team: player.team,
+      team,
       opp: home ? matchup.away.abbr : matchup.home.abbr,
       home,
       stat: l.stat,
