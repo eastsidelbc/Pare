@@ -63,7 +63,7 @@ export default function PinnedPanel({ rows, open, onToggle, onUnpin, onClear, ct
             <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--subtext)' }}>Open a player, then Pin to side. Tap a pinned card to open it.</span>
           </div>
         ) : (
-          <ul className="flex flex-col overflow-y-auto" style={{ gap: 10, maxHeight: 'calc(var(--app-h, 100dvh) - 52px - var(--nav-h) - 120px)' }}>
+          <ul className="flex flex-col overflow-y-auto" style={{ gap: 10, maxHeight: 'calc(var(--app-h, 100dvh) - 52px - var(--nav-reserve) - 120px)' }}>
             {rows.map((row) => {
               const { player, thisWeek } = row;
               const isOpen = open.has(player.playerId);

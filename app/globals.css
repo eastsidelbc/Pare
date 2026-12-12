@@ -136,12 +136,19 @@
       0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
     --shadow-pop: 0 12px 40px -8px rgba(0, 0, 0, 0.7);
 
-    /* Persistent bottom nav — floating "pill" capsule (excludes the safe-area
-     inset, added on top). `--nav-pill-h` is the capsule height; `--nav-h` is the
-     total footprint (capsule + floating gap) that scrolling content must reserve
-     via `calc(var(--nav-h) + safe-area)` so nothing hides behind it. */
+    /* Persistent bottom nav — floating "pill" capsule.
+     `--nav-pill-h` = capsule height.
+     `--nav-bottom` = gap from the capsule to the screen's bottom edge. Matches the
+       iOS 26 native floating tab bar: 21pt from the edge, sitting INSIDE the
+       home-indicator zone (not stacked on top of it). Uses the safe-area inset
+       when that's smaller (iPad 20), never below 12 (no home bar / browser).
+       iPhone 14 Pro: 21 (was 34 + 12 = 46 before 2026-11-26).
+     `--nav-reserve` = the nav's whole footprint (capsule + gap + 8 breathing).
+       Scroll areas / toasts use `calc(var(--nav-reserve) + Npx)` so nothing hides
+       behind it. Do NOT add env(safe-area-inset-bottom) on top — it's already in. */
     --nav-pill-h: 58px; /* N3 — 5 tabs, 18px icon stacked over an 11px label (My Team P4, 2026-10-07; was 40) */
-    --nav-h: 78px; /* capsule + floating gap (was 60) */
+    --nav-bottom: max(12px, min(21px, env(safe-area-inset-bottom)));
+    --nav-reserve: calc(var(--nav-pill-h) + var(--nav-bottom) + 8px);
 
     /* Rank-badge tier palette — intentionally distinct from accent tokens so
        badge coloring can be tuned independently of the design-system accents. */

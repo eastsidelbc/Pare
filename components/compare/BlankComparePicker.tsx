@@ -159,7 +159,7 @@ export default function BlankComparePicker({
 
   return (
     <div
-      className="flex h-full flex-col items-center gap-6 overflow-y-auto overscroll-contain px-5 pt-[clamp(16px,5vh,48px)] pb-[calc(var(--nav-h)+env(safe-area-inset-bottom)+12px)]"
+      className="flex h-full flex-col items-center gap-6 overflow-y-auto overscroll-contain px-5 pt-[clamp(16px,5vh,48px)] pb-[calc(var(--nav-reserve)+12px)]"
       style={{ background: 'var(--bg-deep)' }}
     >
       <div className="grid w-full max-w-sm shrink-0 grid-cols-[1fr_auto_1fr] items-stretch gap-2.5">
