@@ -3,7 +3,7 @@
  *
  * Server component: fetches every board once via `getAllLeaderboards()` and renders
  * the fixed-header + single-scroll shell used across the app.
- * Order: Division strip (compact standings) → Fantasy (PPR) → Offense → Defense → Special Teams → ROOKIES divider →
+ * Order: Fantasy (PPR) → Offense → Defense → Special Teams → ROOKIES divider →
  * Rookie Offense → Rookie Defense → Rookie Special Teams. Rookie boards are the same
  * stat boards filtered to first-year players; an empty rookie board is hidden, and
  * the whole Rookies block hides if none have data.
@@ -13,8 +13,6 @@
 
 import { getAllLeaderboards, type LeaderBoard, type LeaderSection } from '@/lib/leaders';
 import { getCurrentWeekInfo } from '@/lib/schedule';
-import { getStandingsCached } from '@/lib/standings';
-import DivisionStrip from '@/components/leaderboards/DivisionStrip';
 import LeaderCard from '@/components/leaderboards/LeaderCard';
 import FantasyBoards from '@/components/leaderboards/FantasyBoards';
 import { LEADER_GRID } from '@/components/leaderboards/grid';
@@ -27,8 +25,8 @@ import { SectionLabel } from '@/components/standings/StandingsRow';
 // Page ISR window: 5 min. (It was 21600 on paper, but the root layout's 5-min schedule
 // fetch already pulled the real window down to 300s — now it says so.) Board DATA is
 // fetch-cached 30 min in lib/leaders.ts + lib/fantasy.ts, so most re-renders are cheap.
-// Must stay a literal. Effective window is 60s since 2026-10-23: the division strip's standings cache
-// (`getStandingsCached`, 60s) is the shortest timer on the page, and Next uses the shortest.
+// Must stay a literal. (2026-10-23 → 2026-12-12 the division strip's 60s standings cache pulled
+// this to 60s; the strip is gone — standings live on Home's Standings pill → /standings.)
 export const revalidate = 300;
 
 const SECTIONS: { key: LeaderSection; label: string; id: string }[] = [
@@ -53,7 +51,7 @@ const ROOKIE_SECTIONS: { key: LeaderSection; label: string }[] = [
 ];
 
 export default async function LeaderboardsPage() {
-  const [boards, { season }, standings] = await Promise.all([getAllLeaderboards(), getCurrentWeekInfo(), getStandingsCached()]);
+  const [boards, { season }] = await Promise.all([getAllLeaderboards(), getCurrentWeekInfo()]);
 
   const fantasy = boards.filter((b) => b.section === 'fantasy');
   const rookieGroups = ROOKIE_SECTIONS.map((s) => ({
@@ -99,7 +97,6 @@ export default async function LeaderboardsPage() {
         }}
       >
         <div className="mx-auto w-full max-w-[1440px] px-3 pt-1">
-          <DivisionStrip conferences={standings} />
           {fantasy.length > 0 && <FantasyBoards id="lb-fan" boards={fantasy} label="Fantasy" />}
 
           {SECTIONS.map(({ key, label, id }) => (

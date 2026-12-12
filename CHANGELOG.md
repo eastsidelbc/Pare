@@ -7,6 +7,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 ## [Unreleased]
 
 ### Changed
+- **Leaders: division standings strip removed** (2026-12-12, branch `ui/leaders-drop-division-strip`) — the page opens straight on Fantasy; standings stay one tap away on Home (Standings pill). Side effect: Leaders' ISR window goes back from 60s to 5 min (the strip's 60s standings cache was the shortest timer on the page); board data was already cached 30 min.
+  - See: `docs/devnotes/2026-12-12-leaders-drop-division-strip.md`.
 - **Bottom nav sits 21pt from the screen edge, like the iOS 26 tab bar** (2026-11-26, branch `ui/nav-ios26-position`) — was safe area + 12 (46pt on iPhone 14 Pro, 104pt total footprint vs Apple's 83). New tokens `--nav-bottom` = `max(12px, min(21px, env(safe-area-inset-bottom)))` and `--nav-reserve` (pill + gap + 8) replace `--nav-h`; the 13 scroll areas / toasts / PinnedPanel that cleared the nav now use `calc(var(--nav-reserve) + Npx)` (~25pt more content on iPhone). Bottom sheets unchanged. e2e nav check now measures the gap under the pill.
   - See: `docs/devnotes/2026-11-26-nav-ios26-position.md`.
 
