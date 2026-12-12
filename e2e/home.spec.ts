@@ -58,6 +58,34 @@ test.describe('Home — accessibility', () => {
   });
 });
 
+// Header: Standings is a labeled pill in the pinned title row; the week strip (row 2) holds all 18
+// weeks and collapses on scroll down / returns on scroll up.
+test.describe('Home — header + week strip', () => {
+  const strip = (page: Page) => page.getByRole('group', { name: 'Weeks' });
+  const scroller = (page: Page) => page.locator('main');
+
+  test('Standings pill + 18 week chips + Weeks picker', async ({ page }) => {
+    await skipFirstLaunch(page);
+    await expect(page.getByRole('link', { name: 'Standings' })).toBeVisible();
+    await expect(strip(page).getByRole('button')).toHaveCount(18);
+    await expect(strip(page).getByRole('button', { pressed: true })).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Weeks' })).toBeVisible();
+  });
+
+  test('strip hides on scroll down, returns on scroll up; Standings stays', async ({ page }) => {
+    await skipFirstLaunch(page);
+    await expect(cards(page).first()).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const row = page.locator('.week-strip-row');
+    await expect(row).toHaveAttribute('data-hidden', 'false');
+    await scroller(page).evaluate((el) => { el.scrollTop = el.scrollTop + 400; });
+    await expect(row).toHaveAttribute('data-hidden', 'true');
+    await expect(page.getByRole('link', { name: 'Standings' })).toBeVisible();
+    await scroller(page).evaluate((el) => { el.scrollTop = el.scrollTop - 60; });
+    await expect(row).toHaveAttribute('data-hidden', 'false');
+  });
+});
+
 // Finished game: box score + "Game details", and the error row when the summary fails
 // (2026-11-26 live audit, Phase 2). /api/live/summary is mocked with a real final
 // (e2e/fixtures/live-summary-final.json), so no ESPN call and no dependence on the live feed.

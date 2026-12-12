@@ -2,8 +2,13 @@
  * ScheduleScreen — the Home screen shell + the continuous multi-week scroll.
  *
  * State lives in <ScheduleProvider> (in layout.tsx) so it survives navigation;
- * this component owns only the DOM: the fixed header (Pare + ★ · Standings · WeekControl · gear), the
- * single scroll region, and the scroll mechanics.
+ * this component owns only the DOM: the fixed header, the single scroll region, and the scroll
+ * mechanics. The header is two rows:
+ *   row 1 (pinned)      Pare NFL · [Standings] · ★ · gear
+ *   row 2 (collapsing)  WeekStrip (swipeable chips) + the "Weeks ▾" picker
+ * Row 2 slides up under row 1 on scroll down and returns on scroll up (see `STRIP_*` below). It
+ * is an OVERLAY on top of the scroller — never part of its layout — so hiding it can't resize the
+ * scroll area or shift the games (the prepend-anchor math below depends on that).
  *
  * Scroll mechanics (one rAF-throttled handler):
  *   • save scroll offset (for restore after navigating away and back);
@@ -26,13 +31,14 @@
 
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 // Layout effects must run before paint on the client (scroll restore/anchor),
 // but useLayoutEffect warns during SSR — pick the safe one per environment.
 const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 import { useSchedule, type WeekStatus } from './ScheduleProvider';
 import WeekControl from './WeekControl';
+import WeekStrip, { WEEK_STRIP_H } from './WeekStrip';
 import WeekSection from './WeekSection';
 import SettingsGearButton from './SettingsGearButton';
 import Link from 'next/link';
@@ -44,6 +50,10 @@ import SiteFooter from '@/components/SiteFooter';
 const EDGE_PX = 700;
 /** Trigger line (px below the scroller top) that decides the "active" week. */
 const ACTIVE_BAND = 90;
+/** Scrolling this far (px) one way, from the last high/low point, hides / returns the week strip. */
+const STRIP_TOGGLE_PX = 10;
+/** Within this many px of the top the strip is always shown. */
+const STRIP_TOP_PX = 24;
 
 export default function ScheduleScreen() {
   const {
@@ -73,6 +83,20 @@ export default function ScheduleScreen() {
   const activeWeekRef = useRef(activeWeek);
   activeWeekRef.current = activeWeek;
 
+  // Collapsing week strip (header row 2). The ref mirrors the state so the rAF scroll handler never
+  // reads a stale value; the anchor is the last high/low scroll point the toggle is measured from.
+  const [stripHidden, setStripHidden] = useState(false);
+  const stripHiddenRef = useRef(false);
+  const stripAnchorRef = useRef(0);
+  const setStrip = useCallback((hidden: boolean) => {
+    if (stripHiddenRef.current === hidden) return;
+    stripHiddenRef.current = hidden;
+    setStripHidden(hidden);
+  }, []);
+  // The chip/row the user just tapped. The in-view week climbs through every week in between as the
+  // list scrolls; showing the target at once keeps the strip from flickering along the way.
+  const [jumpTarget, setJumpTarget] = useState<number | null>(null);
+
   // Last scroll offset, to detect direction. The top edge-loader only fires
   // when actually scrolling UP toward the top — never on the first downward
   // touch from the resting seed, which used to yank in the previous week.
@@ -91,6 +115,7 @@ export default function ScheduleScreen() {
     if (jumpEndTimer.current) clearTimeout(jumpEndTimer.current);
     jumpEndTimer.current = setTimeout(() => {
       jumpingRef.current = false;
+      setJumpTarget(null);
     }, delay);
   }, []);
 
@@ -120,6 +145,7 @@ export default function ScheduleScreen() {
     // Navigation restore takes precedence (user is returning from Compare).
     if (scrollTopRef.current > 0) {
       el.scrollTop = scrollTopRef.current;
+      stripAnchorRef.current = el.scrollTop;
       return;
     }
     // Initial seed: snap to the current week instantly before first paint.
@@ -127,6 +153,7 @@ export default function ScheduleScreen() {
       const node = sectionEls.current.get(pendingScrollWeek);
       if (node) {
         node.scrollIntoView({ block: 'start', behavior: 'instant' });
+        stripAnchorRef.current = el.scrollTop; // the snap is not a user scroll → don't hide the strip
         isInitialMount.current = false;
         clearPendingScroll();
       }
@@ -139,6 +166,7 @@ export default function ScheduleScreen() {
     if (el && min < prevMinRef.current && anchorRef.current) {
       const { h, t } = anchorRef.current;
       el.scrollTop = t + (el.scrollHeight - h);
+      stripAnchorRef.current = el.scrollTop; // programmatic correction, not a scroll direction
       // Record height at skeleton time so we can correct again when the
       // skeleton inflates to real content (Fix C).
       postSkeletonScrollHeightRef.current = el.scrollHeight;
@@ -159,6 +187,7 @@ export default function ScheduleScreen() {
       postSkeletonScrollHeightRef.current !== null
     ) {
       el.scrollTop += el.scrollHeight - postSkeletonScrollHeightRef.current;
+      stripAnchorRef.current = el.scrollTop;
       postSkeletonScrollHeightRef.current = null;
     }
     prevMinStatusRef.current = minWeekStatus;
@@ -183,11 +212,13 @@ export default function ScheduleScreen() {
           endJumpSoon(700);
         }
         node.scrollIntoView({ block: 'start', behavior });
+        if (behavior === 'instant' && mainRef.current) stripAnchorRef.current = mainRef.current.scrollTop;
         clearPendingScroll();
       } else if (tries++ < 20) {
         raf = requestAnimationFrame(attempt); // wait for the section to mount
       } else {
         clearPendingScroll(); // give up cleanly — never leave it stuck
+        setJumpTarget(null);
       }
     };
     attempt();
@@ -214,6 +245,28 @@ export default function ScheduleScreen() {
       const scrollingUp = el.scrollTop < prevTop;
       lastScrollTopRef.current = el.scrollTop;
       scrollTopRef.current = el.scrollTop;
+
+      // 1b) Collapsing week strip: scroll down → hide, scroll up → show. Measured from the last
+      // high/low point so a wobble never flips it; always shown near the top; a deliberate jump
+      // (chip / picker) never hides it, and programmatic scrolls re-anchor instead of toggling.
+      const top = el.scrollTop;
+      if (jumpingRef.current) {
+        stripAnchorRef.current = top;
+      } else if (top <= STRIP_TOP_PX) {
+        setStrip(false);
+        stripAnchorRef.current = top;
+      } else if (stripHiddenRef.current) {
+        if (top > stripAnchorRef.current) stripAnchorRef.current = top;
+        else if (stripAnchorRef.current - top > STRIP_TOGGLE_PX) {
+          setStrip(false);
+          stripAnchorRef.current = top;
+        }
+      } else if (top < stripAnchorRef.current) {
+        stripAnchorRef.current = top;
+      } else if (top - stripAnchorRef.current > STRIP_TOGGLE_PX) {
+        setStrip(true);
+        stripAnchorRef.current = top;
+      }
 
       // 2) Which week is under the trigger line? (sections are ascending)
       const contTop = el.getBoundingClientRect().top;
@@ -248,17 +301,34 @@ export default function ScheduleScreen() {
         appendWeek();
       }
     });
-  }, [orderedWeeks, scrollTopRef, setActiveWeek, prependWeek, appendWeek, endJumpSoon]);
+  }, [orderedWeeks, scrollTopRef, setActiveWeek, prependWeek, appendWeek, endJumpSoon, setStrip]);
+
+  // Chip tap or picker row → jump. Reveal the strip first so the jump never lands with it hidden.
+  const handleJump = useCallback(
+    (w: number) => {
+      setStrip(false);
+      stripAnchorRef.current = mainRef.current?.scrollTop ?? 0;
+      setJumpTarget(w);
+      jumpToWeek(w);
+    },
+    [jumpToWeek, setStrip],
+  );
+  const displayWeek = jumpTarget ?? activeWeek;
 
   let idxBase = 0;
 
   return (
     <div className="flex flex-col overflow-hidden" style={{ height: 'var(--app-h, 100dvh)', background: 'var(--bg-deep)' }}>
-      {/* Fixed top bar — Pare (left) + week control (right, replaces season). */}
+      {/* Fixed header. Row 1 (pinned): Pare · Standings · ★ · gear. Row 2 (collapsing): week strip +
+          picker, an overlay under row 1 (z-0 vs row 1's z-10, so it slides out from beneath it). */}
       <header
-        className="flex-none border-b"
-        style={{ background: 'var(--bg-deep)', borderColor: 'var(--hairline)', paddingTop: 'env(safe-area-inset-top)' }}
+        className="relative z-20 flex-none"
+        style={{ background: 'var(--bg-deep)', paddingTop: 'env(safe-area-inset-top)' }}
       >
+        <div
+          className="relative z-10 border-b"
+          style={{ background: 'var(--bg-deep)', borderColor: stripHidden ? 'var(--hairline)' : 'transparent' }}
+        >
         <div className="mx-auto flex h-[52px] w-full max-w-[600px] items-center justify-between px-4">
           <h1 className="font-black tracking-tight" style={{ fontSize: '20px', color: 'var(--text)' }}>
             Pare
@@ -270,6 +340,25 @@ export default function ScheduleScreen() {
             </span>
           </h1>
           <div className="flex items-center" style={{ gap: 2 }}>
+            {/* Standings: a labeled pill, not a bare icon — it's a destination, not a control. Lives in
+                the pinned row so it stays one tap away while the week strip is collapsed. */}
+            <Link
+              href="/standings"
+              className="flex h-9 items-center rounded-full touch-optimized active:opacity-70"
+              style={{
+                gap: 6,
+                marginRight: 4,
+                padding: '0 12px 0 10px',
+                fontSize: 12,
+                fontWeight: 700,
+                color: 'var(--text)',
+                background: 'var(--nav-bg)',
+                border: '1px solid var(--glass-edge)',
+              }}
+            >
+              <ListOrdered size={16} strokeWidth={1.8} aria-hidden />
+              Standings
+            </Link>
             <button
               type="button"
               onClick={openSheet}
@@ -285,22 +374,21 @@ export default function ScheduleScreen() {
                 aria-hidden
               />
             </button>
-            {/* Standings moved out of the nav for Leans (Leans DECISIONS §3): a 44px
-                header button, same box + press state as the star and the gear. */}
-            <Link
-              href="/standings"
-              aria-label="Standings"
-              className="flex items-center justify-center rounded-full touch-optimized active:opacity-70"
-              style={{ width: 44, height: 44 }}
-            >
-              <ListOrdered size={20} strokeWidth={1.8} aria-hidden style={{ color: 'var(--subtext)' }} />
-            </Link>
-            <WeekControl
-              activeWeek={activeWeek}
-              onStep={(dir) => jumpToWeek(activeWeek + dir)}
-              onJump={(w) => jumpToWeek(w)}
-            />
             <SettingsGearButton />
+          </div>
+        </div>
+        </div>
+
+        {/* Row 2 — slides under row 1 when hidden (transform only; see .week-strip-row in
+            globals.css). Its own bottom hairline replaces row 1's while it is showing. */}
+        <div
+          className="week-strip-row absolute inset-x-0 top-full"
+          data-hidden={stripHidden}
+          style={{ zIndex: 0, background: 'var(--bg-deep)', borderBottom: '1px solid var(--hairline)' }}
+        >
+          <div className="mx-auto flex w-full max-w-[600px] items-center px-4" style={{ height: WEEK_STRIP_H, gap: 8 }}>
+            <WeekStrip activeWeek={displayWeek} currentNflWeek={currentNflWeek} onSelect={handleJump} />
+            <WeekControl activeWeek={displayWeek} onJump={handleJump} />
           </div>
         </div>
       </header>
@@ -314,9 +402,12 @@ export default function ScheduleScreen() {
           touchAction: 'pan-y',
           overscrollBehavior: 'contain',
           paddingBottom: 'calc(var(--nav-reserve) + 16px)',
+          // Jumps align a week's divider just BELOW the strip overlay, not under it.
+          scrollPaddingTop: WEEK_STRIP_H,
         }}
       >
-        <div className="mx-auto w-full max-w-[600px] px-4 pt-4">
+        {/* Top padding clears the strip overlay (it scrolls away with the content, as pt-4 did). */}
+        <div className="mx-auto w-full max-w-[600px] px-4" style={{ paddingTop: WEEK_STRIP_H + 16 }}>
           {orderedWeeks.map((w) => {
             const entry = weeks[w];
             if (!entry) return null;

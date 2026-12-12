@@ -555,3 +555,22 @@
 .site-footer-link:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; border-radius: 4px; }
 .site-footer p .site-footer-link { font-size: inherit; }
 [data-app="ios"] .site-footer { display: none; }
+
+/* Home week strip (components/schedule/ScheduleScreen.tsx, row 2 of the header): slides up UNDER
+   the pinned title row on scroll down and back on scroll up. Transform + opacity only, so the
+   scroll area never resizes. visibility flips AFTER the slide so a hidden strip can't be tabbed
+   into or read aloud. */
+.week-strip-row {
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 180ms ease, visibility 0s linear 0s;
+}
+.week-strip-row[data-hidden='true'] {
+  transform: translateY(-100%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 180ms ease, visibility 0s linear 220ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .week-strip-row,
+  .week-strip-row[data-hidden='true'] { transition: none; }
+}

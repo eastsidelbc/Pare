@@ -1,18 +1,21 @@
 /**
- * WeekControl — the week selector that lives in the top title bar (right side).
+ * WeekControl — the "Weeks ▾" picker pinned to the right of the week strip (Home header, row 2).
  *
- *   ‹  Week 3 ▾  ›
+ *   12  13 [14] 15  16 ┃ Weeks ▾
  *
- * Three ways to move, all driven by ScheduleScreen (which owns the scroller):
- *   • ‹ ›            step one week (disabled at 1 / 18)
- *   • tap "Week N"   opens a scrollable dropdown of all 18 weeks → jump anywhere
- *   • (scrolling)    the "N" is fed from the active week and updates on its own
+ * Tap it → a scrollable dropdown of all 18 weeks (with date ranges) → jump anywhere. The
+ * swipeable chips (WeekStrip) do the stepping, so the old ‹ › buttons are gone, and the
+ * label no longer repeats "Week N" (the active chip and the list's week divider already say it).
  *
- * Presentational + local open/close only; no data or scroll logic here.
+ * Presentational + local open/close only; no data or scroll logic here (ScheduleScreen owns
+ * the scroller). The highlighted row in the list is the active week.
  *
- * STYLE (Home Round 1 pick "H1 · Inline", design-system §9): a glass capsule
- * like the bottom nav (--nav-bg + --glass-edge), gold-bright "Week N"; the week
- * list uses the shared Neon Frame menu look (components/ui/neonMenu.ts).
+ * `onStep` is OPTIONAL: Home omits it (picker only, above). Leans (LeansHeader) still passes it and
+ * gets the original `‹ Week N ▾ ›` capsule, unchanged.
+ *
+ * STYLE (Home Round 1 pick "H1 · Inline", design-system §9): a glass capsule like the bottom
+ * nav (--nav-bg + --glass-edge), gold-bright label; the week list uses the shared Neon Frame
+ * menu look (components/ui/neonMenu.ts).
  */
 
 'use client';
@@ -24,7 +27,8 @@ import { MENU_ROW_H, menuHeader, menuRowStyle, menuSurface } from '@/components/
 
 interface WeekControlProps {
   activeWeek: number;
-  onStep: (dir: -1 | 1) => void;
+  /** Leans only. Omit for the picker-only "Weeks ▾" button (Home). */
+  onStep?: (dir: -1 | 1) => void;
   onJump: (week: number) => void;
 }
 
@@ -67,33 +71,57 @@ export default function WeekControl({ activeWeek, onStep, onJump }: WeekControlP
 
   return (
     <div ref={rootRef} className="relative flex flex-none items-center">
-      <div
-        className="flex items-center rounded-full"
-        style={{ background: 'var(--nav-bg)', border: '1px solid var(--glass-edge)' }}
-      >
-        <StepButton label="Previous week" disabled={atMin} onClick={() => onStep(-1)}>
-          <ChevronLeft size={17} />
-        </StepButton>
+      {onStep ? (
+        <div
+          className="flex items-center rounded-full"
+          style={{ background: 'var(--nav-bg)', border: '1px solid var(--glass-edge)' }}
+        >
+          <StepButton label="Previous week" disabled={atMin} onClick={() => onStep(-1)}>
+            <ChevronLeft size={17} />
+          </StepButton>
 
+          <button
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className="flex h-9 items-center gap-1 whitespace-nowrap px-1.5 font-bold tabular-nums touch-optimized active:opacity-70"
+            style={{ fontSize: '13px', color: 'var(--gold-bright)' }}
+          >
+            Week {activeWeek}
+            <ChevronDown
+              size={13}
+              style={{ transition: 'transform .18s ease', transform: open ? 'rotate(180deg)' : 'none' }}
+            />
+          </button>
+
+          <StepButton label="Next week" disabled={atMax} onClick={() => onStep(1)}>
+            <ChevronRight size={17} />
+          </StepButton>
+        </div>
+      ) : (
         <button
           type="button"
           aria-haspopup="listbox"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className="flex h-9 items-center gap-1 whitespace-nowrap px-1.5 font-bold tabular-nums touch-optimized active:opacity-70"
-          style={{ fontSize: '13px', color: 'var(--gold-bright)' }}
+          className="flex h-9 items-center gap-1 whitespace-nowrap rounded-full font-bold touch-optimized active:opacity-70"
+          style={{
+            padding: '0 10px 0 12px',
+            fontSize: '13px',
+            color: 'var(--gold-bright)',
+            background: 'var(--nav-bg)',
+            border: '1px solid var(--glass-edge)',
+          }}
         >
-          Week {activeWeek}
+          Weeks
           <ChevronDown
             size={13}
+            aria-hidden
             style={{ transition: 'transform .18s ease', transform: open ? 'rotate(180deg)' : 'none' }}
           />
         </button>
-
-        <StepButton label="Next week" disabled={atMax} onClick={() => onStep(1)}>
-          <ChevronRight size={17} />
-        </StepButton>
-      </div>
+      )}
 
       {open && (
         <div
