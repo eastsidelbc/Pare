@@ -59,7 +59,7 @@ Honest expectation: game lines are the sharpest betting market. The realistic wi
 | 7 | Mockup rounds: how strength + checks look | Claude | after 5 (can overlap 6) |
 | 8 | Build + ship, with its record on screen | CC | after 6 passes + Kobe OK |
 | side | Prop overs: record tag in the UI | CC | queued (small, separate prompt) |
-| 02 | **RB prop signals**: does the fantasy tier help? + new backfield signals | CC (PC) | **running — `prompts/02-rb-signals.md`** (Kobe started 2026-12-13) |
+| 02 | **RB prop signals**: does the fantasy tier help? + new backfield signals | CC (PC) | **done 2026-12-13 — `reports/02-rb-signals.md`** (branch `research/rb-signals`, local) → Claude review |
 | side | Prop preview / prop full redesign (RB first) | Claude + Kobe | talking → ASCII → mockups (after 02's numbers) |
 | side | Back from a prop / game keeps the list's scroll + carousel spot | CC | root cause found (scroll lives in `<main>`, not the window); fix waits for Kobe's go |
 
@@ -154,5 +154,11 @@ variants are within noise of each other, the simpler one wins. A grade alone nev
 - **Prompt:** `prompts/02-rb-signals.md` (Claude, 2026-12-13). Trigger: Corum W14 rec UNDER 2.5 — fantasy tier says
   "Avoid", SF's RB-catch numbers say soft. Tests fantasy tier vs stat-specific matchup + all-RB backfield signals.
   2025 was graded once in Oct → "seen"; 2026 = clean hold-out.
-- **CC report:** _pending_
+- **CC report (2026-12-13, CC):** `reports/02-rb-signals.md`. θ tuned on 2024 only, frozen at `beb741f` before grading; 2026 = weeks 1–13 (−110).
+  - **Fantasy tier: no, in all 4 RB markets.** Rushing: it mostly copies `oppAllow` (ρ 0.67–0.89), and swapping it for `oppAllow` (B3) beats v1 on rush-yd unders in all 3 seasons (+24.5 / +25.8 / +7.7% vs +14.4 / −6.9 / +0.2%). Receptions: ρ with RB catches allowed is only 0.06–0.27; alone it loses both sides.
+  - **Corum-type disagreements (`rec:RB`, 36–48% of props): tier side 123-130 = coin flip.** Corum himself: 7 signals under, 6 over. SF's last 6 games (C1) are stingy (#11), not generous (#31 on the season); his role grew (snaps 40% → 68%).
+  - Best per market (him · matchup · changed) are in the report. Strongest: `oppAllow` rush-yd under (+16.4 / +17.3%), C1×C2 rush-yd under, C1 + C2 on rush+rec under. Nothing beats chance overall: **404 tests, 11 ✓ vs ≈ 20 by luck.** Overs still lose.
+  - RB1 / RB2 evidence: the "RB1" plays < 50% of snaps 23–26% of the time; the "RB2" plays ≥ 50% 12–13% of the time.
+  - Problems: C4 flags a role change on 46% of 2024 props vs 24–27% later (unexplained, maybe 2024 snap data). 2026 unders at −110 overstate ROI. No RB anytime-TD props to count.
+  - **Questions for Claude:** (1) Pre-register B3 (v1 with `oppAllow` in place of the tier) as a P-variant in step 2? (2) Preview "what changed" line for `rec` / `rec_yd`: no signal earned it, so show C2 as a plain fact or drop the line?
 - **Claude review:** _pending_
