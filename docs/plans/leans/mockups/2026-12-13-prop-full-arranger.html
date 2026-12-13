@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prop full arranger</title>
+<meta name="claude:search" content="An interactive arranger for a sports-stats app's player prop detail screen. Drag sections into order, set each to show, fold or cut, and watch a live iPhone or iPad preview update. A checklist on one side and a phone mockup on the other, with a copy button to export the picks. Also called a layout picker or screen spec builder.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#070a12;--panel:#0e1320;--card:#121827;--line:#232c42;--ink:#f1f5f9;--sub:#94a3b8;--gold:#f5c842;--over:#34d399;--under:#fb7185;--red:#ef4444}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;padding:20px 20px 12px;max-width:1500px;margin:0 auto}
+.top h1{margin:0;font-size:34px;line-height:1.05;letter-spacing:-.5px}
+.top p{margin:6px 0 0;color:var(--sub);font-size:14px;max-width:620px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
+.btn.pri{background:var(--gold);color:#111;border-color:var(--gold)}
+</style>
+<header class="top">
+  <div>
+    <h1>Arrange Corum's prop full</h1>
+    <p>Drag or use the arrows to reorder. Set each section to Show, Fold (tap-to-open row) or Cut. The phone updates live. Numbers are Blake Corum, receptions under 2.5, Week 14 LAR @ SF, copied from the local app on Dec 13.</p>
+  </div>
+  <div class="acts">
+    <button class="btn" id="reset">Reset to first take</button>
+    <button class="btn pri" id="copy">Copy my picks</button>
+  </div>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:20px;padding:0 20px 40px;max-width:1500px;margin:0 auto;align-items:start}
+@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.side h2,.prev h2{font-size:13px;color:var(--sub);font-weight:700;margin:6px 0 8px}
+.pv{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:16px}
+.pv .note{font-size:13px;color:var(--sub);margin-top:8px}
+ol.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.it{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 4px;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:6px;align-items:center}
+.it.drag{opacity:.4}.it.over-t{box-shadow:0 -3px 0 var(--gold)}.it.over-b{box-shadow:0 3px 0 var(--gold)}
+.it.cut .t{color:var(--sub);text-decoration:line-through}
+.hd{cursor:grab;color:var(--sub);text-align:center;font-size:18px;user-select:none;touch-action:none}
+.t{font-weight:700;font-size:14px}.s{font-size:12.5px;color:var(--sub)}
+.ctl{display:flex;gap:4px;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;min-height:44px;padding:0 9px;font-size:12.5px;font-weight:700;color:var(--sub)}
+.seg button[aria-pressed=true]{background:rgba(245,200,66,.14);color:var(--gold)}
+.seg button.c[aria-pressed=true]{background:rgba(239,68,68,.14);color:#fca5a5}
+.mv{display:flex;flex-direction:column}
+.mv button{border:0;background:none;width:32px;height:22px;color:var(--sub);font-size:12px}
+.nt{grid-column:2/4;display:flex;gap:6px}
+.nt input{flex:1;min-height:36px;font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:0 10px}
+.fixed{opacity:.7}
+</style>
+<main class="wrap">
+  <section class="side" aria-label="Sections">
+    <h2>Prop preview (locked, decided earlier)</h2>
+    <div class="pv" id="pvcard"></div>
+    <h2>Prop full sections, top to bottom</h2>
+    <ol class="list" id="list"></ol>
+  </section>
+
+<style>
+.prev{position:sticky;top:8px}
+@media(max-width:980px){.prev{position:static}}
+.dev{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.dev button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:13px;color:var(--sub)}
+.dev button[aria-pressed=true]{color:var(--gold);border-color:var(--gold);background:rgba(245,200,66,.1)}
+.stage{width:100%;overflow:hidden}
+.frame{transform-origin:top left;border-radius:30px;outline:1px solid #2a3450;background:#0a0d14;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.bar{height:44px;flex:none;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;font-size:13px;font-weight:800;text-align:center;border-bottom:1px solid #161c2b}
+.bar span{color:var(--sub);font-weight:700}
+.scr{flex:1;overflow-y:auto;padding:10px 12px 110px;scrollbar-width:none}
+.col{max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.nav{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:2px;padding:5px;border-radius:999px;background:rgba(3,4,8,.92);border:1px solid rgba(255,255,255,.12)}
+.nav i{font-style:normal;font-size:11px;font-weight:700;color:#8b93a3;padding:10px 11px;border-radius:999px}
+.nav i.on{color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold);background:rgba(245,200,66,.1)}
+</style>
+  <section class="prev" aria-label="Live preview">
+    <div class="dev" id="dev">
+      <button data-d="phone" aria-pressed="true">iPhone 393</button>
+      <button data-d="pad" aria-pressed="false">iPad 834</button>
+    </div>
+    <div class="stage" id="stage"><div class="frame" id="frame"></div></div>
+  </section>
+</main>
+
+<style>
+/* preview pieces (Pare tokens) */
+.c{background:linear-gradient(160deg,#141a28,#0f1420);border:1px solid #1f2638;border-radius:14px;padding:12px}
+.k{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--sub);margin:4px 2px 0}
+.hrow{display:flex;align-items:center;gap:10px}
+.pos{width:34px;height:34px;border-radius:999px;display:grid;place-items:center;font-size:11px;font-weight:800;background:rgba(52,211,153,.14);color:#6ee7b7}
+.nm{font-weight:800;font-size:15px}.mt{font-size:12px;color:var(--sub)}.mt b{color:#60a5fa}
+.ln{margin-left:auto;text-align:right}.ln small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.12em;color:var(--sub)}.ln strong{font-size:20px;color:var(--under)}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--gold);background:rgba(245,200,66,.12);color:var(--gold);font-weight:800;font-size:13px}
+.lean{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;color:var(--sub)}.lean b{color:var(--ink)}
+.dots{display:flex;justify-content:space-between;padding:4px 6px}
+.dot{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--sub)}
+.dot i{width:11px;height:11px;border-radius:99px;background:#22c55e}.dot i.m{background:none;box-shadow:inset 0 0 0 1.5px #6b7280}
+.dot b{color:var(--ink);font-size:12px}
+.rw{display:flex;align-items:center;gap:8px;padding:9px 2px;border-top:1px solid #1a2132;font-size:12.5px}.rw:first-child{border-top:0}
+.rw .l{flex:1;color:#cbd5e1}.rw .v{font-weight:800}.rw .r{font-size:11px;color:var(--sub);min-width:64px;text-align:right}
+.side-o,.side-u{font-size:10.5px;font-weight:800;padding:3px 6px;border-radius:6px;white-space:nowrap}
+.side-o{color:var(--over);background:rgba(52,211,153,.12)}.side-u{color:var(--under);background:rgba(251,113,133,.12)}
+.ck{color:#22c55e;font-weight:800;margin-right:6px}
+.tag{font-size:10.5px;font-weight:700;color:var(--gold);border:1px solid rgba(245,200,66,.4);border-radius:6px;padding:1px 5px;margin-left:4px}
+.warn{border-color:rgba(245,200,66,.45);background:linear-gradient(160deg,rgba(245,200,66,.08),#0f1420)}
+.warn p{margin:4px 0 0;font-size:12.5px;color:#cbd5e1}
+table.wk{width:100%;border-collapse:collapse;font-size:12px}
+.wk th{font-size:10.5px;color:var(--sub);text-align:right;font-weight:700;padding:4px}.wk th:first-child,.wk td:first-child{text-align:left}
+.wk td{text-align:right;padding:5px 4px;border-top:1px solid #1a2132}
+.meter{display:flex;gap:3px;align-items:end}.meter i{width:6px;border-radius:2px;background:#334155}.meter i.a{background:var(--red)}
+details.f{background:#0f1420;border:1px solid #1f2638;border-radius:12px}
+details.f summary{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px;font-weight:700;list-style:none;cursor:pointer}
+details.f summary::-webkit-details-marker{display:none}
+details.f summary::before{content:"›";color:var(--sub);transition:transform .15s}
+details.f[open] summary::before{transform:rotate(90deg)}
+details.f summary em{font-style:normal;color:var(--sub);font-weight:600;font-size:12px;margin-left:auto}
+details.f>div{padding:0 10px 10px}
+.foot{font-size:10px;color:var(--sub);text-align:center;padding:8px 0}
+.mini{font-size:12.5px;color:#cbd5e1;padding:3px 0}.mini b{color:var(--ink)}
+.rw.ok{border:1px solid rgba(251,113,133,.45);border-radius:10px;padding:8px;margin:4px 0;background:rgba(251,113,133,.05)}
+.rw.bad{border:1px solid rgba(245,158,11,.6);border-radius:10px;padding:8px;margin:4px 0;background:rgba(245,158,11,.07)}
+.st{font-size:10.5px;font-weight:800;white-space:nowrap;padding:3px 6px;border-radius:6px}
+.st.ok{color:var(--under);background:rgba(251,113,133,.12)}.st.bad{color:#fbbf24;background:rgba(245,158,11,.14)}.st.fact{color:var(--sub)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--sub);margin:2px 2px 0}
+.ib{border:0;background:none;color:var(--sub);width:22px;height:22px;border-radius:99px;box-shadow:inset 0 0 0 1.5px currentColor;font:italic 700 12px/22px Georgia,serif;padding:0;position:relative;flex:none;margin-left:4px;vertical-align:middle}
+.ib::after{content:"";position:absolute;inset:-11px}
+.ib:hover{color:var(--gold)}
+.bars .b{display:grid;grid-template-columns:72px minmax(0,1fr) 92px;gap:8px;align-items:center;font-size:12px;padding:5px 0}
+.bars .t{height:10px;border-radius:5px;background:#1a2132;overflow:hidden}.bars .t i{display:block;height:100%;border-radius:5px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#121827;border-top:1px solid #2a3450;border-radius:20px 20px 0 0;padding:14px 16px 24px;box-shadow:0 -12px 40px rgba(0,0,0,.6);z-index:5}
+.sheet h3{margin:0;font-size:14px;color:var(--gold)}.sheet p{margin:8px 0 12px;font-size:13px;color:#cbd5e1;line-height:1.5}
+.sheet button{width:100%;min-height:44px;border-radius:10px;border:1px solid #2a3450;background:#0f1420;font-weight:700}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:4}
+</style>
+
+<style>
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--gold);color:#111;font-weight:800;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;padding:16px}
+.dlg.on{display:grid}
+.dlg div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;width:min(560px,100%)}
+.dlg textarea{width:100%;height:300px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;font:13px/1.5 ui-monospace,monospace;padding:10px}
+</style>
+<div class="toast" id="toast">Copied. Paste it in the chat.</div>
+<div class="dlg" id="dlg"><div><p style="margin:0 0 8px;font-weight:700">Copy this and paste it in the chat</p><textarea id="out" readonly></textarea><div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn" id="close">Close</button></div></div></div>
+
+<script>
+{
+const up=(t)=>`<span class="side-u">▼ UNDER</span>`, ov=()=>`<span class="side-o">▲ OVER</span>`;
+const INFO={
+ tgt:['Targets per game','How many passes are thrown his way each game. Receptions come from targets: more targets, more chances to catch.'],
+ share:['Share of team targets','Of all the passes LAR throws, the percent aimed at him. Season vs his last 3 games shows if his role is growing.'],
+ snaps:['Snap share','Percent of LAR’s offensive plays he is on the field for. A jump usually means a bigger role (often a teammate is out).'],
+ back:['Backfield share','Of the passes LAR throws to running backs, the percent that go to him. Shows how much of the RB pie is his.'],
+ allowS:['RB receptions allowed, season','How many catches SF gives up to all running backs per game, all season. Ranked against the other 31 defenses.'],
+ allowR:['RB receptions allowed, last 6','Same number, only SF’s last 6 games. Shows if the defense has gotten tougher or softer lately.'],
+ catchA:['Catch rate allowed to RBs','When a pass goes to a running back against SF, the percent that get caught. High = RBs catch almost everything.'],
+ implied:['Implied points','How many points the betting line expects LAR to score (from the spread and total), next to what LAR averages. More points expected usually means more plays.'],
+ pass:['Pass rate','Percent of LAR’s plays that are passes instead of runs. A pass-heavy team gives backs more chances to catch.'],
+ catchR:['Catch rate · drops','Percent of his targets he catches, and how many catchable balls he dropped this season.'],
+ median:['Median','The middle number of his games this season: half his games were above it, half below. Less thrown off by one big game than an average.']
+};
+const ib=(k)=>k?`<button class="ib" data-info="${k}" aria-label="What is ${INFO[k][0]}?">i</button>`:'';
+const row=(l,v,r,k)=>`<div class="rw"><span class="l">${l}${ib(k)}</span><span class="v">${v}</span><span class="r">${r||''}</span></div>`;
+const crow=(st,l,v,k)=>`<div class="rw ${st==='ok'?'ok':st==='bad'?'bad':''}"><span class="l">${l}${ib(k)}</span><span class="v">${v}</span>${st==='ok'?'<span class="st ok">✓ agrees</span>':st==='bad'?'<span class="st bad">⚠ against</span>':'<span class="st fact">fact</span>'}</div>`;
+const dots=(cells)=>`<div class="dots">${cells.map(([w,v,h])=>`<span class="dot"><b>${v}</b><i class="${h?'':'m'}"></i>W${w}</span>`).join('')}</div>`;
+
+const HEADER=`<div class="c"><div class="hrow"><span class="pos">RB</span><div><div class="nm">Blake Corum</div><div class="mt"><b>LAR</b> · @ SF · Receptions</div></div><div class="ln"><small>LINE</small><strong>▼ 2.5</strong></div></div></div>`;
+const FOOT=`<div class="foot">21+ · Info only, not betting advice · Gambling problem? 1-800-GAMBLER</div>`;
+
+const S=[
+ {id:'lean',t:'Lean pill + record',s:'Data leans UNDER · under in 3 of last 4, 10 of 12',d:'show',
+  h:()=>`<div class="lean"><span class="pill">↓ Data leans UNDER</span><span><b>Under in 3 of last 4</b> · 10 of 12 this season</span></div>`},
+ {id:'dots',t:'Hit dots, last 6 games',s:'His receptions each game vs 2.5',d:'show',
+  h:()=>`<div class="c">${dots([[7,1,1],[8,0,1],[9,0,1],[10,3,0],[12,2,1],[13,2,1]])}</div>`},
+ {id:'why',t:'Why the lean (the 3 checks)',s:'What the lean math actually uses',d:'show',
+  h:()=>`<div class="k">WHY — 3 OF 3 CHECKS AGREE</div><div class="c"><div class="rw"><span class="l"><span class="ck">✓</span><b>3 of last 4</b> games under 2.5</span></div><div class="rw"><span class="l"><span class="ck">✓</span><b>10 of 12</b> under this season (83%)</span></div><div class="rw"><span class="l"><span class="ck">✓</span>Fantasy tier <b>Avoid #5</b> for RBs <span class="tag">failed Round 02</span></span></div></div>`},
+ {id:'checks',t:'RB receptions checks',s:'Outlined = agrees with the lean · amber = against · plain = fact',d:'show',
+  h:()=>`<div class="k">RB RECEPTIONS CHECKS · INFO ONLY</div><div class="legend"><span>✓ agrees with UNDER</span><span>⚠ against</span><span>fact = no side</span></div><div class="c">${[
+   ['ok','Blake’s receptions, last 4 avg','1.8',''],
+   ['ok','Blake’s median this season','1.5','median'],
+   ['fact','Targets / game, season → last 4','2.2 → 2.8','tgt'],
+   ['bad','Share of LAR targets, season → last 3','6% → 13%','share'],
+   ['bad','Snaps, season → last 3','40% → 68%','snaps'],
+   ['fact','Share of LAR RB targets, season → last 3','31% → 43%','back'],
+   ['bad','SF RB receptions allowed, season','5.5 · 2nd-most','allowS'],
+   ['ok','SF RB receptions allowed, last 6','3.8 · 22nd-most','allowR'],
+   ['bad','SF catch rate allowed to RBs','89% · most','catchA'],
+   ['bad','LAR implied points (avg 23.5)','25.5','implied']
+  ].map(([s,l,v,k])=>crow(s,l,v,k)).join('')}</div>`},
+ {id:'split',t:'Checks-disagree callout',s:'Says when the checks point against the lean',d:'show',
+  h:()=>`<div class="c warn"><b style="font-size:13px;color:var(--gold)">⚠ Checks split: 3 agree, 5 against</b><p>His history says under, and SF has been stingier lately (3.8 RB catches last 6). But his role grew: snaps 68% and 43% of LAR’s RB targets the last 3 games, so the season sample is from a smaller role.</p></div>`},
+ {id:'week',t:'Week by week',s:'His receptions, targets, snaps per game',d:'show',
+  h:()=>`<div class="k">WEEK BY WEEK</div><div class="c"><table class="wk"><thead><tr><th>W · OPP</th><th>REC</th><th>TGT</th><th>SNAPS</th></tr></thead><tbody>${[
+   [13,'KC',2,2,'83%'],[12,'GB',2,3,'74%'],[10,'ARI',3,4,'51%'],[9,'WAS',0,2,'36%'],[8,'LAC',0,1,'31%'],[7,'LV',1,1,'44%'],[6,'ARI',2,2,'28%'],[5,'BUF',3,4,'27%'],[4,'PHI',1,2,'15%'],[3,'DEN',2,4,'29%'],[2,'NYG',1,1,'45%'],[1,'SF',0,0,'23%']
+  ].map(([w,o,r,t,s])=>`<tr><td>${w} · ${o}</td><td>${r}</td><td>${t}</td><td>${s}</td></tr>`).join('')}</tbody></table></div>`},
+ {id:'vsrb',t:'SF vs all RBs: season vs last 6',s:'All backs combined, no RB1 / RB2 split',d:'show',
+  h:()=>`<div class="k">SF VS ALL RBs · RECEPTIONS / GAME</div><div class="c bars">${[
+   ['Season','5.5',92,'2nd-most','#fbbf24'],['Last 6','3.8',63,'22nd-most','#fb7185']
+  ].map(([l,v,w,r,c])=>`<div class="b"><span>${l}</span><span class="t"><i style="width:${w}%;background:${c}"></i></span><span><b>${v}</b> <span style="color:var(--sub)">${r}</span></span></div>`).join('')}<div class="mini">SF got stingier lately. Ranks are out of 32 defenses.</div></div>`},
+ {id:'fantasy',t:'Fantasy matchup tier',s:'Avoid #5 · failed the Round 02 test for RBs',d:'fold',
+  h:()=>`<div class="hrow" style="padding:6px 2px"><span class="meter"><i class="a" style="height:6px"></i><i style="height:9px"></i><i style="height:12px"></i><i style="height:15px"></i><i style="height:18px"></i></span><span style="font-size:12.5px"><b style="color:var(--red)">Avoid #5</b> · SF allows the 28th-most RB fantasy pts</span></div><div class="mini">PPR points, all RB production (mostly rushing). Not the same as receptions. In Round 02 it was a coin flip for RB props.</div>`},
+ {id:'recv',t:'SF vs each receiver role',s:'WR1 · WR2 · WR3 · TE1 · RB1, last 6',d:'fold',
+  h:()=>`<div class="c">${[['vs WR1s','5.7'],['vs WR2s','3'],['vs WR3s','2.8'],['vs TE1s','5'],['vs RB1s','2.8']].map(([l,v])=>row(l+', last 6',v,'rec / game')).join('')}</div>`},
+ {id:'more',t:'More stats',s:'Trimmed for receptions: pass rate, catch rate · drops (tap i for meaning)',d:'fold',
+  h:()=>`<div class="c">${[
+   ['LAR pass rate','54%','17th-most','pass'],['Blake’s catch rate · drops','65% · 2','','catchR']
+  ].map(([l,v,r,k])=>row(l,v,r,k)).join('')}</div><div class="mini" style="margin-top:6px">Moved off this prop: aDOT, air yards, YAC, 1st downs → rec yds props · red-zone looks → TD props.</div>`},
+ {id:'pass',t:'SF pass yds allowed',s:'221.4 / game, team pass defense (not RB-specific)',d:'cut',
+  h:()=>`<div class="c">${row('SF allows pass yds / game','221.4','15th-fewest')}</div>`},
+ {id:'pvd',t:'Blake Corum vs SF',s:'Player vs defense view (tap row)',d:'fold',
+  h:()=>`<div class="mini">Opens the player-vs-defense view: Season | Last 4, meter, why-stats, next 5 weeks.</div>`},
+ {id:'cmp',t:'LAR vs SF team compare',s:'Inline Compare pane (tap row)',d:'fold',
+  h:()=>`<div class="mini">Opens the team Compare bars for LAR vs SF.</div>`},
+ {id:'how',t:'How Pare makes a lean',s:'Plain explainer',d:'fold',
+  h:()=>`<div class="mini">A lean shows only when all 3 checks agree. Fewer than 4 games: not enough data. Info only, not betting advice.</div>`}
+];
+const byId=Object.fromEntries(S.map(x=>[x.id,x]));
+const KEY='pare-prop-full-arranger-v1';
+const fresh=()=>({order:S.map(x=>x.id),mode:Object.fromEntries(S.map(x=>[x.id,x.d])),note:{}});
+let st=fresh();
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.order)){st={...fresh(),...s};S.forEach(x=>{if(!st.order.includes(x.id))st.order.push(x.id);if(!st.mode[x.id])st.mode[x.id]=x.d})}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+let dev='phone';
+
+const esc=(s)=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const list=document.getElementById('list');
+
+function drawList(){
+ list.innerHTML=st.order.map((id,i)=>{const x=byId[id],m=st.mode[id];return `<li class="it ${m==='cut'?'cut':''}" draggable="true" data-id="${id}">
+  <span class="hd" aria-hidden="true">⋮⋮</span>
+  <div><div class="t">${i+1}. ${x.t}</div><div class="s">${x.s}</div></div>
+  <div class="ctl"><div class="seg" role="group" aria-label="${x.t}">${['show','fold','cut'].map(k=>`<button data-act="${k}" class="${k==='cut'?'c':''}" aria-pressed="${m===k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>
+  <div class="mv"><button data-act="up" aria-label="Move ${x.t} up">▲</button><button data-act="down" aria-label="Move ${x.t} down">▼</button></div></div>
+  <div class="nt"><input data-act="note" aria-label="Note for ${x.t}" placeholder="Note (optional)" value="${esc(st.note[id]||'')}"></div>
+ </li>`}).join('');
+}
+
+function drawPreview(){
+ const shown=st.order.filter(id=>st.mode[id]!=='cut');
+ const body=shown.map(id=>{const x=byId[id];return st.mode[id]==='fold'
+  ?`<details class="f"><summary>${x.t}<em>${x.id==='pvd'||x.id==='cmp'?'tap to open':''}</em></summary><div>${x.h()}</div></details>`
+  :x.h()}).join('');
+ const w=dev==='phone'?393:834,h=dev==='phone'?759:1194;
+ const fr=document.getElementById('frame');
+ fr.style.width=w+'px';fr.style.height=h+'px';
+ fr.innerHTML=`<div class="bar"><span>‹</span><div>Blake · Receptions <span>· Week 14</span></div><span></span></div>
+  <div class="scr"><div class="col">${HEADER}${body}${FOOT}</div></div>
+  <nav class="nav" aria-hidden="true"><i>Home</i><i>Compare</i><i class="on">Leans</i><i>Leaders</i><i>Fantasy</i></nav>`;
+ fit();
+}
+function fit(){
+ const stg=document.getElementById('stage'),fr=document.getElementById('frame');
+ const w=dev==='phone'?393:834,h=dev==='phone'?759:1194;
+ const sc=Math.min(1,stg.clientWidth/w);
+ fr.style.transform=`scale(${sc})`;stg.style.height=(h*sc)+'px';
+}
+const redraw=()=>{drawList();drawPreview();save()};
+
+document.getElementById('pvcard').innerHTML=`<div class="c" style="padding:10px 12px">
+ <div class="hrow"><span class="pos">RB</span><div><div class="nm" style="font-size:14px">Blake Corum</div><div class="mt">Receptions · LAR @ SF</div></div><div class="ln"><small>LINE</small><strong style="font-size:17px">▼ 2.5</strong></div></div>
+ <div style="margin:8px 0 4px"><span class="pill" style="min-height:30px;font-size:12px">↓ Data leans UNDER</span></div>
+ <div class="mini">Blake averages <b>1.8 rec</b>, last 4</div>
+ <div class="mini">SF allows <b>5.5 RB rec</b> / game, <b>2nd-most</b> · 3.8 last 6</div>
+ <div class="mini">Snaps <b>40% → 68%</b>, last 3</div></div>
+ <div class="note">3 lines: him · matchup · what changed. Fantasy row dropped, ranks in words.</div>`;
+
+list.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const id=b.closest('li').dataset.id,a=b.dataset.act,i=st.order.indexOf(id);
+ if(['show','fold','cut'].includes(a))st.mode[id]=a;
+ if(a==='up'&&i>0)[st.order[i-1],st.order[i]]=[st.order[i],st.order[i-1]];
+ if(a==='down'&&i<st.order.length-1)[st.order[i+1],st.order[i]]=[st.order[i],st.order[i+1]];
+ redraw();
+ const nb=list.querySelector(`li[data-id="${id}"] button[data-act="${a}"]`);if(nb)nb.focus();
+});
+list.addEventListener('input',e=>{if(e.target.dataset.act==='note'){st.note[e.target.closest('li').dataset.id]=e.target.value;save()}});
+
+let dragId=null;
+list.addEventListener('dragstart',e=>{const li=e.target.closest('li');if(!li)return;dragId=li.dataset.id;li.classList.add('drag');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId)}catch(x){}});
+list.addEventListener('dragend',()=>{dragId=null;list.querySelectorAll('li').forEach(l=>l.classList.remove('drag','over-t','over-b'))});
+list.addEventListener('dragover',e=>{const li=e.target.closest('li');if(!li||!dragId)return;e.preventDefault();const r=li.getBoundingClientRect(),top=e.clientY<r.top+r.height/2;list.querySelectorAll('li').forEach(l=>l.classList.remove('over-t','over-b'));li.classList.add(top?'over-t':'over-b')});
+list.addEventListener('drop',e=>{const li=e.target.closest('li');if(!li||!dragId)return;e.preventDefault();const r=li.getBoundingClientRect(),top=e.clientY<r.top+r.height/2;const o=st.order.filter(x=>x!==dragId);let j=o.indexOf(li.dataset.id);if(!top)j++;if(li.dataset.id===dragId)return;o.splice(j,0,dragId);st.order=o;redraw()});
+
+// touch drag on the handle (iPhone / iPad)
+let tId=null;
+list.addEventListener('pointerdown',e=>{const h=e.target.closest('.hd');if(!h||e.pointerType==='mouse')return;tId=h.closest('li').dataset.id;h.setPointerCapture(e.pointerId);h.closest('li').classList.add('drag')});
+list.addEventListener('pointermove',e=>{if(!tId)return;const el=document.elementFromPoint(e.clientX,e.clientY),li=el&&el.closest('li');list.querySelectorAll('li').forEach(l=>l.classList.remove('over-t','over-b'));if(li&&li.dataset.id!==tId){const r=li.getBoundingClientRect();li.classList.add(e.clientY<r.top+r.height/2?'over-t':'over-b')}});
+list.addEventListener('pointerup',e=>{if(!tId)return;const el=document.elementFromPoint(e.clientX,e.clientY),li=el&&el.closest('li');if(li&&li.dataset.id!==tId){const r=li.getBoundingClientRect(),top=e.clientY<r.top+r.height/2;const o=st.order.filter(x=>x!==tId);let j=o.indexOf(li.dataset.id);if(!top)j++;o.splice(j,0,tId);st.order=o}tId=null;redraw()});
+
+document.getElementById('frame').addEventListener('click',e=>{
+ const fr=document.getElementById('frame');
+ const b=e.target.closest('.ib');
+ if(b){e.preventDefault();const [t,d]=INFO[b.dataset.info];fr.querySelectorAll('.sheet,.dim').forEach(x=>x.remove());
+  fr.insertAdjacentHTML('beforeend',`<div class="dim"></div><div class="sheet" role="dialog" aria-label="${t}"><h3>${t}</h3><p>${d}</p><button class="shx">Got it</button></div>`);
+  fr.querySelector('.shx').focus();return}
+ if(e.target.closest('.shx')||e.target.classList.contains('dim'))fr.querySelectorAll('.sheet,.dim').forEach(x=>x.remove());
+});
+document.getElementById('dev').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dev=b.dataset.d;document.querySelectorAll('#dev button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawPreview()});
+document.getElementById('reset').addEventListener('click',()=>{st=fresh();redraw()});
+
+function picks(){
+ const lab={show:'SHOW',fold:'FOLD',cut:'CUT'};
+ const lines=['Corum prop full: Kobe’s picks','Top: header (fixed)'];
+ let n=0;st.order.forEach(id=>{const m=st.mode[id];if(m==='cut')return;n++;lines.push(`${n}. ${byId[id].t}: ${lab[m]}${st.note[id]?` (note: ${st.note[id]})`:''}`)});
+ const cut=st.order.filter(id=>st.mode[id]==='cut');
+ lines.push('Cut: '+(cut.length?cut.map(id=>byId[id].t+(st.note[id]?` (note: ${st.note[id]})`:'')).join(', '):'none'));
+ lines.push('Bottom: footer (fixed)');
+ return lines.join('\n');
+}
+const toast=document.getElementById('toast'),dlg=document.getElementById('dlg');
+document.getElementById('copy').addEventListener('click',async()=>{const t=picks();try{await navigator.clipboard.writeText(t);toast.classList.add('on');setTimeout(()=>toast.classList.remove('on'),1800)}catch(e){document.getElementById('out').value=t;dlg.classList.add('on');document.getElementById('out').select()}});
+document.getElementById('close').addEventListener('click',()=>dlg.classList.remove('on'));
+
+const ro=new ResizeObserver(fit);ro.observe(document.getElementById('stage'));
+redraw();
+}
+</script>
+</body>
+</html>

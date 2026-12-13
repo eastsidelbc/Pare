@@ -44,6 +44,9 @@ Honest expectation: game lines are the sharpest betting market. The realistic wi
 | 2026-12-13 | Prop preview: drop the fantasy-tier ("Avoid #N") row and the generic "opp allows pass yds" row; 3 prop-specific lines; ranks in words ("2nd-most"), not "#31". |
 | 2026-12-13 | RBs: no RB1 / RB2 split in matchup data (backfields rotate) — use all RBs combined. |
 | 2026-12-13 | Fantasy tier can stay a signal only if the RB test (Round 02) shows it helps. Lean math unchanged until then. |
+| 2026-12-13 | Prop full (RB rec, via the arranger artifact): prop-specific checks up top. (Outline colors superseded by the round-4 row below.) No (i) buttons: tap a row to see what it means, with a one-time hint. Ranks in words: top half "Nth-most", bottom half "Nth-fewest". Show SF season vs last 6. More stats trimmed per market. |
+| 2026-12-13 | Week by week keeps today's coding (green dot = hit on the lean's side, hollow ring = miss, team-colored abbr, Blake / SF toggle). SF view: the "RB2 that week" column becomes **top RB that game** (the back with the most catches vs SF), with a dot vs tonight's line. All-RB totals were rejected because they clear the line almost every game. |
+| 2026-12-13 | Prop design, RB receptions (mockup round 4 = the spec): V1 stacked cards; one checks card grouped HIM / MATCHUP / WHAT CHANGED; signals in dark boxes. Agrees with the lean = solid green outline (hit-dot green), the only outline. Points against = plain box + small grey "watch" word. Fact = plain. No red, dashes or symbols. SF vs each receiver = filled bar chart above the fantasy fold. iPad = 2 columns. Prop preview = today's card format (dark-box signals, 3 lines), fantasy tier bars removed. Shipped look must match today's card styling (design-system tokens, existing components). |
 
 ## Status board
 
@@ -60,8 +63,8 @@ Honest expectation: game lines are the sharpest betting market. The realistic wi
 | 8 | Build + ship, with its record on screen | CC | after 6 passes + Kobe OK |
 | side | Prop overs: record tag in the UI | CC | queued (small, separate prompt) |
 | 02 | **RB prop signals**: does the fantasy tier help? + new backfield signals | CC (PC) | **done 2026-12-13 — `reports/02-rb-signals.md`** (branch `research/rb-signals`, local) → Claude review |
-| side | Prop preview / prop full redesign (RB first) | Claude + Kobe | talking → ASCII → mockups (after 02's numbers) |
-| side | Back from a prop / game keeps the list's scroll + carousel spot | CC | root cause found (scroll lives in `<main>`, not the window); fix waits for Kobe's go |
+| 03 | **RB receptions prop page** (preview + full) + back-scroll fix + pregame implied pts | CC (PC) | **prompt ready — `prompts/03-rb-rec-prop-page.md`**; spec = `mockups/2026-12-13-rb-rec-r4-SPEC.html` |
+| side | Other RB props, then WR / TE / QB (agents → one .md, Claude reviews) | Claude + Kobe | after 03 ships |
 
 ## Test design — DRAFT (locked at step 2, after the metrics)
 
@@ -161,4 +164,16 @@ variants are within noise of each other, the simpler one wins. A grade alone nev
   - RB1 / RB2 evidence: the "RB1" plays < 50% of snaps 23–26% of the time; the "RB2" plays ≥ 50% 12–13% of the time.
   - Problems: C4 flags a role change on 46% of 2024 props vs 24–27% later (unexplained, maybe 2024 snap data). 2026 unders at −110 overstate ROI. No RB anytime-TD props to count.
   - **Questions for Claude:** (1) Pre-register B3 (v1 with `oppAllow` in place of the tier) as a P-variant in step 2? (2) Preview "what changed" line for `rec` / `rec_yd`: no signal earned it, so show C2 as a plain fact or drop the line?
+- **Claude review (2026-12-13, Claude):** Report is clean: frozen before grading, leak test, honest lottery count, labels 2025 "seen".
+  - Agree: the tier fails Kobe's rule for RBs. Nothing is proven (11 ✓ vs ≈ 20 by luck), so no lean change here.
+  - (1) Yes: B3 becomes an RB P-variant at step 2 (Kobe to OK). (2) Show C2 as a plain fact with no side arrow; the 3rd line stays "what changed", unclaimed.
+  - New finding to carry: SF's season RB-catch allowance (5.5, #31) and its last-6 (3.8, #11) disagree → the page should show both, not just the season number.
+  - Possible bug (not verified): the live prop page showed LAR implied points 20.5; the W14 open is 25.5 (LAR −1.5, total 49.5). The page may read in-game odds once a game starts. Check before the redesign.
+  - Anytime TD (RB) can't be graded at all (no feed history) → info only.
+  - C4: don't use until the 2024 snap-data question is answered.
+
+### Round 03 — RB receptions prop page (2026-12-13)
+- **Prompt:** `prompts/03-rb-rec-prop-page.md` (Claude, 2026-12-13). Build of the round-4 mockup for `rec:RB` (display only,
+  lean math unchanged), tier bars off every prop card, Back keeps the scroll spot, prop page uses the pregame line.
+- **CC report:** _pending_
 - **Claude review:** _pending_
