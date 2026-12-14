@@ -6,11 +6,22 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ## [Unreleased]
 
+### Added
+- **Leans: RB receptions prop page + preview** (2026-12-13, branch `feat/rb-rec-prop-page`) — RB receptions props get prop-specific checks grouped Him / Matchup / What changed: rows that agree with the lean get a green outline, rows against it say "watch", facts stay plain (no lean → all facts). Tap a row to see what it means (one-time hint). Split callout ("Checks split: 3 agree, 5 to watch"), SF-vs-all-RBs season vs last 6, SF vs each receiver, week by week with the top RB each game, the fantasy tier folded and tagged "failed Round 02"; 2 columns on iPad. The game-screen card shows 3 lines (him · matchup · what changed). Display only — the lean is unchanged. Ranks read in words ("2nd-most").
+  - See: `docs/devnotes/2026-12-13-rb-rec-prop-page.md`.
+
 ### Changed
+- **Leans: fantasy tier bars removed from every prop card** (2026-12-13, branch `feat/rb-rec-prop-page`) — they stay on other markets' prop pages and in the RB page's tier fold.
+  - See: `docs/devnotes/2026-12-13-rb-rec-prop-page.md`.
 - **Leaders: division standings strip removed** (2026-12-12, branch `ui/leaders-drop-division-strip`) — the page opens straight on Fantasy; standings stay one tap away on Home (Standings pill). Side effect: Leaders' ISR window goes back from 60s to 5 min (the strip's 60s standings cache was the shortest timer on the page); board data was already cached 30 min.
   - See: `docs/devnotes/2026-12-12-leaders-drop-division-strip.md`.
 - **Bottom nav sits 21pt from the screen edge, like the iOS 26 tab bar** (2026-11-26, branch `ui/nav-ios26-position`) — was safe area + 12 (46pt on iPhone 14 Pro, 104pt total footprint vs Apple's 83). New tokens `--nav-bottom` = `max(12px, min(21px, env(safe-area-inset-bottom)))` and `--nav-reserve` (pill + gap + 8) replace `--nav-h`; the 13 scroll areas / toasts / PinnedPanel that cleared the nav now use `calc(var(--nav-reserve) + Npx)` (~25pt more content on iPhone). Bottom sheets unchanged. e2e nav check now measures the gap under the pill.
   - See: `docs/devnotes/2026-11-26-nav-ios26-position.md`.
+
+### Fixed
+- **Leans: Back from a game / prop keeps your place** (2026-12-13, branch `feat/rb-rec-prop-page`) — the list's scroll, the strongest-props carousel and the game screen's "Show all lines" come back; a fresh visit still starts at the top.
+- **Leans: prop page implied points use the pregame opener** (2026-12-13, branch `feat/rb-rec-prop-page`) — it read the scoreboard line, which moves until kickoff (LAR @ SF showed 20.5; the opener gives 25.5). Not in-game odds.
+  - See: `docs/devnotes/2026-12-13-rb-rec-prop-page.md`.
 
 ### Security
 - **Generic API errors, slimmer `/api/health`, no fake `PUT`** (2026-11-19, branch `security/phase3-errors-health`) — stale-data responses from offense / defense / last4 say `upstream-unavailable` instead of the raw upstream error (details stay in the server log); `/api/health` returns only `{ ok, commit, builtAt }`; `PUT`/`POST /api/preferences` → 405 (stub removed). e2e-tested.

@@ -63,7 +63,7 @@ Honest expectation: game lines are the sharpest betting market. The realistic wi
 | 8 | Build + ship, with its record on screen | CC | after 6 passes + Kobe OK |
 | side | Prop overs: record tag in the UI | CC | queued (small, separate prompt) |
 | 02 | **RB prop signals**: does the fantasy tier help? + new backfield signals | CC (PC) | **done 2026-12-13 — `reports/02-rb-signals.md`** (branch `research/rb-signals`, local) → Claude review |
-| 03 | **RB receptions prop page** (preview + full) + back-scroll fix + pregame implied pts | CC (PC) | **prompt ready — `prompts/03-rb-rec-prop-page.md`**; spec = `mockups/2026-12-13-rb-rec-r4-SPEC.html` |
+| 03 | **RB receptions prop page** (preview + full) + back-scroll fix + pregame implied pts | CC (PC) | **built 2026-12-13 — `reports/03-rb-rec-prop-page.md`** (branch `feat/rb-rec-prop-page`, local). Back-scroll: fixed. Odds check: not in-game odds; the page read the moving pregame line, now the opener. → Kobe checks iPhone + iPad, then verify + ship |
 | side | Other RB props, then WR / TE / QB (agents → one .md, Claude reviews) | Claude + Kobe | after 03 ships |
 
 ## Test design — DRAFT (locked at step 2, after the metrics)
@@ -175,5 +175,11 @@ variants are within noise of each other, the simpler one wins. A grade alone nev
 ### Round 03 — RB receptions prop page (2026-12-13)
 - **Prompt:** `prompts/03-rb-rec-prop-page.md` (Claude, 2026-12-13). Build of the round-4 mockup for `rec:RB` (display only,
   lean math unchanged), tier bars off every prop card, Back keeps the scroll spot, prop page uses the pregame line.
-- **CC report:** _pending_
+- **CC report (2026-12-13, CC):** built all 5 phases; `reports/03-rb-rec-prop-page.md` (files, fixture, mockup diffs, what to check).
+  - Real Corum W14 data = the spec exactly: 3 agree / 5 watch / 2 fact, same rows and numbers (fixture `__tests__/fixtures/corum-w14.json`).
+  - Data gap fixed: the bundle trimmed `allowWeeks` to 2 teams, so C1's rank ("11th-fewest") and C2 couldn't fill live. Now RB weeks ship for all 32 defenses (+~6 KB gzip).
+  - Odds: no in-game odds reach the page (ESPN sends none live). The 20.5 = the pregame line after it moved (open LAR −1.5 / 49.5 → SF −4.5 / 46.5). The research used the opener, so the prop page now reads it (25.5).
+  - Back keeps the list / game scroll + carousel + "Show all" (sessionStorage, restored only on Back). Tier bars off every card.
+  - Flags: privacy page updated (hint flag + session scroll spots); Step 0 found unrelated uncommitted files outside Leans (left alone).
+  - `npm run verify` not run (no browser driving); due before shipping.
 - **Claude review:** _pending_
