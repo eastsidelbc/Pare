@@ -10,24 +10,23 @@
  *
  * Sources, all from games before the prop's week (no look-ahead):
  *   - his games (Sleeper lines → `PlayerGame`, QB passing since Round 04 A2)
- *   - "vs passers" numbers DERIVED from what a defense allowed to every receiver (`DERIVED.*`,
- *     labeled "derived" in the UI, as DECIDED). Real QB-allowed numbers (`QB_ALLOWED.*`) exist too:
- *     they only fill the "QB that game" week column (the QBs a defense faced, combined; no name).
+ *   - passing allowed to QBs, REAL (`QB_ALLOWED.*`: Sleeper QB lines summed by the defense they
+ *     faced — the QBs combined, no name) for pass yds / attempts / completions / completion % /
+ *     yds per attempt, season AND last 6 from the same source (Kobe 2026-12-14, Part C: real over the
+ *     DECIDED "derived" sums, so a season → last-6 move is never net-vs-gross). DERIVED (receiver
+ *     sums, labeled "derived") stays only where no real number exists: red-zone throws faced.
  *   - team-level box scores (`bundle.defenseLog`): pass yds (net of sacks), pass TDs, INTs made,
  *     red-zone trips — ranked here with a small local helper (`logFact`).
  *
  * Every rank reads from the defense's side: #1 = allows the least (fewest).
  */
 
-import type { DefenseGame } from '@/lib/myteam/defenseProfile';
 import { mean } from '@/lib/formulas/stats';
-import { rankAll } from '@/lib/ranking';
 import { LEAN_CONFIG } from '../config';
 import type { AllowWeek, TeamWeekVolume } from '../tables';
 import type { PlayerGame, PropPosition } from '../types';
 import {
   allowed,
-  allowedSum,
   avg1,
   avgLine,
   avgWindow,
@@ -35,10 +34,14 @@ import {
   DEF_WINDOW,
   defFact,
   DERIVED,
+  QB_ALLOWED,
   defText,
   gameScript,
   LAST,
   leagueAvg,
+  logFact,
+  logLeague,
+  logWeek,
   medianOf,
   numTrend,
   passRateOf,
@@ -52,9 +55,12 @@ import {
   rateTrend,
   receiverBars,
   resultText,
+  scriptLine,
+  scriptRow,
   snapTrend,
   teamTrend,
   teamWeeks,
+  tripsOf,
   tdsAllowed,
   valuesOf,
   whole,
@@ -78,43 +84,6 @@ const LOW_RUSH_LINE = 10;
 
 type Rows = Partial<Record<PropPosition, AllowWeek>>;
 const sum = <T>(xs: readonly T[], f: (x: T) => number) => xs.reduce((s, x) => s + f(x), 0);
-
-// ── team-level box scores (defenseLog): per game, ranked ─────────────────
-
-type LogKey = 'pass_yds' | 'pass_td' | 'int';
-
-/** One defense's box-score games before the prop's week, ascending. */
-function logGames(f: PropFacts, def: string): DefenseGame[] {
-  return f.bundle.defenseLog.filter((g) => g.team === def && g.week < f.week).sort((a, b) => a.week - b.week);
-}
-
-/** Every defense's per-game `key` over its season (or last `last` games), ranked (#1 = the least). */
-function logRanks(f: PropFacts, key: LogKey, last?: number): Map<string, DefFact> {
-  const min = last === undefined ? CFG.minTeamGames : Math.max(CFG.minTeamGames, Math.ceil(last * HALF));
-  const teams = [...new Set(f.bundle.defenseLog.map((g) => g.team))];
-  const vals: Array<readonly [string, number]> = [];
-  const games = new Map<string, number>();
-  for (const t of teams) {
-    const all = logGames(f, t);
-    const win = last === undefined ? all : all.slice(-last);
-    if (win.length < min) continue;
-    vals.push([t, sum(win, (g) => g[key]) / win.length]);
-    games.set(t, win.length);
-  }
-  const ranked = rankAll(vals, false);
-  return new Map(vals.map(([t, v]) => [t, { perGame: v, rank: ranked.get(t)?.rank ?? 0, n: vals.length, games: games.get(t) ?? 0 }]));
-}
-
-const logFact = (f: PropFacts, key: LogKey, last?: number): DefFact | null => logRanks(f, key, last).get(f.opp) ?? null;
-const logLeague = (f: PropFacts, key: LogKey): number | null => mean([...logRanks(f, key).values()].map((d) => d.perGame)) ?? null;
-/** The defense's box-score row for one week (null = none). */
-const logWeek = (f: PropFacts, def: string, week: number): DefenseGame | null => f.bundle.defenseLog.find((g) => g.team === def && g.week === week) ?? null;
-
-/** His team's red-zone trips in one game = the trips the defense it faced allowed that week. */
-function tripsOf(f: PropFacts, week: number, team: string = f.team): number | null {
-  const opp = f.bundle.teamLog.find((t) => t.team === team && t.week === week)?.opp;
-  return opp ? (logWeek(f, opp, week)?.red_zone_att ?? null) : null;
-}
 
 /** Team red-zone trips / game: season → last 3 (his team's weeks before the prop's week). */
 function tripsTrend(f: PropFacts): { season: number; recent: number | null } | null {
@@ -200,36 +169,6 @@ const passAttTrend = (key = 'teamAtt') => teamRow(key, () => `Team pass attempts
 const passRateTrend = (key = 'rate', idea?: string) =>
   teamRow(key, () => `Team pass rate, season → last ${RECENT}`, (v) => passRateOf(v).num, (v) => passRateOf(v).den, idea);
 
-/** The game-script check row: "Game script: BUF −1.5" · "leads → runs late". Getting points (+) = up. */
-function scriptRow(words: { fav: string; dog: string }): RowSpec {
-  return {
-    key: 'script',
-    kind: 'claim',
-    idea: 'script',
-    dir: { by: 'sign' },
-    build: (f) => {
-      const s = gameScript(f);
-      if (!s) return null;
-      return { label: `Game script: ${s.spreadText}`, value: s.teamLine > 0 ? words.dog : s.teamLine < 0 ? words.fav : 'even game', x: s.teamLine };
-    },
-  };
-}
-
-/** The card's game-script line: "BUF +6.5, expected **20.5** pts → likely throwing late". */
-function scriptLine(words: { fav: string; dog: string }): RowSpec {
-  return {
-    key: 'script',
-    kind: 'claim',
-    dir: { by: 'sign' },
-    build: (f) => {
-      const s = gameScript(f);
-      if (!s) return null;
-      const tail = s.teamLine > 0 ? ` → ${words.dog}` : s.teamLine < 0 ? ` → ${words.fav}` : '';
-      return { label: `${s.spreadText}, expected **${avg1(s.implied)}** pts${tail}`, x: s.teamLine };
-    },
-  };
-}
-
 /** "BUF implied points vs avg": 25.5 vs 24.1 (more than usual = up). */
 const impliedRow: RowSpec = {
   key: 'implied',
@@ -281,7 +220,7 @@ function defPreview(key: string, q: DefQuery, what: string, fmt: (n: number) => 
       if (!s) return null;
       const r = defFact(f, { ...q, last: DEF_WINDOW });
       const recent = r ? ` · **${fmt(r.perGame)}** last ${r.games}` : '';
-      return { label: `${f.opp} allows **${fmt(s.perGame)}** ${what} / game, ${rankWords(s.rank, s.n, 'defense')}${recent}${tag}`, rank: pairRank(s, r) };
+      return { label: `${f.opp} allows **${fmt(s.perGame)}** ${what} / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${recent}${tag}`, rank: pairRank(s, r) };
     },
   };
 }
@@ -294,8 +233,8 @@ function defChart(key: string, title: (f: PropFacts) => string, q: DefQuery, row
       const bars: ChartBar[] = [];
       const s = defFact(f, { ...q, last: undefined });
       const r = defFact(f, { ...q, last: DEF_WINDOW });
-      if (s) bars.push({ label: 'Season', value: s.perGame, display: fmt(s.perGame), rank: rankWords(s.rank, s.n, 'defense'), rowKey: rows[0] });
-      if (r) bars.push({ label: `Last ${r.games}`, value: r.perGame, display: fmt(r.perGame), rank: rankWords(r.rank, r.n, 'defense'), rowKey: rows[1] });
+      if (s) bars.push({ label: 'Season', value: s.perGame, display: fmt(s.perGame), rank: rankWords(s.rank, s.n, 'defense', s.tied), rowKey: rows[0] });
+      if (r) bars.push({ label: `Last ${r.games}`, value: r.perGame, display: fmt(r.perGame), rank: rankWords(r.rank, r.n, 'defense', r.tied), rowKey: rows[1] });
       return { key, title: title(f), bars, tick: leagueAvg(f, { ...q, last: undefined }), note: note?.(f) ?? `Ranks are out of ${s?.n ?? r?.n ?? 32} defenses.` };
     },
   };
@@ -319,6 +258,8 @@ const SCRIPT_INFO = (f: PropFacts): InfoText => ({
   text: `The pregame spread for ${f.team}. Teams that trail tend to throw more late; teams that lead tend to run the clock out.`,
 });
 const DERIVED_NOTE = 'Derived: added up from what it allowed to every receiver (WR + TE + RB), so it leaves out throwaways, spikes and sacks.';
+/** Where the real QB-allowed numbers come from (info sheets). */
+const QB_NOTE = (f: PropFacts) => `Every QB ${f.opp} faced, combined (their own stat lines).`;
 
 // ── QB rush yds (lean mode; build first) ─────────────────────────────────
 
@@ -422,8 +363,8 @@ export const RUSH_YD_QB: MarketConfig = {
         const qb = defFact(f, qbRushQ);
         const rb = defFact(f, { positions: 'RB', num: (r) => allowed(r.RB, 'rushYd') });
         const bars: ChartBar[] = [];
-        if (qb) bars.push({ label: 'QBs', value: qb.perGame, display: avg1(qb.perGame), rank: rankWords(qb.rank, qb.n, 'defense'), mine: true });
-        if (rb) bars.push({ label: 'RBs', value: rb.perGame, display: avg1(rb.perGame), rank: rankWords(rb.rank, rb.n, 'defense') });
+        if (qb) bars.push({ label: 'QBs', value: qb.perGame, display: avg1(qb.perGame), rank: rankWords(qb.rank, qb.n, 'defense', qb.tied), mine: true });
+        if (rb) bars.push({ label: 'RBs', value: rb.perGame, display: avg1(rb.perGame), rank: rankWords(rb.rank, rb.n, 'defense', rb.tied) });
         return { key: 'qbVsRb', title: `${f.opp} rush yds allowed · QBs vs RBs`, bars, note: 'Per game this season. Shows whether QB runs are where it leaks.' };
       },
     },
@@ -451,11 +392,11 @@ export const RUSH_YD_QB: MarketConfig = {
     },
     allowS: (f) => {
       const d = defFact(f, qbRushQ);
-      return d ? `${f.opp} allows the ${rankWords(d.rank, d.n, 'defense')} QB rush yds this season (${avg1(d.perGame)} a game).` : null;
+      return d ? `${f.opp} allows the ${rankWords(d.rank, d.n, 'defense', d.tied)} QB rush yds this season (${avg1(d.perGame)} a game).` : null;
     },
     allowR: (f) => {
       const d = defFact(f, { ...qbRushQ, last: DEF_WINDOW });
-      return d ? `Over its last ${d.games} games, ${f.opp} allows ${avg1(d.perGame)} QB rush yds a game (${rankWords(d.rank, d.n, 'defense')}).` : null;
+      return d ? `Over its last ${d.games} games, ${f.opp} allows ${avg1(d.perGame)} QB rush yds a game (${rankWords(d.rank, d.n, 'defense', d.tied)}).` : null;
     },
     script: (f) => {
       const s = gameScript(f);
@@ -493,7 +434,7 @@ const passYdS: RowSpec = {
   idea: 'allow',
   dir: { by: 'rank' },
   build: (f) => {
-    const d = logFact(f, 'pass_yds');
+    const d = defFact(f, QB_ALLOWED.passYds);
     return d ? { label: `${f.opp} pass yds allowed, season`, value: defText(d, whole), rank: rankOf(d) } : null;
   },
 };
@@ -503,11 +444,10 @@ const passYdR: RowSpec = {
   idea: 'allow',
   dir: { by: 'rank' },
   build: (f) => {
-    const d = defFact(f, { ...DERIVED.passYds, last: DEF_WINDOW });
-    return d ? { label: `${f.opp} pass yds allowed, last ${d.games} (derived)`, value: defText(d, whole), rank: rankOf(d) } : null;
+    const d = defFact(f, { ...QB_ALLOWED.passYds, last: DEF_WINDOW });
+    return d ? { label: `${f.opp} pass yds allowed, last ${d.games}`, value: defText(d, whole), rank: rankOf(d) } : null;
   },
 };
-const ypaAllowedQ: DefQuery = { positions: RECEIVERS, num: (r) => allowedSum(r, 'recYd', RECEIVERS), den: (r) => allowedSum(r, 'tgt', RECEIVERS) };
 const PASS_SCRIPT = { fav: 'leads → runs late', dog: 'trails → throws late' };
 
 export const PASS_YD_QB: MarketConfig = {
@@ -522,11 +462,11 @@ export const PASS_YD_QB: MarketConfig = {
       kind: 'claim',
       dir: { by: 'rank' },
       build: (f) => {
-        const s = logFact(f, 'pass_yds');
+        const s = defFact(f, QB_ALLOWED.passYds);
         if (!s) return null;
-        const r = defFact(f, { ...DERIVED.passYds, last: DEF_WINDOW });
-        const recent = r ? ` · **${whole(r.perGame)}** last ${r.games} (derived)` : '';
-        return { label: `${f.opp} allows **${whole(s.perGame)}** pass yds / game, ${rankWords(s.rank, s.n, 'defense')}${recent}`, rank: pairRank(s, r) };
+        const r = defFact(f, { ...QB_ALLOWED.passYds, last: DEF_WINDOW });
+        const recent = r ? ` · **${whole(r.perGame)}** last ${r.games}` : '';
+        return { label: `${f.opp} allows **${whole(s.perGame)}** pass yds / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${recent}`, rank: pairRank(s, r) };
       },
     },
     {
@@ -567,8 +507,8 @@ export const PASS_YD_QB: MarketConfig = {
           kind: 'claim',
           dir: { by: 'rank' },
           build: (f) => {
-            const d = defFact(f, ypaAllowedQ);
-            return d ? { label: `${f.opp} yds / attempt allowed (derived)`, value: defText(d), rank: rankOf(d) } : null;
+            const d = defFact(f, QB_ALLOWED.ydsPerAtt);
+            return d ? { label: `${f.opp} yds / attempt allowed`, value: defText(d), rank: rankOf(d) } : null;
           },
         },
         scriptRow(PASS_SCRIPT),
@@ -592,8 +532,8 @@ export const PASS_YD_QB: MarketConfig = {
       key: 'catchA',
       kind: 'fact',
       build: (f) => {
-        const d = defFact(f, DERIVED.catchRate);
-        return d ? { label: `${f.opp} catch rate allowed (derived)`, value: `${pct(d.perGame)} · ${rankWords(d.rank, d.n, 'defense')}` } : null;
+        const d = defFact(f, QB_ALLOWED.cmpPct);
+        return d ? { label: `${f.opp} completion % allowed`, value: `${pct(d.perGame)} · ${rankWords(d.rank, d.n, 'defense', d.tied)}` } : null;
       },
     },
   ],
@@ -601,17 +541,17 @@ export const PASS_YD_QB: MarketConfig = {
     {
       key: 'oppPass',
       build: (f) => {
-        const s = logFact(f, 'pass_yds');
-        const r = defFact(f, { ...DERIVED.passYds, last: DEF_WINDOW });
+        const s = defFact(f, QB_ALLOWED.passYds);
+        const r = defFact(f, { ...QB_ALLOWED.passYds, last: DEF_WINDOW });
         const bars: ChartBar[] = [];
-        if (s) bars.push({ label: 'Season', value: s.perGame, display: whole(s.perGame), rank: rankWords(s.rank, s.n, 'defense'), rowKey: 'allowS' });
-        if (r) bars.push({ label: `Last ${r.games} (derived)`, value: r.perGame, display: whole(r.perGame), rank: rankWords(r.rank, r.n, 'defense'), rowKey: 'allowR' });
+        if (s) bars.push({ label: 'Season', value: s.perGame, display: whole(s.perGame), rank: rankWords(s.rank, s.n, 'defense', s.tied), rowKey: 'allowS' });
+        if (r) bars.push({ label: `Last ${r.games}`, value: r.perGame, display: whole(r.perGame), rank: rankWords(r.rank, r.n, 'defense', r.tied), rowKey: 'allowR' });
         return {
           key: 'oppPass',
           title: `${f.opp} pass yds allowed / game`,
           bars,
-          tick: logLeague(f, 'pass_yds'),
-          note: 'Season = box scores (net of sacks). Last 6 = receiving yds allowed (derived, before sacks).',
+          tick: leagueAvg(f, QB_ALLOWED.passYds),
+          note: `Every QB ${f.opp} faced, combined (yards before sacks). Ranks are out of ${s?.n ?? r?.n ?? 32} defenses.`,
         };
       },
     },
@@ -629,11 +569,9 @@ export const PASS_YD_QB: MarketConfig = {
   weeks: {
     his: [attCol, { label: 'Cmp', cell: ({ g }) => String(g.passCmp ?? 0) }, { label: 'Y/A', cell: ({ g }) => (g.passAtt ? avg1((g.passYd ?? 0) / g.passAtt) : '—') }],
     def: {
-      allowedLabel: 'Pass yds',
-      allowed: (c) => {
-        const g = logWeek(c.f, c.f.opp, c.week);
-        return g ? String(g.pass_yds) : '—';
-      },
+      // The "QB that game" column already shows the real pass yds (dot vs the line): attempts give the volume.
+      allowedLabel: 'Att faced',
+      allowed: (c) => (c.rows.QB ? String(allowed(c.rows.QB, 'passAtt')) : '—'),
       whoLabel: 'QB that game',
       who: qbThatGame((w) => allowed(w, 'passYd')),
     },
@@ -644,21 +582,21 @@ export const PASS_YD_QB: MarketConfig = {
     avg: { title: `Pass yds, last ${LAST}`, text: `His average passing yards over his last ${LAST} games, vs the ${f.line} line.` },
     median: { title: 'Median', text: 'The middle number of his games this season: half above, half below. One huge game moves it less than an average.' },
     ypa: { title: 'Yds per attempt', text: `Passing yards per throw, this season vs his last ${LAST} games. How far each throw goes on average.` },
-    allowS: { title: 'Pass yds allowed, season', text: `Passing yards ${f.opp} gives up per game this season (box scores, after sack yards), ranked against the other defenses.` },
-    allowR: { title: `Pass yds allowed, last ${DEF_WINDOW}`, text: `Receiving yards ${f.opp} allowed per game over its last ${DEF_WINDOW} games. ${DERIVED_NOTE}` },
-    ypaA: { title: 'Yds per attempt allowed', text: `Receiving yards per target against ${f.opp} this season. ${DERIVED_NOTE}` },
+    allowS: { title: 'Pass yds allowed, season', text: `Passing yards ${f.opp} gives up to quarterbacks per game this season (before sack yards), ranked against the other defenses. ${QB_NOTE(f)}` },
+    allowR: { title: `Pass yds allowed, last ${DEF_WINDOW}`, text: `Same number, only ${f.opp}’s last ${DEF_WINDOW} games. ${QB_NOTE(f)}` },
+    ypaA: { title: 'Yds per attempt allowed', text: `Passing yards per throw against ${f.opp} this season. ${QB_NOTE(f)}` },
     script: SCRIPT_INFO(f),
     teamAtt: { title: 'Team pass attempts', text: `${f.team}’s passes per game this season vs the last ${RECENT}. More throws, more chances for yards.` },
     rate: { title: 'Team pass rate', text: `Percent of ${f.team} plays that are passes (sacks left out), this season vs the last ${RECENT}.` },
     snaps: SNAP_INFO,
     passRate: { title: 'Pass rate', text: `Percent of ${f.team} plays that are passes this season.` },
-    catchA: { title: 'Catch rate allowed', text: `Percent of targets against ${f.opp} that get caught. ${DERIVED_NOTE}` },
+    catchA: { title: 'Completion % allowed', text: `Percent of passes against ${f.opp} that are completed. ${QB_NOTE(f)}` },
   }),
 };
 
 // ── QB pass attempts (data) ──────────────────────────────────────────────
 
-const [attS, attR] = defPair('allow', DERIVED.attempts, (f, n) => (n === null ? `${f.opp} pass attempts faced, season (derived)` : `${f.opp} pass attempts faced, last ${n} (derived)`));
+const [attS, attR] = defPair('allow', QB_ALLOWED.attempts, (f, n) => (n === null ? `${f.opp} pass attempts faced, season` : `${f.opp} pass attempts faced, last ${n}`));
 const playsOf = (v: TeamWeekVolume) => v.passAtt + v.rushAtt + (v.sacks ?? 0);
 
 export const PASS_ATT_QB: MarketConfig = {
@@ -673,11 +611,11 @@ export const PASS_ATT_QB: MarketConfig = {
       kind: 'claim',
       dir: { by: 'rank' },
       build: (f) => {
-        const s = defFact(f, DERIVED.attempts);
+        const s = defFact(f, QB_ALLOWED.attempts);
         if (!s) return null;
-        const r = defFact(f, { ...DERIVED.attempts, last: DEF_WINDOW });
+        const r = defFact(f, { ...QB_ALLOWED.attempts, last: DEF_WINDOW });
         const recent = r ? ` · **${avg1(r.perGame)}** last ${r.games}` : '';
-        return { label: `${f.opp} faces **${avg1(s.perGame)}** pass attempts / game, ${rankWords(s.rank, s.n, 'defense')}${recent} (derived)`, rank: pairRank(s, r) };
+        return { label: `${f.opp} faces **${avg1(s.perGame)}** pass attempts / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${recent}`, rank: pairRank(s, r) };
       },
     },
     {
@@ -709,15 +647,16 @@ export const PASS_ATT_QB: MarketConfig = {
       },
     },
   ],
-  charts: [defChart('oppAtt', (f) => `${f.opp} pass attempts faced / game (derived)`, DERIVED.attempts, ['allowS', 'allowR'], avg1, () => 'Derived: targets to every receiver (no throwaways, spikes or sacks).')],
+  charts: [defChart('oppAtt', (f) => `${f.opp} pass attempts faced / game`, QB_ALLOWED.attempts, ['allowS', 'allowR'], avg1, (f) => `Every QB ${f.opp} faced, combined.`)],
   weeks: {
     his: [
       { label: 'Pass %', cell: ({ tw }) => (tw && tw.passAtt + tw.rushAtt > 0 ? pct(tw.passAtt / (tw.passAtt + tw.rushAtt)) : '—') },
       { label: 'Result', cell: ({ g, f }) => resultText(f.bundle.teamLog, g.team ?? f.team, g.week) ?? '—' },
     ],
     def: {
-      allowedLabel: 'Att faced',
-      allowed: (c) => String(allowedSum(c.rows, 'tgt', RECEIVERS)),
+      // The "QB that game" column already shows the real attempts (dot vs the line): yards give the outcome.
+      allowedLabel: 'Pass yds',
+      allowed: (c) => (c.rows.QB ? String(allowed(c.rows.QB, 'passYd')) : '—'),
       whoLabel: 'QB that game',
       who: qbThatGame((w) => allowed(w, 'passAtt')),
     },
@@ -726,8 +665,8 @@ export const PASS_ATT_QB: MarketConfig = {
   info: (f) => ({
     avg: { title: `Attempts, last ${LAST}`, text: `His average pass attempts over his last ${LAST} games, vs the ${f.line} line.` },
     median: { title: 'Median', text: 'The middle number of his games this season: half above, half below.' },
-    allowS: { title: 'Attempts faced, season', text: `Passes thrown against ${f.opp} per game this season, ranked. ${DERIVED_NOTE}` },
-    allowR: { title: `Attempts faced, last ${DEF_WINDOW}`, text: `Same number, only ${f.opp}’s last ${DEF_WINDOW} games. ${DERIVED_NOTE}` },
+    allowS: { title: 'Attempts faced, season', text: `Passes thrown against ${f.opp} per game this season, ranked. ${QB_NOTE(f)}` },
+    allowR: { title: `Attempts faced, last ${DEF_WINDOW}`, text: `Same number, only ${f.opp}’s last ${DEF_WINDOW} games. ${QB_NOTE(f)}` },
     script: SCRIPT_INFO(f),
     rate: { title: 'Team pass rate', text: `Percent of ${f.team} plays that are passes (sacks left out), this season vs the last ${RECENT}.` },
     plays: { title: 'Team plays per game', text: `${f.team}’s passes + runs + sacks per game, this season vs the last ${RECENT}. A faster offense runs more plays.` },
@@ -738,7 +677,7 @@ export const PASS_ATT_QB: MarketConfig = {
 
 // ── QB completions (data) ────────────────────────────────────────────────
 
-const [cmpS, cmpR] = defPair('allow', DERIVED.completions, (f, n) => (n === null ? `${f.opp} completions allowed, season (derived)` : `${f.opp} completions allowed, last ${n} (derived)`));
+const [cmpS, cmpR] = defPair('allow', QB_ALLOWED.completions, (f, n) => (n === null ? `${f.opp} completions allowed, season` : `${f.opp} completions allowed, last ${n}`));
 
 /** His team's RB + TE targets ÷ all receiver targets (season → last 3), from every defense's weekly rows. */
 function shortShare(f: PropFacts): { season: number; recent: number | null } | null {
@@ -768,7 +707,7 @@ export const PASS_CMP_QB: MarketConfig = {
   leanMode: 'data',
   preview: [
     { key: 'avg', kind: 'claim', dir: { by: 'line' }, build: (f) => avgLine(f, 'completions') },
-    defPreview('allowS', DERIVED.completions, 'completions', avg1, ' (derived)'),
+    defPreview('allowS', QB_ALLOWED.completions, 'completions'),
     {
       key: 'teamAtt',
       kind: 'claim',
@@ -783,8 +722,8 @@ export const PASS_CMP_QB: MarketConfig = {
       kind: 'fact',
       build: (f) => {
         const mine = rateTrend(f, (g) => g.passCmp ?? 0, (g) => g.passAtt ?? 0);
-        const d = defFact(f, DERIVED.catchRate);
-        return mine && d ? { label: `His completion % **${pct(mine.season)}** · ${f.opp} lets **${pct(d.perGame)}** get caught` } : null;
+        const d = defFact(f, QB_ALLOWED.cmpPct);
+        return mine && d ? { label: `His completion % **${pct(mine.season)}** · ${f.opp} allows **${pct(d.perGame)}**` } : null;
       },
     },
   ],
@@ -815,8 +754,8 @@ export const PASS_CMP_QB: MarketConfig = {
           kind: 'claim',
           dir: { by: 'rank' },
           build: (f) => {
-            const d = defFact(f, DERIVED.catchRate);
-            return d ? { label: `${f.opp} catch rate allowed (derived)`, value: `${pct(d.perGame)} · ${rankWords(d.rank, d.n, 'defense')}`, rank: rankOf(d) } : null;
+            const d = defFact(f, QB_ALLOWED.cmpPct);
+            return d ? { label: `${f.opp} completion % allowed`, value: `${pct(d.perGame)} · ${rankWords(d.rank, d.n, 'defense', d.tied)}`, rank: rankOf(d) } : null;
           },
         },
         scriptRow({ fav: 'leads → runs late', dog: 'trails → short throws' }),
@@ -851,7 +790,7 @@ export const PASS_CMP_QB: MarketConfig = {
     // team air ÷ targets isn't a depth of target. Part C request in the report.
   ],
   charts: [
-    defChart('oppCmp', (f) => `${f.opp} completions allowed / game (derived)`, DERIVED.completions, ['allowS', 'allowR'], avg1, () => 'Derived: catches by every receiver.'),
+    defChart('oppCmp', (f) => `${f.opp} completions allowed / game`, QB_ALLOWED.completions, ['allowS', 'allowR'], avg1, (f) => `Every QB ${f.opp} faced, combined.`),
     {
       key: 'receivers',
       build: (f) => {
@@ -866,8 +805,9 @@ export const PASS_CMP_QB: MarketConfig = {
   weeks: {
     his: [attCol, { label: 'Cmp %', cell: ({ g }) => (g.passAtt ? pct((g.passCmp ?? 0) / g.passAtt) : '—') }],
     def: {
-      allowedLabel: 'Cmp allowed',
-      allowed: (c) => String(allowedSum(c.rows, 'rec', RECEIVERS)),
+      // The "QB that game" column already shows the real completions (dot vs the line): attempts give the volume.
+      allowedLabel: 'Att faced',
+      allowed: (c) => (c.rows.QB ? String(allowed(c.rows.QB, 'passAtt')) : '—'),
       whoLabel: 'QB that game',
       who: qbThatGame((w) => allowed(w, 'passCmp')),
     },
@@ -877,9 +817,9 @@ export const PASS_CMP_QB: MarketConfig = {
     avg: { title: `Completions, last ${LAST}`, text: `His average completions over his last ${LAST} games, vs the ${f.line} line.` },
     median: { title: 'Median', text: 'The middle number of his games this season: half above, half below.' },
     cmpPct: { title: 'Completion %', text: `Percent of his throws that are caught, this season vs his last ${LAST} games.` },
-    allowS: { title: 'Completions allowed, season', text: `Catches ${f.opp} gives up per game this season, ranked. ${DERIVED_NOTE}` },
-    allowR: { title: `Completions allowed, last ${DEF_WINDOW}`, text: `Same number, only ${f.opp}’s last ${DEF_WINDOW} games. ${DERIVED_NOTE}` },
-    catchA: { title: 'Catch rate allowed', text: `Percent of targets against ${f.opp} that get caught. ${DERIVED_NOTE}` },
+    allowS: { title: 'Completions allowed, season', text: `Completions ${f.opp} gives up per game this season, ranked. ${QB_NOTE(f)}` },
+    allowR: { title: `Completions allowed, last ${DEF_WINDOW}`, text: `Same number, only ${f.opp}’s last ${DEF_WINDOW} games. ${QB_NOTE(f)}` },
+    catchA: { title: 'Completion % allowed', text: `Percent of passes against ${f.opp} that are completed. ${QB_NOTE(f)}` },
     script: SCRIPT_INFO(f),
     teamAtt: { title: 'Team pass attempts', text: `${f.team}’s passes per game this season vs the last ${RECENT}. More throws, more chances to complete.` },
     short: { title: 'Short-area targets', text: `Share of ${f.team}’s targets that go to running backs and tight ends, who catch more of theirs.` },
@@ -920,7 +860,7 @@ export const PASS_TD_QB: MarketConfig = {
         if (!s) return null;
         const r = logFact(f, 'pass_td', DEF_WINDOW);
         const recent = r ? ` · **${avg1(r.perGame)}** last ${r.games}` : '';
-        return { label: `${f.opp} allows **${avg1(s.perGame)}** pass TDs / game, ${rankWords(s.rank, s.n, 'defense')}${recent}`, rank: pairRank(s, r) };
+        return { label: `${f.opp} allows **${avg1(s.perGame)}** pass TDs / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${recent}`, rank: pairRank(s, r) };
       },
     },
     {
@@ -1046,8 +986,8 @@ export const PASS_TD_QB: MarketConfig = {
         const s = logFact(f, 'pass_td');
         const r = logFact(f, 'pass_td', DEF_WINDOW);
         const bars: ChartBar[] = [];
-        if (s) bars.push({ label: 'Season', value: s.perGame, display: avg1(s.perGame), rank: rankWords(s.rank, s.n, 'defense'), rowKey: 'tdA' });
-        if (r) bars.push({ label: `Last ${r.games}`, value: r.perGame, display: avg1(r.perGame), rank: rankWords(r.rank, r.n, 'defense') });
+        if (s) bars.push({ label: 'Season', value: s.perGame, display: avg1(s.perGame), rank: rankWords(s.rank, s.n, 'defense', s.tied), rowKey: 'tdA' });
+        if (r) bars.push({ label: `Last ${r.games}`, value: r.perGame, display: avg1(r.perGame), rank: rankWords(r.rank, r.n, 'defense', r.tied) });
         return { key: 'oppTd', title: `${f.opp} pass TDs allowed / game`, bars, tick: logLeague(f, 'pass_td'), note: `Box scores. Ranks are out of ${s?.n ?? 32} defenses.` };
       },
     },
@@ -1096,7 +1036,7 @@ export const PASS_INT_QB: MarketConfig = {
       dir: { by: 'rank' },
       build: (f) => {
         const d = logFact(f, 'int');
-        return d ? { label: `${f.opp} makes **${avg1(d.perGame)}** INTs / game, ${rankWords(d.rank, d.n, 'defense')}`, rank: rankOf(d) } : null;
+        return d ? { label: `${f.opp} makes **${avg1(d.perGame)}** INTs / game, ${rankWords(d.rank, d.n, 'defense', d.tied)}`, rank: rankOf(d) } : null;
       },
     },
     {
@@ -1171,8 +1111,8 @@ export const PASS_INT_QB: MarketConfig = {
         const s = logFact(f, 'int');
         const r = logFact(f, 'int', DEF_WINDOW);
         const bars: ChartBar[] = [];
-        if (s) bars.push({ label: 'Season', value: s.perGame, display: avg1(s.perGame), rank: rankWords(s.rank, s.n, 'defense'), rowKey: 'made' });
-        if (r) bars.push({ label: `Last ${r.games}`, value: r.perGame, display: avg1(r.perGame), rank: rankWords(r.rank, r.n, 'defense') });
+        if (s) bars.push({ label: 'Season', value: s.perGame, display: avg1(s.perGame), rank: rankWords(s.rank, s.n, 'defense', s.tied), rowKey: 'made' });
+        if (r) bars.push({ label: `Last ${r.games}`, value: r.perGame, display: avg1(r.perGame), rank: rankWords(r.rank, r.n, 'defense', r.tied) });
         return { key: 'oppInt', title: `${f.opp} INTs made / game`, bars, tick: logLeague(f, 'int'), note: `Box scores. Ranks are out of ${s?.n ?? 32} defenses (most = picks off the most).` };
       },
     },
@@ -1228,7 +1168,7 @@ export const ANYTIME_TD_QB: MarketConfig = {
       dir: { by: 'rank' },
       build: (f) => {
         const d = defFact(f, qbRzQ);
-        return d ? { label: `${f.opp} allows **${avg1(d.perGame)}** red-zone QB carries / game, ${rankWords(d.rank, d.n, 'defense')}`, rank: rankOf(d) } : null;
+        return d ? { label: `${f.opp} allows **${avg1(d.perGame)}** red-zone QB carries / game, ${rankWords(d.rank, d.n, 'defense', d.tied)}`, rank: rankOf(d) } : null;
       },
     },
     {

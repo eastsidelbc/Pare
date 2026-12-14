@@ -135,7 +135,7 @@ describe('QB rush yds (lean mode) — Allen 30.5', () => {
         [
           ['GB QB rush yds allowed, season', '12.0 · 9th-fewest', 'down'],
           ['GB QB rush yds allowed, last 6', '6.3 · 4th-fewest', 'down'],
-          ['GB QB carries allowed / game', '3.3 · 6th-fewest', 'fact'],
+          ['GB QB carries allowed / game', '3.3 · tied 6th-fewest', 'fact'],
           ['Game script: BUF +1.5', 'trails → no kneel-downs', 'up'],
         ],
       ],
@@ -220,10 +220,10 @@ describe('QB pass yds (data) — Allen 225.5', () => {
     expect(c.dataNote).toBe('Not tested yet: sandbox test planned.');
     expect(c.howNote).toBe('No pressure or weather data in these checks.');
   });
-  it('preview: last 6 labeled derived; key line = game script', () => {
+  it('preview: real QB numbers (season + last 6, one source; Kobe 2026-12-14); key line = game script', () => {
     expect(preview(c)).toEqual([
       ['Josh averages **200** pass yds, last 4 · **235** season', 'down'],
-      ['GB allows **195** pass yds / game, 5th-fewest · **216** last 6 (derived)', 'down'],
+      ['GB allows **212** pass yds / game, 6th-fewest · **216** last 6', 'down'],
       ['BUF pass attempts **29.5 → 32.3** / game, last 3', 'up'],
       ['BUF +1.5, expected **24.0** pts → likely throwing late', 'up'],
     ]);
@@ -234,37 +234,37 @@ describe('QB pass yds (data) — Allen 225.5', () => {
       [
         'Matchup',
         [
-          ['GB pass yds allowed, season', '195 · 5th-fewest', 'down'],
-          ['GB pass yds allowed, last 6 (derived)', '216 · 7th-fewest', 'down'],
-          ['GB yds / attempt allowed (derived)', '6.8 · 4th-fewest', 'down'],
+          ['GB pass yds allowed, season', '212 · 6th-fewest', 'down'],
+          ['GB pass yds allowed, last 6', '216 · 8th-fewest', 'down'],
+          ['GB yds / attempt allowed', '6.3 · 3rd-fewest', 'down'],
           ['Game script: BUF +1.5', 'trails → throws late', 'up'],
         ],
       ],
       ['What changed', [['Team pass attempts, season → last 3', '29.5 → 32.3', 'up'], ['Team pass rate, season → last 3', '48% → 50%', 'up'], ['His snap share, last 3', '100%', 'fact']]],
     ]);
   });
-  it('charts: GB pass yds allowed (season box score vs last 6 derived, tick) + where the yards go', () => {
-    expect(chart(c, 0)).toEqual(['GB pass yds allowed / game', [['Season', '195', '5th-fewest', 'down', false], ['Last 6 (derived)', '216', '7th-fewest', 'down', false]]]);
-    expect(c.charts[0].tick).toBeCloseTo(218.35, 1);
+  it('charts: GB pass yds allowed to QBs (season vs last 6, both real, tick) + where the yards go', () => {
+    expect(chart(c, 0)).toEqual(['GB pass yds allowed / game', [['Season', '212', '6th-fewest', 'down', false], ['Last 6', '216', '8th-fewest', 'down', false]]]);
+    expect(c.charts[0].tick).toBeCloseTo(233.42, 1);
     expect(chart(c, 1)).toEqual([
       'GB vs each receiver · rec yds / game, last 6 (where the yards go)',
       [['WR1s', '78', null, 'fact', false], ['WR2s', '40', null, 'fact', false], ['RBs (all)', '29', null, 'fact', false], ['WR3s', '25', null, 'fact', false], ['TE1s', '20', null, 'fact', false]],
     ]);
   });
-  it('weeks: Att · Cmp · Y/A; GB = box-score pass yds + QB that game', () => {
+  it('weeks: Att · Cmp · Y/A; GB = QB att faced + QB pass yds that game', () => {
     expect(c.his.cols).toEqual(['W', 'Opp', 'Pass yds', 'Att', 'Cmp', 'Y/A']);
     expect(c.his.rows.slice(0, 2).map((w) => [w.week, w.opp, w.value, w.hit, ...w.cells])).toEqual([
       [13, 'NE', 217, false, '31', '18', '7.0'],
       [12, 'KC', 81, false, '21', '10', '3.9'],
     ]);
-    expect(c.def?.cols).toEqual(['W', 'Faced', 'Pass yds', 'QB that game']);
+    expect(c.def?.cols).toEqual(['W', 'Faced', 'Att faced', 'QB that game']);
     expect(defRows(c)?.slice(0, 2)).toEqual([
-      [13, 'NO', '95', [114, false, null]],
-      [12, 'LAR', '132', [140, false, null]],
+      [13, 'NO', '24', [114, false, null]],
+      [12, 'LAR', '23', [140, false, null]],
     ]);
   });
-  it('More stats: pass rate + catch rate allowed (derived)', () => {
-    expect(c.more.map((r) => [r.label, r.value])).toEqual([['BUF pass rate, season', '48%'], ['GB catch rate allowed (derived)', '67% · 16th-fewest']]);
+  it('More stats: pass rate + completion % allowed (real)', () => {
+    expect(c.more.map((r) => [r.label, r.value])).toEqual([['BUF pass rate, season', '48%'], ['GB completion % allowed', '63% · 13th-fewest']]);
   });
   it('renders on a card + page: Data only chip, ▲ / ▼ badges, tally, O/U', () => {
     const e = evaluateAutoProp(allen('pass_yd', 225.5), B);
@@ -286,7 +286,7 @@ describe('QB pass attempts (data) — Allen 30.5', () => {
   it('preview + 8 checks + tally', () => {
     expect(preview(c)).toEqual([
       ['Josh averages **29.5** attempts, last 4 · **29.5** season', 'down'],
-      ['GB faces **31.2** pass attempts / game, 15th-fewest · **29.2** last 6 (derived)', 'down'],
+      ['GB faces **33.6** pass attempts / game, 10th-most · **32.0** last 6', 'up'],
       ['BUF pass rate **48% → 50%**, last 3', 'up'],
       ['BUF +1.5, expected **24.0** pts → throwing to catch up', 'up'],
     ]);
@@ -295,27 +295,27 @@ describe('QB pass attempts (data) — Allen 30.5', () => {
       [
         'Matchup',
         [
-          ['GB pass attempts faced, season (derived)', '31.2 · 15th-fewest', 'down'],
-          ['GB pass attempts faced, last 6 (derived)', '29.2 · 15th-fewest', 'down'],
+          ['GB pass attempts faced, season', '33.6 · 10th-most', 'up'],
+          ['GB pass attempts faced, last 6', '32.0 · 13th-most', 'up'],
           ['Game script: BUF +1.5', 'trails → throws late', 'up'],
         ],
       ],
       ['What changed', [['Team pass rate, season → last 3', '48% → 50%', 'up'], ['Team plays / game, season → last 3', '63.8 → 66.0', 'up'], ['His snap share, last 3', '100%', 'fact']]],
     ]);
-    expect(c.tally?.text).toBe('Data points: 3 ▲ · 2 ▼ · not tested');
+    expect(c.tally?.text).toBe('Data points: 4 ▲ · 1 ▼ · not tested');
   });
   it('chart, weeks (Pass % + Result), More stats', () => {
-    expect(chart(c, 0)).toEqual(['GB pass attempts faced / game (derived)', [['Season', '31.2', '15th-fewest', 'down', false], ['Last 6', '29.2', '15th-fewest', 'down', false]]]);
-    expect(c.charts[0].tick).toBeCloseTo(30.95, 2);
+    expect(chart(c, 0)).toEqual(['GB pass attempts faced / game', [['Season', '33.6', '10th-most', 'up', false], ['Last 6', '32.0', '13th-most', 'up', false]]]);
+    expect(c.charts[0].tick).toBeCloseTo(32.52, 2);
     expect(c.his.cols).toEqual(['W', 'Opp', 'Att', 'Pass %', 'Result']);
     expect(c.his.rows.slice(0, 2).map((w) => [w.week, w.value, ...w.cells])).toEqual([
       [13, 31, '54%', 'L 24–26'],
       [12, 21, '33%', 'W 13–10'],
     ]);
-    expect(c.def?.cols).toEqual(['W', 'Faced', 'Att faced', 'QB that game']);
+    expect(c.def?.cols).toEqual(['W', 'Faced', 'Pass yds', 'QB that game']);
     expect(defRows(c)?.slice(0, 2)).toEqual([
-      [13, 'NO', '22', [24, false, null]],
-      [12, 'LAR', '21', [23, false, null]],
+      [13, 'NO', '114', [24, false, null]],
+      [12, 'LAR', '140', [23, false, null]],
     ]);
     expect(c.more.map((r) => [r.label, r.value])).toEqual([['BUF carries / game', '32.4']]);
   });
@@ -323,12 +323,12 @@ describe('QB pass attempts (data) — Allen 30.5', () => {
 
 describe('QB completions (data) — Allen 19.5', () => {
   const c = build('pass_cmp');
-  it('preview: season / last 6 split → a fact; key = his cmp % · GB catch rate', () => {
+  it('preview: season / last 6 split → a fact; key = his cmp % · GB completion % allowed', () => {
     expect(preview(c)).toEqual([
       ['Josh averages **16.5** completions, last 4 · **18.5** season', 'down'],
-      ['GB allows **20.8** completions / game, 11th-most · **19.3** last 6 (derived)', 'fact'],
+      ['GB allows **21.0** completions / game, 10th-most · **19.3** last 6', 'fact'],
       ['BUF pass attempts **29.5 → 32.3** / game, last 3', 'up'],
-      ['His completion % **63%** · GB lets **67%** get caught', 'fact'],
+      ['His completion % **63%** · GB allows **63%**', 'fact'],
     ]);
   });
   it('10 checks + tally', () => {
@@ -337,9 +337,9 @@ describe('QB completions (data) — Allen 19.5', () => {
       [
         'Matchup',
         [
-          ['GB completions allowed, season (derived)', '20.8 · 11th-most', 'up'],
-          ['GB completions allowed, last 6 (derived)', '19.3 · 13th-fewest', 'down'],
-          ['GB catch rate allowed (derived)', '67% · 16th-fewest', 'down'],
+          ['GB completions allowed, season', '21.0 · 10th-most', 'up'],
+          ['GB completions allowed, last 6', '19.3 · tied 11th-fewest', 'down'],
+          ['GB completion % allowed', '63% · 13th-fewest', 'down'],
           ['Game script: BUF +1.5', 'trails → short throws', 'up'],
         ],
       ],
@@ -348,16 +348,35 @@ describe('QB completions (data) — Allen 19.5', () => {
     expect(c.tally?.text).toBe('Data points: 3 ▲ · 3 ▼ · not tested');
   });
   it('charts, weeks, More stats', () => {
-    expect(chart(c, 0)).toEqual(['GB completions allowed / game (derived)', [['Season', '20.8', '11th-most', 'up', false], ['Last 6', '19.3', '13th-fewest', 'down', false]]]);
+    expect(chart(c, 0)).toEqual(['GB completions allowed / game', [['Season', '21.0', '10th-most', 'up', false], ['Last 6', '19.3', 'tied 11th-fewest', 'down', false]]]);
     expect(chart(c, 1)).toEqual([
       'GB vs each receiver · catches / game, last 6',
       [['WR1s', '5.7', null, 'fact', false], ['RBs (all)', '4.0', null, 'fact', false], ['WR2s', '2.8', null, 'fact', false], ['WR3s', '2.5', null, 'fact', false], ['TE1s', '1.7', null, 'fact', false]],
     ]);
     expect(c.his.cols).toEqual(['W', 'Opp', 'Cmp', 'Att', 'Cmp %']);
     expect(c.his.rows[0].cells).toEqual(['31', '58%']);
-    expect(c.def?.cols).toEqual(['W', 'Faced', 'Cmp allowed', 'QB that game']);
-    expect(defRows(c)?.[0]).toEqual([13, 'NO', '12', [12, false, null]]);
+    expect(c.def?.cols).toEqual(['W', 'Faced', 'Att faced', 'QB that game']);
+    expect(defRows(c)?.[0]).toEqual([13, 'NO', '24', [12, false, null]]);
     expect(c.more.map((r) => [r.label, r.value])).toEqual([['BUF pass rate, season', '48%']]);
+  });
+});
+
+describe('QB passing allowed = REAL QB numbers (Kobe 2026-12-14), "derived" only where no real number exists', () => {
+  it('pass yds / attempts / completions: season + last 6 both from QB_ALLOWED (one source), no "derived" label', () => {
+    for (const stat of ['pass_yd', 'pass_att', 'pass_cmp'] as const) {
+      const c = build(stat);
+      const all = [...c.preview.map((p) => p.label), ...c.groups.flatMap((g) => g.rows.map((r) => r.label)), ...c.more.map((r) => r.label), ...c.charts.flatMap((ch) => [ch.title, ...ch.bars.map((b) => b.label)])];
+      expect(all.filter((l) => /derived/i.test(l)), stat).toEqual([]);
+    }
+    // Same number in the season row and the season chart bar (QB lines: 212 gross, not the 195 net box score).
+    const yds = build('pass_yd');
+    expect(yds.groups[1]?.rows[0]).toMatchObject({ label: 'GB pass yds allowed, season', value: '212 · 6th-fewest' });
+    expect(yds.charts[0]?.bars[0]).toMatchObject({ label: 'Season', display: '212' });
+  });
+  it('pass TDs: red-zone throws faced has no real number → stays derived and says so', () => {
+    const c = build('pass_td');
+    expect(c.groups[1]?.rows.map((r) => r.label)).toContain('GB red-zone targets allowed / game (derived)');
+    expect(c.info.rzA?.text).toMatch(/^Throws aimed at receivers inside the 20 .*Derived:/);
   });
 });
 
@@ -366,7 +385,7 @@ describe('QB pass TDs (data; counts) — Allen 1.5', () => {
   it('preview: counts, not averages; key = implied points', () => {
     expect(preview(c)).toEqual([
       ['Threw **2+ TDs in 1 of last 4** · 5 of 12 this season', 'down'],
-      ['GB allows **1.4** pass TDs / game, 13th-fewest · **1.7** last 6', 'fact'],
+      ['GB allows **1.4** pass TDs / game, tied 13th-fewest · **1.7** last 6', 'fact'],
       ['BUF red-zone pass share **37% → 36%**, last 3', 'down'],
       ['BUF implied **24.0** pts (avg 27.6)', 'down'],
     ]);
@@ -377,8 +396,8 @@ describe('QB pass TDs (data; counts) — Allen 1.5', () => {
       [
         'Matchup',
         [
-          ['GB pass TDs allowed / game', '1.4 · 13th-fewest', 'down'],
-          ['GB red-zone targets allowed / game (derived)', '3.5 · 9th-fewest', 'down'],
+          ['GB pass TDs allowed / game', '1.4 · tied 13th-fewest', 'down'],
+          ['GB red-zone targets allowed / game (derived)', '3.5 · tied 9th-fewest', 'down'],
           ['BUF implied points vs avg', '24.0 vs 27.6', 'down'],
         ],
       ],
@@ -389,7 +408,7 @@ describe('QB pass TDs (data; counts) — Allen 1.5', () => {
   it('count bars vs 1.5, chart, weeks (Att + RZ trips; QB that game), More stats', () => {
     expect(c.bars.line).toBe(1.5);
     expect(c.bars.bars.map((b) => [b.value, b.hit])).toEqual([[2, true], [1, false], [1, false], [1, false], [0, false], [2, true]]);
-    expect(chart(c, 0)).toEqual(['GB pass TDs allowed / game', [['Season', '1.4', '13th-fewest', 'down', false], ['Last 6', '1.7', '16th-most', 'fact', false]]]);
+    expect(chart(c, 0)).toEqual(['GB pass TDs allowed / game', [['Season', '1.4', 'tied 13th-fewest', 'down', false], ['Last 6', '1.7', 'tied 16th-most', 'fact', false]]]);
     expect(c.charts[0].tick).toBeCloseTo(1.48, 2);
     expect(c.his.cols).toEqual(['W', 'Opp', 'TD', 'Att', 'RZ trips']);
     expect(c.his.rows.slice(0, 2).map((w) => [w.week, w.value, ...w.cells])).toEqual([
@@ -430,7 +449,7 @@ describe('QB interceptions (data, yes / no style, never a lean) — Allen 0.5', 
   it('count bars vs 0.5, chart, weeks, More stats, no ladder on the Market card', () => {
     expect(c.bars.line).toBe(0.5);
     expect(c.bars.bars.every((b) => b.hit)).toBe(true);
-    expect(chart(c, 0)).toEqual(['GB INTs made / game', [['Season', '1.3', '2nd-most', 'up', false], ['Last 6', '1.2', '7th-most', 'fact', false]]]);
+    expect(chart(c, 0)).toEqual(['GB INTs made / game', [['Season', '1.3', '2nd-most', 'up', false], ['Last 6', '1.2', 'tied 7th-most', 'fact', false]]]);
     expect(c.his.cols).toEqual(['W', 'Opp', 'INT', 'Att']);
     expect(c.def?.cols).toEqual(['W', 'Faced', 'INTs made', 'QB that game']);
     expect(defRows(c)?.slice(0, 2)).toEqual([
@@ -465,7 +484,7 @@ describe('QB anytime TD (data, yes / no; his own TDs) — Allen 0.5', () => {
   it('preview: key line 4 = red-zone carries · share of the team’s', () => {
     expect(preview(c)).toEqual([
       ['Scored in **2 of last 6** (33%) · 7 of 12 this season', 'down'],
-      ['GB allows **0.3** red-zone QB carries / game, 3rd-fewest', 'down'],
+      ['GB allows **0.3** red-zone QB carries / game, tied 3rd-fewest', 'down'],
       ['Red-zone carries **1.9 → 1.3** / game, last 3', 'down'],
       ['**1.3** red-zone carries / game · **17%** of BUF’s, last 3', 'fact'],
     ]);
@@ -476,8 +495,8 @@ describe('QB anytime TD (data, yes / no; his own TDs) — Allen 0.5', () => {
       [
         'Matchup',
         [
-          ['GB red-zone QB carries allowed / game', '0.3 · 3rd-fewest', 'down'],
-          ['GB QB rush TDs allowed / game', '0.0 · fewest', 'down'],
+          ['GB red-zone QB carries allowed / game', '0.3 · tied 3rd-fewest', 'down'],
+          ['GB QB rush TDs allowed / game', '0.0 · tied fewest', 'down'],
           ['BUF implied points vs avg', '24.0 vs 27.6', 'down'],
         ],
       ],
@@ -486,7 +505,7 @@ describe('QB anytime TD (data, yes / no; his own TDs) — Allen 0.5', () => {
   });
   it('count bars vs 0.5, chart, weeks (QB RZ car + QB TD), More stats', () => {
     expect(c.bars.bars.map((b) => [b.value, b.hit])).toEqual([[1, true], [0, false], [2, true], [0, false], [0, false], [0, false]]);
-    expect(chart(c, 0)).toEqual(['GB vs QBs · red-zone carries / game', [['Season', '0.3', '3rd-fewest', 'down', false], ['Last 6', '0.3', '5th-fewest', 'fact', false]]]);
+    expect(chart(c, 0)).toEqual(['GB vs QBs · red-zone carries / game', [['Season', '0.3', 'tied 3rd-fewest', 'down', false], ['Last 6', '0.3', 'tied 5th-fewest', 'fact', false]]]);
     expect(c.his.cols).toEqual(['W', 'Opp', 'TD', 'Car', 'RZ car']);
     expect(c.his.rows.slice(0, 2).map((w) => [w.week, w.value, w.hit, ...w.cells])).toEqual([
       [13, 0, false, '8', '3'],

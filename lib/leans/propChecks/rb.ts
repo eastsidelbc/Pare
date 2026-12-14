@@ -689,8 +689,9 @@ export const RUSH_RB: MarketConfig = {
       RESULT_COL,
     ],
     def: {
-      allowedLabel: 'RB car · yds',
-      allowed: (c) => `${num(allowed(c.rows.RB, 'rushAtt'))} · ${num(allowed(c.rows.RB, 'rushYd'))}`,
+      allowedLabel: 'RB car',
+      allowed: (c) => num(allowed(c.rows.RB, 'rushAtt')),
+      extra: [{ label: 'RB yds', cell: (c) => num(allowed(c.rows.RB, 'rushYd')) }],
       whoLabel: 'Lead back',
       who: (c) => leadBackCell(c, (x) => cellOf(x, 'att'), (x) => x.rushYd, (w) => w.rushAtt),
     },
@@ -762,7 +763,7 @@ export const CARRIES_RB: MarketConfig = {
         const r = defFact(f, carriesQLast);
         const recent = r ? ` · **${avg1(r.perGame)}** last ${r.games}` : '';
         return {
-          label: `Teams run **${avg1(s.perGame)}** RB carries / game vs ${f.opp}, ${rankWords(s.rank, s.n, 'defense')}${recent}`,
+          label: `Teams run **${avg1(s.perGame)}** RB carries / game vs ${f.opp}, ${rankWords(s.rank, s.n, 'defense', s.tied)}${recent}`,
           x: sameWay(rankScale(s.rank, s.n), r ? rankScale(r.rank, r.n) : null),
         };
       },
@@ -874,8 +875,8 @@ export const CARRIES_RB: MarketConfig = {
         const s = defFact(f, carriesQ);
         const r = defFact(f, carriesQLast);
         const bars: ChartBar[] = [];
-        if (s) bars.push({ label: 'Season', value: s.perGame, display: avg1(s.perGame), rank: rankWords(s.rank, s.n, 'defense'), rowKey: 'allowS' });
-        if (r) bars.push({ label: `Last ${r.games}`, value: r.perGame, display: avg1(r.perGame), rank: rankWords(r.rank, r.n, 'defense'), rowKey: 'allowR' });
+        if (s) bars.push({ label: 'Season', value: s.perGame, display: avg1(s.perGame), rank: rankWords(s.rank, s.n, 'defense', s.tied), rowKey: 'allowS' });
+        if (r) bars.push({ label: `Last ${r.games}`, value: r.perGame, display: avg1(r.perGame), rank: rankWords(r.rank, r.n, 'defense', r.tied), rowKey: 'allowR' });
         const n = s?.n ?? r?.n ?? null;
         return {
           key: 'oppRb',
@@ -1355,7 +1356,7 @@ export const TD_RB: MarketConfig = {
         if (!s) return null;
         const r = defFact(f, tdsAllowed('RB', DEF_WINDOW));
         const recent = r ? ` · **${avg1(r.perGame)}** last ${r.games}` : '';
-        return { label: `${f.opp} allows **${avg1(s.perGame)}** RB TDs / game, ${rankWords(s.rank, s.n, 'defense')}${recent}`, rank: rankOf(s) };
+        return { label: `${f.opp} allows **${avg1(s.perGame)}** RB TDs / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${recent}`, rank: rankOf(s) };
       },
     },
     {
@@ -1476,8 +1477,8 @@ export const TD_RB: MarketConfig = {
         const s = defFact(f, tdsAllowed('RB'));
         const r = defFact(f, tdsAllowed('RB', DEF_WINDOW));
         const bars: ChartBar[] = [];
-        if (s) bars.push({ label: 'Season', value: s.perGame, display: avg1(s.perGame), rank: rankWords(s.rank, s.n, 'defense'), rowKey: 'defTdS' });
-        if (r) bars.push({ label: `Last ${r.games}`, value: r.perGame, display: avg1(r.perGame), rank: rankWords(r.rank, r.n, 'defense'), rowKey: 'defTdR' });
+        if (s) bars.push({ label: 'Season', value: s.perGame, display: avg1(s.perGame), rank: rankWords(s.rank, s.n, 'defense', s.tied), rowKey: 'defTdS' });
+        if (r) bars.push({ label: `Last ${r.games}`, value: r.perGame, display: avg1(r.perGame), rank: rankWords(r.rank, r.n, 'defense', r.tied), rowKey: 'defTdR' });
         const n = s?.n ?? r?.n ?? null;
         return {
           key: 'oppTd',

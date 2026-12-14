@@ -68,8 +68,10 @@ export default function PropMarketCard({ data, sideWord, tip }: PropMarketCardPr
   if (cells.length === 0 && !data.ladder) return null;
   return (
     <section data-market-card aria-label="Market" className="flex flex-col" style={{ gap: 6 }}>
-      <button type="button" onClick={reopen} aria-label="Market: what these numbers mean" className="inline-flex items-center self-start touch-optimized active:opacity-70" style={{ ...LABEL11, minHeight: 44, gap: 6, margin: '0 2px' }}>
+      {/* Named by its visible text + a screen-reader hint, never an aria-label that drops the ⓘ (axe label-content-name-mismatch). */}
+      <button type="button" onClick={reopen} className="inline-flex items-center self-start touch-optimized active:opacity-70" style={{ ...LABEL11, minHeight: 44, gap: 6, margin: '0 2px' }}>
         Market <span style={{ color: 'var(--gold-bright)', letterSpacing: 0 }}>ⓘ</span>
+        <span className="sr-only">: what these numbers mean</span>
       </button>
       <div className="flex flex-col" style={{ ...LIST_CARD, padding: 12, gap: 8 }}>
         {show && (

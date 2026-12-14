@@ -120,7 +120,7 @@ describe('WR receptions — Deebo Samuel 3.5 (real W14 opener): v1 leans UNDER',
   it('charts: LAR vs all WRs (season ✓ row, last 6, league tick) + LAR vs each receiver (his WR2 role gold, RBs combined)', () => {
     const all = c.charts.find((ch) => ch.key === 'oppWr');
     expect(all?.title).toBe('LAR vs all WRs · catches / game');
-    expect(barsOf(c, 'oppWr')).toEqual([['Season', '9.3', '2nd-fewest', false, 'agrees'], ['Last 6', '10.2', '11th-fewest', false, 'fact']]);
+    expect(barsOf(c, 'oppWr')).toEqual([['Season', '9.3', 'tied 2nd-fewest', false, 'agrees'], ['Last 6', '10.2', 'tied 11th-fewest', false, 'fact']]);
     expect(all?.tick).toBeCloseTo(11.18, 2);
     expect(c.charts.find((ch) => ch.key === 'receivers')?.title).toBe('LAR vs each receiver · catches / game, last 6');
     expect(barsOf(c, 'receivers')).toEqual([
@@ -143,14 +143,14 @@ describe('WR receptions — Deebo Samuel 3.5 (real W14 opener): v1 leans UNDER',
       [2, 'MIA', 3, true, '4', '21%', '60%', '3.8'],
       [1, 'LAR', 6, false, '7', '21%', '42%', '2.9'],
     ]);
-    expect(c.def?.cols).toEqual(['W', 'Faced', 'WR rec', 'His-role WR']);
+    expect(c.def?.cols).toEqual(['W', 'Faced', 'WR rec', 'WR2 that game']);
     expect(c.def?.rows).toEqual([
-      { week: 13, faced: 'KC', allowed: '17', who: { value: 3, over: false, name: 'Xavier Worthy' } },
-      { week: 12, faced: 'GB', allowed: '8', who: { value: 4, over: true, name: 'Christian Watson' } },
-      { week: 10, faced: 'ARI', allowed: '4', who: { value: 2, over: false, name: 'Devin Duvernay' } },
-      { week: 9, faced: 'WAS', allowed: '13', who: { value: 3, over: false, name: 'Antonio Williams' } },
-      { week: 8, faced: 'LAC', allowed: '11', who: { value: 4, over: true, name: 'Quentin Johnston' } },
-      { week: 7, faced: 'LV', allowed: '8', who: { value: 2, over: false, name: 'Jalen Nailor' } },
+      { week: 13, faced: 'KC', allowed: '17', extra: [], who: { value: 3, over: false, name: 'Xavier Worthy' } },
+      { week: 12, faced: 'GB', allowed: '8', extra: [], who: { value: 4, over: true, name: 'Christian Watson' } },
+      { week: 10, faced: 'ARI', allowed: '4', extra: [], who: { value: 2, over: false, name: 'Devin Duvernay' } },
+      { week: 9, faced: 'WAS', allowed: '13', extra: [], who: { value: 3, over: false, name: 'Antonio Williams' } },
+      { week: 8, faced: 'LAC', allowed: '11', extra: [], who: { value: 4, over: true, name: 'Quentin Johnston' } },
+      { week: 7, faced: 'LV', allowed: '8', extra: [], who: { value: 2, over: false, name: 'Jalen Nailor' } },
     ]);
   });
   it('more stats: drops, team pass rate, team targets / game, red-zone targets (facts)', () => {
@@ -260,7 +260,7 @@ describe('WR rec yds — Deebo Samuel 31.5 (real W14 opener): v1 leans UNDER', (
       [11, 'MIN', 20, true, '4', '3', '−11', '−2.8', '31'],
       [10, 'DAL', 31, true, '3', '3', '−1', '−0.3', '32'],
     ]);
-    expect(c.def?.cols).toEqual(['W', 'Faced', 'WR yds', 'His-role WR']);
+    expect(c.def?.cols).toEqual(['W', 'Faced', 'WR yds', 'WR2 that game']);
     expect(c.def?.rows.map((w) => [w.week, w.faced, w.allowed, w.who && 'value' in w.who ? [w.who.value, w.who.over] : null])).toEqual([
       [13, 'KC', '208', [55, true]],
       [12, 'GB', '127', [65, true]],
@@ -328,7 +328,7 @@ describe('WR anytime TD — Deebo Samuel (Data only, one-way, unpriced in 2026)'
   it('preview: scored count · LAR WR TDs allowed · red-zone target share · red-zone targets (no end-zone data)', () => {
     expect(previewOf(c)).toEqual([
       ['Scored in **3 of last 6** (50%) · 4 of 8 this season', 'fact'], // exactly 50% → no way
-      ['LAR allows **0.8** WR TDs / game, 11th-fewest · **0.5** last 6', 'down'],
+      ['LAR allows **0.8** WR TDs / game, tied 11th-fewest · **0.5** last 6', 'down'],
       ['Red-zone target share **21% → 17%**, last 3', 'down'],
       ['**0.5** red-zone targets / game, last 4 · **0.9** season', 'down'],
     ]);
@@ -341,7 +341,7 @@ describe('WR anytime TD — Deebo Samuel (Data only, one-way, unpriced in 2026)'
         ['Red-zone targets / game, season → last 4', '0.9 → 0.5', 'down'],
       ]],
       ['Matchup', [
-        ['LAR WR TDs allowed, season', '0.8 · 11th-fewest', 'down'],
+        ['LAR WR TDs allowed, season', '0.8 · tied 11th-fewest', 'down'],
         ['LAR WR TDs allowed, last 6', '0.5 · 7th-fewest', 'down'],
         ['LAR red-zone TD % allowed', '—', 'fact'],
         ['SF implied points (avg 28.8)', '24.0', 'fact'],
@@ -353,6 +353,19 @@ describe('WR anytime TD — Deebo Samuel (Data only, one-way, unpriced in 2026)'
     ]);
     expect(c.groups.flatMap((g) => g.rows)).toHaveLength(9);
   });
+  it('one TD rule for every anytime TD (Kobe 2026-12-14): last 6 vs his season, not vs 50% (Deebo minus W2 → 3 of 6 vs 4 of 7)', () => {
+    // Drop his W2 game (0 TDs): last 6 = 3 of 6 (50%), season = 4 of 7 (57%). The old rate-vs-50% rule read "no way";
+    // the shared rule (core countLine, same as RB / TE / QB) reads last 6 below season → ▼.
+    const players = B.players.map((p) => (p.id === DEEBO.playerId ? { ...p, games: p.games.filter((g) => g.week !== 2) } : p));
+    const b2 = { ...B, players };
+    const e2 = evaluateAutoProp(wrProp(DEEBO, 'anytime_td', 0.5), b2);
+    const c2 = propChecks(e2, b2, ODDS);
+    expect(c2?.preview[0]).toEqual({ key: 'scoredL6', label: 'Scored in **3 of last 6** (50%) · 4 of 7 this season', state: 'down' });
+    expect(c2?.groups[0]?.rows.slice(0, 2).map((r) => [r.label, r.value, r.state])).toEqual([
+      ['Games with a TD, last 6', '3 of 6', 'down'],
+      ['Season TD rate', '4 of 7 (57%)', 'fact'],
+    ]);
+  });
   it('tally: one vote per idea (season + last-6 TDs allowed vote once), facts never count, TD words', () => {
     expect(c.tally).toEqual({ up: 0, down: 3, text: 'Data points: 0 ▲ · 3 ▼ (▲ = toward scoring) · not tested' });
     expect(c.tally?.text).not.toMatch(/lean/i);
@@ -360,7 +373,7 @@ describe('WR anytime TD — Deebo Samuel (Data only, one-way, unpriced in 2026)'
   it('chart: LAR vs all WRs · TDs / game (season vs last 6, league tick)', () => {
     const ch = c.charts.find((x) => x.key === 'oppTd');
     expect(ch?.title).toBe('LAR vs all WRs · TDs / game');
-    expect(barsOf(c, 'oppTd')).toEqual([['Season', '0.8', '11th-fewest', false, 'down'], ['Last 6', '0.5', '7th-fewest', false, 'down']]);
+    expect(barsOf(c, 'oppTd')).toEqual([['Season', '0.8', 'tied 11th-fewest', false, 'down'], ['Last 6', '0.5', '7th-fewest', false, 'down']]);
     expect(ch?.tick).toBeCloseTo(0.895, 3);
   });
   it('week by week: his W · Opp · TD · Tgt · RZ tgt · Result; LAR = WR TDs + who scored (by role)', () => {

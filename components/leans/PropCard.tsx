@@ -149,8 +149,10 @@ export function PropBody({ e, why, children, nameHref, tier = false, checks = nu
   return (
     <>
       {nameHref ? (
-        <Link href={nameHref} aria-label={`${prop.playerName} vs ${prop.opp} — the full matchup`} className="flex items-center touch-optimized active:opacity-80" style={headStyle}>
+        <Link href={nameHref} className="flex items-center touch-optimized active:opacity-80" style={headStyle}>
           {head}
+          {/* Name = the visible text + this hint, so voice control matches what is on screen (axe label-content-name-mismatch). */}
+          <span className="sr-only"> — the full matchup</span>
         </Link>
       ) : (
         <div className="flex items-center" style={headStyle}>

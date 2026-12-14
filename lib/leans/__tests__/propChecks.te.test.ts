@@ -73,7 +73,7 @@ describe('TE receptions — Kittle 3.5 (real line, no lean)', () => {
   it('preview: 4 lines — avg + season · all-TE matchup (mixed → plain) · target share · TE share × targets', () => {
     expect(preview(c)).toEqual([
       ['George averages **3.5** rec, last 4 · **4.3** season', 'down'],
-      ['LAR allows **5.1** TE rec / game, 15th-fewest · **6.2** last 6', 'fact'],
+      ['LAR allows **5.1** TE rec / game, tied 15th-fewest · **6.2** last 6', 'fact'],
       ['Target share **23% → 18%**, last 3', 'down'],
       ['**76%** of SF TE targets · **5.3** targets / game, last 3', 'fact'],
     ]);
@@ -84,8 +84,8 @@ describe('TE receptions — Kittle 3.5 (real line, no lean)', () => {
       [
         'Matchup',
         [
-          ['LAR TE catches allowed, season', '5.1 · 15th-fewest', 'down'],
-          ['LAR TE catches allowed, last 6', '6.2 · 5th-most', 'up'],
+          ['LAR TE catches allowed, season', '5.1 · tied 15th-fewest', 'down'],
+          ['LAR TE catches allowed, last 6', '6.2 · tied 5th-most', 'up'],
           ['LAR vs TE1s, last 6', '4.7 · over 3.5 in 4 of 6', 'fact'],
           ['LAR catch rate allowed to TEs', '63% · 3rd-fewest', 'down'],
         ],
@@ -115,8 +115,8 @@ describe('TE receptions — Kittle 3.5 (real line, no lean)', () => {
     const [opp, recv] = c.charts;
     expect(opp.title).toBe('LAR vs all TEs · catches / game');
     expect(opp.bars.map((b) => [b.label, b.display, b.rank, b.state])).toEqual([
-      ['Season', '5.1', '15th-fewest', 'down'],
-      ['Last 6', '6.2', '5th-most', 'up'],
+      ['Season', '5.1', 'tied 15th-fewest', 'down'],
+      ['Last 6', '6.2', 'tied 5th-most', 'up'],
     ]);
     expect(opp.tick).toBeCloseTo(5.14, 2);
     expect(opp.note).toBe('Line is 3.5 for George alone. Ranks are out of 32 defenses.');
@@ -187,7 +187,7 @@ describe('TE receptions — ladder line 5.5 (same real data): the lean look', ()
       ['agrees', 'watch', 'fact', 'agrees'],
       ['agrees', 'fact', 'fact'],
     ]);
-    expect(c.split).toEqual({ agree: 6, watch: 1, title: 'Checks split: 6 agree, 1 to watch', sentence: 'Over its last 6 games, LAR allows 6.2 TE catches a game (5th-most).' });
+    expect(c.split).toEqual({ agree: 6, watch: 1, title: 'Checks split: 6 agree, 1 to watch', sentence: 'Over its last 6 games, LAR allows 6.2 TE catches a game (tied 5th-most).' });
     expect(c.preview.map((p) => p.state)).toEqual(['agrees', 'fact', 'agrees', 'fact']);
   });
   it('bars green on the under; chart bars follow their rows (vs-TE1 row is a fact → plain TE1s bar)', () => {
@@ -213,7 +213,7 @@ describe('TE rec yds — Kittle 48.5 (real line, no lean)', () => {
   it('preview: avg + season (median moved off the card) · all-TE yds · target share · targets × yds per TE target', () => {
     expect(preview(c)).toEqual([
       ['George averages **55** yds, last 4 · **59** season', 'up'],
-      ['LAR allows **44** TE yds / game, 5th-fewest · **59** last 6', 'fact'],
+      ['LAR allows **44** TE yds / game, tied 5th-fewest · **59** last 6', 'fact'],
       ['Target share **23% → 18%**, last 3', 'down'],
       ['**6.3** targets / game, last 4 · LAR allows **5.5** yds per TE target', 'fact'],
     ]);
@@ -224,7 +224,7 @@ describe('TE rec yds — Kittle 48.5 (real line, no lean)', () => {
       [
         'Matchup',
         [
-          ['LAR TE yds allowed, season', '44 · 5th-fewest', 'down'],
+          ['LAR TE yds allowed, season', '44 · tied 5th-fewest', 'down'],
           ['LAR TE yds allowed, last 6', '59 · 9th-most', 'up'],
           ['LAR yds per target allowed to TEs', '5.5 · 2nd-fewest', 'down'],
           ['LAR YAC allowed to TEs / catch', '4.5 · 10th-fewest', 'fact'],
@@ -260,7 +260,7 @@ describe('TE rec yds — Kittle 48.5 (real line, no lean)', () => {
     const [opp, recv] = c.charts;
     expect(opp.title).toBe('LAR vs all TEs · rec yds / game');
     expect(opp.bars.map((b) => [b.label, b.display, b.rank])).toEqual([
-      ['Season', '44', '5th-fewest'],
+      ['Season', '44', 'tied 5th-fewest'],
       ['Last 6', '59', '9th-most'],
     ]);
     expect(opp.tick).toBeCloseTo(52.6, 1);
@@ -273,20 +273,20 @@ describe('TE rec yds — Kittle 48.5 (real line, no lean)', () => {
       ['WR2s', '39', false],
     ]);
   });
-  it('week by week: his Yds · Rec · Tgt · aDOT · YAC · Snap; LAR = TE yds · YAC + top TE (most catches) yds vs the line', () => {
+  it('week by week: his Yds · Rec · Tgt · aDOT · YAC · Snap; LAR = TE yds + TE YAC (own column) + top TE (most catches) yds vs the line', () => {
     expect(c.his.cols).toEqual(['W', 'Opp', 'Yds', 'Rec', 'Tgt', 'aDOT', 'YAC', 'Snap']);
     expect(c.his.rows.slice(0, 2).map((r) => [r.week, r.value, r.hit, ...r.cells])).toEqual([
       [13, 58, true, '3', '5', '7.6', '20', '88%'],
       [12, 55, true, '2', '8', '5.3', '13', '92%'],
     ]);
-    expect(c.def?.cols).toEqual(['W', 'Faced', 'TE yds · YAC', 'Top TE that game']);
-    expect(c.def?.rows.map((r) => [r.week, r.allowed, r.who && 'value' in r.who ? [r.who.value, r.who.over] : null])).toEqual([
-      [13, '35 · 19', [14, false]],
-      [12, '24 · 23', [24, false]],
-      [10, '44 · 15', [37, false]],
-      [9, '63 · 26', [57, true]],
-      [8, '72 · 37', [52, true]],
-      [7, '113 · 43', [73, true]],
+    expect(c.def?.cols).toEqual(['W', 'Faced', 'TE yds', 'TE YAC', 'Top TE that game']);
+    expect(c.def?.rows.map((r) => [r.week, r.allowed, ...r.extra, r.who && 'value' in r.who ? [r.who.value, r.who.over] : null])).toEqual([
+      [13, '35', '19', [14, false]],
+      [12, '24', '23', [24, false]],
+      [10, '44', '15', [37, false]],
+      [9, '63', '26', [57, true]],
+      [8, '72', '37', [52, true]],
+      [7, '113', '43', [73, true]],
     ]);
   });
   it('More stats: snaps (includes blocking) · implied points (game script) · 1st downs · catch rate', () => {
@@ -320,7 +320,7 @@ describe('TE anytime TD — Kittle (Data only)', () => {
   it('preview: scored in N of last 6 · TE TDs allowed (+ last 6) · red-zone share trend · red-zone targets × TE red-zone share', () => {
     expect(preview(c)).toEqual([
       ['Scored in **3 of last 6** (50%) · 7 of 12 this season', 'down'],
-      ['LAR allows **0.1** TE TDs / game, fewest · **0.0** last 6', 'down'],
+      ['LAR allows **0.1** TE TDs / game, tied fewest · **0.0** last 6', 'down'],
       ['Red-zone target share **30% → 29%**, last 3', 'down'],
       ['**1.4** red-zone targets / game · **85%** of SF TE red-zone targets', 'fact'],
     ]);
@@ -331,7 +331,7 @@ describe('TE anytime TD — Kittle (Data only)', () => {
       [
         'Matchup',
         [
-          ['LAR TE TDs allowed / game, season', '0.1 · fewest', 'down'],
+          ['LAR TE TDs allowed / game, season', '0.1 · tied fewest', 'down'],
           ['LAR TE red-zone targets allowed, season · last 6', '0.5 · 0.0', 'down'],
           ['SF implied points (avg 28.8)', '24.0', 'down'],
         ],
@@ -353,8 +353,8 @@ describe('TE anytime TD — Kittle (Data only)', () => {
   it('chart: LAR vs all TEs · TDs / game (season vs last 6, tick)', () => {
     expect(c.charts.map((ch) => ch.title)).toEqual(['LAR vs all TEs · TDs / game']);
     expect(c.charts[0].bars.map((b) => [b.label, b.display, b.rank])).toEqual([
-      ['Season', '0.1', 'fewest'],
-      ['Last 6', '0.0', 'fewest'],
+      ['Season', '0.1', 'tied fewest'],
+      ['Last 6', '0.0', 'tied fewest'],
     ]);
     expect(c.charts[0].tick).toBeCloseTo(0.46, 2);
   });

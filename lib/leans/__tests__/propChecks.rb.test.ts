@@ -40,7 +40,7 @@ const rows = (c: PropChecks) => c.groups.map((g) => [g.title, g.rows.map((r) => 
 const preview = (c: PropChecks) => c.preview.map((p) => [p.label, p.state]);
 const bars = (c: PropChecks, key: string) => c.charts.find((x) => x.key === key)?.bars.map((b) => [b.label, b.display, b.rank ?? null, !!b.mine, b.state]);
 const his = (c: PropChecks, n = 2) => c.his.rows.slice(0, n).map((w) => [w.week, w.opp, w.value, w.hit, ...w.cells]);
-const who = (c: PropChecks) => c.def?.rows.map((w) => [w.week, w.faced, w.allowed, w.who === null ? null : 'text' in w.who ? w.who.text : [w.who.value, w.who.over, w.who.name]]);
+const who = (c: PropChecks) => c.def?.rows.map((w) => [w.week, w.faced, w.allowed, ...w.extra, w.who === null ? null : 'text' in w.who ? w.who.text : [w.who.value, w.who.over, w.who.name]]);
 
 describe('fixture + registry', () => {
   it('the real W14 lines (openers): rush 76.5 · carries 17.5 · rush + rec 96.5 · rec yds 15.5 · TD 0.5', () => {
@@ -120,20 +120,20 @@ describe('RB rush yds (Corum 76.5, real) — no lean', () => {
       ['Others', '3%', null, false, 'fact'],
     ]);
   });
-  it('week by week: his W · Opp · Yds · Car · YPC · Car share · Result; SF: RB car · yds + lead back (most carries, his rush yds)', () => {
+  it('week by week: his W · Opp · Yds · Car · YPC · Car share · Result; SF: RB car + RB yds (two columns) + lead back (most carries, his rush yds)', () => {
     expect(c.his.cols).toEqual(['W', 'Opp', 'Yds', 'Car', 'YPC', 'Car share', 'Result']);
     expect(his(c)).toEqual([
       [13, 'KC', 107, true, '19', '5.6', '70%', 'L 10–17'],
       [12, 'GB', 184, true, '32', '5.8', '68%', 'W 26–13'],
     ]);
-    expect(c.def?.cols).toEqual(['W', 'Faced', 'RB car · yds', 'Lead back']);
+    expect(c.def?.cols).toEqual(['W', 'Faced', 'RB car', 'RB yds', 'Lead back']);
     expect(who(c)).toEqual([
-      [13, 'NYG', '16 · 46', [21, false, 'Devin Singletary']],
-      [12, 'SEA', '23 · 85', [58, false, 'Zach Charbonnet']],
-      [11, 'MIN', '19 · 68', [38, false, 'Jordan Mason']],
-      [10, 'DAL', '18 · 71', [63, false, 'Javonte Williams']],
-      [9, 'LV', '12 · 22', [25, false, 'Ashton Jeanty']],
-      [7, 'ATL', '22 · 72', [63, false, 'Bijan Robinson']],
+      [13, 'NYG', '16', '46', [21, false, 'Devin Singletary']],
+      [12, 'SEA', '23', '85', [58, false, 'Zach Charbonnet']],
+      [11, 'MIN', '19', '68', [38, false, 'Jordan Mason']],
+      [10, 'DAL', '18', '71', [63, false, 'Javonte Williams']],
+      [9, 'LV', '12', '22', [25, false, 'Ashton Jeanty']],
+      [7, 'ATL', '22', '72', [63, false, 'Bijan Robinson']],
     ]);
   });
   it('more stats: rush rate · YPC trend · yds after contact · broken tackles · rushing 1st downs · QB share', () => {
@@ -201,7 +201,7 @@ describe('RB rush attempts (Corum 17.5, real) — Data only', () => {
   it('preview: avg carries · RB carries vs SF · carry share · team carries (3 × 4 = his expected carries)', () => {
     expect(preview(c)).toEqual([
       ['Blake averages **19.8** carries, last 4 · **12.8** season', 'up'],
-      ['Teams run **20.1** RB carries / game vs SF, 8th-fewest · **18.3** last 6', 'down'],
+      ['Teams run **20.1** RB carries / game vs SF, tied 8th-fewest · **18.3** last 6', 'down'],
       ['Carry share **43% → 57%**, last 3', 'up'],
       ['LAR runs **30.2** carries / game (team)', 'fact'],
     ]);
@@ -224,7 +224,7 @@ describe('RB rush attempts (Corum 17.5, real) — Data only', () => {
   it('charts: SF carries faced (league tick) + the carry split', () => {
     expect(c.charts.map((x) => x.title)).toEqual(['SF vs all RBs · carries faced / game', 'LAR backfield · share of carries, last 3']);
     expect(bars(c, 'oppRb')).toEqual([
-      ['Season', '20.1', '8th-fewest', false, 'down'],
+      ['Season', '20.1', 'tied 8th-fewest', false, 'down'],
       ['Last 6', '18.3', '5th-fewest', false, 'down'],
     ]);
     expect(c.charts[0].tick).toBeCloseTo(22.4, 1);
@@ -466,7 +466,7 @@ describe('RB anytime TD (Corum, real) — Data only, yes / no', () => {
   });
   it('chart: SF vs all RBs · TDs / game (tick); weeks: his Car · RZ car · RZ tgt · Result, SF who scored', () => {
     expect(c.charts.map((x) => [x.title, x.bars.map((b) => [b.label, b.display, b.rank])])).toEqual([
-      ['SF vs all RBs · TDs / game', [['Season', '0.5', '3rd-fewest'], ['Last 6', '0.3', 'fewest']]],
+      ['SF vs all RBs · TDs / game', [['Season', '0.5', '3rd-fewest'], ['Last 6', '0.3', 'tied fewest']]],
     ]);
     expect(c.charts[0].tick).toBeCloseTo(0.9, 1);
     expect(c.his.cols).toEqual(['W', 'Opp', 'TD', 'Car', 'RZ car', 'RZ tgt', 'Result']);

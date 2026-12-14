@@ -97,7 +97,7 @@ const tdSR = (f: PropFacts) => seasonRecent(f, 'td', (l) => tdsAllowed('TE', l))
 const rzSR = (f: PropFacts) => seasonRecent(f, 'rzTgt', (l) => teQ('rzTgt', l));
 
 const rankOf = (d: DefFact | null) => (d ? { rank: d.rank, n: d.n } : null);
-const rankText = (d: DefFact) => rankWords(d.rank, d.n, 'defense');
+const rankText = (d: DefFact) => rankWords(d.rank, d.n, 'defense', d.tied);
 
 /**
  * A season + last-6 matchup line points a way only when BOTH windows sit in the same half of the
@@ -676,8 +676,9 @@ export const REC_YD_TE: MarketConfig = {
       { label: 'Snap', cell: ({ g }) => snapCell(g) },
     ],
     def: {
-      allowedLabel: 'TE yds · YAC',
-      allowed: (c) => `${num(allowed(c.rows.TE, 'recYd'))} · ${num(allowed(c.rows.TE, 'yac'))}`,
+      allowedLabel: 'TE yds',
+      allowed: (c) => num(allowed(c.rows.TE, 'recYd')),
+      extra: [{ label: 'TE YAC', cell: (c) => num(allowed(c.rows.TE, 'yac')) }],
       whoLabel: 'Top TE that game',
       who: (c) => {
         const t = topTe(c.f, 'recYd').find((w) => w.week === c.week)?.top;

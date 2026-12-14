@@ -11,6 +11,7 @@
  * - Rec yds card line 1 = "averages X, last 4 · Y season" (gallery round, the later section); the
  *   median moves to More stats next to the average (it also stays a HIM check, as DECIDED).
  * - Anytime TD: end-zone targets don't exist in Pare's data (A4) → line 4 = red-zone targets only.
+ *   Scoring rows point by his last 6 vs his season (core `countLine`; one rule for every anytime TD, Part C).
  *   Red-zone TD % allowed reads "—" until the box-score cache holds red-zone TDs (A4).
  */
 
@@ -21,6 +22,7 @@ import {
   allowed,
   avg1,
   avgLine,
+  countLine,
   DEF_WINDOW,
   defFact,
   defText,
@@ -38,6 +40,8 @@ import {
   resultText,
   roleFact,
   roleOf,
+  signed1,
+  signedPct,
   shareTrend,
   snapTrend,
   tdsAllowed,
@@ -63,13 +67,6 @@ const sumOf = (gs: readonly PlayerGame[], v: (g: PlayerGame) => number) => gs.re
 const ratio = (a: number, b: number): number | null => (b > 0 ? a / b : null);
 const tgtOf = (g: PlayerGame) => g.tgt ?? 0;
 
-/**
- * Negative numbers read with a real minus (−0.3, −3%), like `num`; a rounded "-0.0" / "-0%" reads
- * 0. Only air yards go negative (throws behind the line: screens, swing passes).
- */
-const minus = (text: string) => (/[1-9]/.test(text) ? text.replace(/^-/, '−') : text.replace(/^-/, ''));
-const signed1 = (n: number) => minus(avg1(n));
-const signedPct = (n: number) => minus(pct(n));
 const signedTrend = (a: number, b: number) => `${signedPct(a)} → ${signedPct(b)}`;
 
 /** His WR role going into the week (WR1 / WR2 / WR3), null = none / not a WR role. */
@@ -110,6 +107,12 @@ const scriptInfo = (f: PropFacts): InfoText => ({
   text: `${f.team}’s pregame spread and the points it implies for ${f.team}. A team getting points may chase and throw more late; a favorite may run the clock out.`,
 });
 
+/** The defense table's role header: "WR2 that game" (B-wr request 2); "His-role WR" without a WR role. */
+const roleLabel = (f: PropFacts): string => {
+  const role = wrRole(f);
+  return role ? `${role} that game` : 'His-role WR';
+};
+
 /** "His-role WR" cell in the defense's week table: the same-role WR it faced that week (dot vs tonight's line). */
 const roleWho =
   (value: (c: RoleCell) => number) =>
@@ -142,8 +145,8 @@ function allWrChart(f: PropFacts, key: 'rec' | 'recYd', word: string, fmt: (n: n
   const s = defFact(f, wrQuery(key));
   const r = defFact(f, wrQuery(key, DEF_WINDOW));
   const bars: ChartBar[] = [];
-  if (s) bars.push({ label: 'Season', value: s.perGame, display: fmt(s.perGame), rank: rankWords(s.rank, s.n), rowKey: seasonRow });
-  if (r) bars.push({ label: `Last ${r.games}`, value: r.perGame, display: fmt(r.perGame), rank: rankWords(r.rank, r.n) });
+  if (s) bars.push({ label: 'Season', value: s.perGame, display: fmt(s.perGame), rank: rankWords(s.rank, s.n, 'defense', s.tied), rowKey: seasonRow });
+  if (r) bars.push({ label: `Last ${r.games}`, value: r.perGame, display: fmt(r.perGame), rank: rankWords(r.rank, r.n, 'defense', r.tied) });
   return {
     key: 'oppWr',
     title: `${f.opp} vs all WRs · ${word} / game`,
@@ -176,7 +179,7 @@ function rolePreview(f: PropFacts, value: (c: RoleCell) => number, key: 'rec' | 
   const s = defFact(f, wrQuery(key));
   if (!s) return null;
   const last = defFact(f, wrQuery(key, DEF_WINDOW));
-  return { label: `${f.opp} allows **${fmt(s.perGame)}** WR ${word} / game, ${rankWords(s.rank, s.n)}${last ? ` · **${fmt(last.perGame)}** last ${last.games}` : ''}` };
+  return { label: `${f.opp} allows **${fmt(s.perGame)}** WR ${word} / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${last ? ` · **${fmt(last.perGame)}** last ${last.games}` : ''}` };
 }
 
 const HOW_REC =
@@ -265,7 +268,7 @@ export const REC_WR: MarketConfig = {
           dir: { by: 'signal', signal: 'oppAllow' },
           build: (f) => {
             const a = f.v2()?.mf.allow;
-            return a ? { label: `${f.opp} WR catches allowed, season`, value: `${avg1(a.perGame)} · ${rankWords(a.rank, a.n)}` } : null;
+            return a ? { label: `${f.opp} WR catches allowed, season`, value: `${avg1(a.perGame)} · ${rankWords(a.rank, a.n, 'defense')}` } : null;
           },
         },
         {
@@ -274,7 +277,7 @@ export const REC_WR: MarketConfig = {
           dir: { by: 'signal', signal: 'oppEff' },
           build: (f) => {
             const e = f.v2()?.mf.eff;
-            return e ? { label: `${f.opp} catch rate allowed to WRs`, value: `${pct(e.rate)} · ${rankWords(e.rank, e.n)}` } : null;
+            return e ? { label: `${f.opp} catch rate allowed to WRs`, value: `${pct(e.rate)} · ${rankWords(e.rank, e.n, 'defense')}` } : null;
           },
         },
         { key: 'script', kind: 'claim', dir: { by: 'signal', signal: 'spreadScript' }, build: scriptRow },
@@ -344,7 +347,7 @@ export const REC_WR: MarketConfig = {
     def: {
       allowedLabel: 'WR rec',
       allowed: (c) => num(allowed(c.rows.WR, 'rec')),
-      whoLabel: 'His-role WR',
+      whoLabel: roleLabel,
       who: roleWho(recValue),
     },
   },
@@ -359,11 +362,11 @@ export const REC_WR: MarketConfig = {
     },
     allowS: (f) => {
       const a = f.v2()?.mf.allow;
-      return a ? `${f.opp} allows the ${rankWords(a.rank, a.n)} WR catches this season (${avg1(a.perGame)} a game).` : null;
+      return a ? `${f.opp} allows the ${rankWords(a.rank, a.n, 'defense')} WR catches this season (${avg1(a.perGame)} a game).` : null;
     },
     catchA: (f) => {
       const e = f.v2()?.mf.eff;
-      return e ? `WRs catch ${pct(e.rate)} of their targets against ${f.opp} (${rankWords(e.rank, e.n)}).` : null;
+      return e ? `WRs catch ${pct(e.rate)} of their targets against ${f.opp} (${rankWords(e.rank, e.n, 'defense')}).` : null;
     },
     script: (f) => {
       const s = gameScript(f);
@@ -481,7 +484,7 @@ export const REC_YD_WR: MarketConfig = {
           dir: { by: 'signal', signal: 'oppAllow' },
           build: (f) => {
             const a = f.v2()?.mf.allow;
-            return a ? { label: `${f.opp} WR rec yds allowed, season`, value: `${whole(a.perGame)} · ${rankWords(a.rank, a.n)}` } : null;
+            return a ? { label: `${f.opp} WR rec yds allowed, season`, value: `${whole(a.perGame)} · ${rankWords(a.rank, a.n, 'defense')}` } : null;
           },
         },
         {
@@ -490,7 +493,7 @@ export const REC_YD_WR: MarketConfig = {
           dir: { by: 'signal', signal: 'oppEff' },
           build: (f) => {
             const e = f.v2()?.mf.eff;
-            return e ? { label: `${f.opp} yds per WR target`, value: `${avg1(e.rate)} · ${rankWords(e.rank, e.n)}` } : null;
+            return e ? { label: `${f.opp} yds per WR target`, value: `${avg1(e.rate)} · ${rankWords(e.rank, e.n, 'defense')}` } : null;
           },
         },
         { key: 'script', kind: 'claim', dir: { by: 'signal', signal: 'spreadScript' }, build: scriptRow },
@@ -593,7 +596,7 @@ export const REC_YD_WR: MarketConfig = {
     def: {
       allowedLabel: 'WR yds',
       allowed: (c) => num(allowed(c.rows.WR, 'recYd')),
-      whoLabel: 'His-role WR',
+      whoLabel: roleLabel,
       who: roleWho(ydValue),
     },
   },
@@ -608,11 +611,11 @@ export const REC_YD_WR: MarketConfig = {
     },
     allowS: (f) => {
       const a = f.v2()?.mf.allow;
-      return a ? `${f.opp} allows the ${rankWords(a.rank, a.n)} WR rec yds this season (${whole(a.perGame)} a game).` : null;
+      return a ? `${f.opp} allows the ${rankWords(a.rank, a.n, 'defense')} WR rec yds this season (${whole(a.perGame)} a game).` : null;
     },
     ypt: (f) => {
       const e = f.v2()?.mf.eff;
-      return e ? `WRs gain ${avg1(e.rate)} yds per target against ${f.opp} (${rankWords(e.rank, e.n)}).` : null;
+      return e ? `WRs gain ${avg1(e.rate)} yds per target against ${f.opp} (${rankWords(e.rank, e.n, 'defense')}).` : null;
     },
     script: (f) => {
       const s = gameScript(f);
@@ -671,16 +674,8 @@ export const TD_WR: MarketConfig = {
   dataNote: 'One-way price: no over / under to grade. Sandbox test planned.',
   howNote: 'Pare has red-zone targets (inside the 20), not end-zone targets.',
   preview: [
-    {
-      key: 'scoredL6',
-      kind: 'claim',
-      dir: { by: 'line' },
-      build: (f) => {
-        const r = scoreRate(f, DEF_WINDOW);
-        const s = scoreRate(f, null);
-        return r && s ? { label: `Scored in **${r.k} of last ${r.games}** (${pct(r.rate)}) · ${s.k} of ${s.games} this season`, at: r.rate } : null;
-      },
-    },
+    // One TD direction rule for every anytime-TD prop (Kobe 2026-12-14): his last 6 vs his season (core `countLine`).
+    { key: 'scoredL6', kind: 'claim', dir: { by: 'sign' }, build: (f) => countLine(f, 'Scored in') },
     {
       key: 'defTdS',
       kind: 'claim',
@@ -689,7 +684,7 @@ export const TD_WR: MarketConfig = {
         const s = defFact(f, tdsAllowed('WR'));
         if (!s) return null;
         const r = defFact(f, tdsAllowed('WR', DEF_WINDOW));
-        return { label: `${f.opp} allows **${avg1(s.perGame)}** WR TDs / game, ${rankWords(s.rank, s.n)}${r ? ` · **${avg1(r.perGame)}** last ${r.games}` : ''}`, rank: s };
+        return { label: `${f.opp} allows **${avg1(s.perGame)}** WR TDs / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${r ? ` · **${avg1(r.perGame)}** last ${r.games}` : ''}`, rank: s };
       },
     },
     {
@@ -719,20 +714,20 @@ export const TD_WR: MarketConfig = {
           key: 'scoredL6',
           kind: 'claim',
           idea: 'scoring',
-          dir: { by: 'line' },
+          dir: { by: 'sign' },
           build: (f) => {
+            // Last 6 vs his season rate (the one TD rule, Kobe 2026-12-14); the season row is the baseline (a fact).
             const r = scoreRate(f, DEF_WINDOW);
-            return r ? { label: `Games with a TD, last ${r.games}`, value: `${r.k} of ${r.games}`, at: r.rate } : null;
+            const s = scoreRate(f, null);
+            return r && s ? { label: `Games with a TD, last ${r.games}`, value: `${r.k} of ${r.games}`, x: r.rate - s.rate } : null;
           },
         },
         {
           key: 'scoredS',
-          kind: 'claim',
-          idea: 'scoring',
-          dir: { by: 'line' },
+          kind: 'fact',
           build: (f) => {
             const s = scoreRate(f, null);
-            return s ? { label: 'Season TD rate', value: `${s.k} of ${s.games} (${pct(s.rate)})`, at: s.rate } : null;
+            return s ? { label: 'Season TD rate', value: `${s.k} of ${s.games} (${pct(s.rate)})` } : null;
           },
         },
         {
@@ -776,7 +771,7 @@ export const TD_WR: MarketConfig = {
           build: (f) => {
             const r = redZoneTdPct(f);
             // No red-zone TD counts in the box-score cache yet (A4) → "—", no way.
-            return { label: `${f.opp} red-zone TD % allowed`, value: r ? `${pct(r.rate)} · ${rankWords(r.rank, r.n)}` : '—', rank: r };
+            return { label: `${f.opp} red-zone TD % allowed`, value: r ? `${pct(r.rate)} · ${rankWords(r.rank, r.n, 'defense')}` : '—', rank: r };
           },
         },
         {
@@ -843,8 +838,8 @@ export const TD_WR: MarketConfig = {
         const s = defFact(f, tdsAllowed('WR'));
         const r = defFact(f, tdsAllowed('WR', DEF_WINDOW));
         const bars: ChartBar[] = [];
-        if (s) bars.push({ label: 'Season', value: s.perGame, display: avg1(s.perGame), rank: rankWords(s.rank, s.n), rowKey: 'defTdS' });
-        if (r) bars.push({ label: `Last ${r.games}`, value: r.perGame, display: avg1(r.perGame), rank: rankWords(r.rank, r.n), rowKey: 'defTdR' });
+        if (s) bars.push({ label: 'Season', value: s.perGame, display: avg1(s.perGame), rank: rankWords(s.rank, s.n, 'defense', s.tied), rowKey: 'defTdS' });
+        if (r) bars.push({ label: `Last ${r.games}`, value: r.perGame, display: avg1(r.perGame), rank: rankWords(r.rank, r.n, 'defense', r.tied), rowKey: 'defTdR' });
         return {
           key: 'oppTd',
           title: `${f.opp} vs all WRs · TDs / game`,
@@ -869,8 +864,8 @@ export const TD_WR: MarketConfig = {
     },
   },
   info: (f) => ({
-    scoredL6: { title: 'Games with a TD', text: `How many of his last ${DEF_WINDOW} games he scored in (rush or catch). TDs repeat poorly week to week, so volume near the end zone matters more.` },
-    scoredS: { title: 'Season TD rate', text: 'Games he scored in this season. Above 50% points toward scoring.' },
+    scoredL6: { title: 'Games with a TD', text: `How many of his last ${DEF_WINDOW} games he scored in (rush or catch), next to his season rate: scoring more often lately points toward scoring. TDs repeat poorly week to week, so volume near the end zone matters more.` },
+    scoredS: { title: 'Season TD rate', text: 'Games he scored in this season: the baseline his last 6 is read against.' },
     rzTgt: { title: 'Red-zone targets', text: 'Passes thrown his way inside the opponent’s 20, per game. Most receiving TDs start there. Pare has no end-zone target data.' },
     defTdS: { title: 'WR TDs allowed, season', text: `TDs ${f.opp} gives up to all wide receivers per game this season, ranked against the other defenses.` },
     defTdR: { title: `WR TDs allowed, last ${DEF_WINDOW}`, text: `Same number, only ${f.opp}’s last ${DEF_WINDOW} games.` },

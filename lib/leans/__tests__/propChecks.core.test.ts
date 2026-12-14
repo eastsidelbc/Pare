@@ -18,12 +18,18 @@ import {
   countLine,
   defenseWeeksOf,
   defFact,
+  defRank,
+  defText,
   DERIVED,
   DIR_WORDS,
   directionOf,
   gameLogBars,
   leagueAvg,
   leanModeOf,
+  logFact,
+  logLeague,
+  logWeek,
+  minus,
   lineText,
   marketCard,
   marketFor,
@@ -31,10 +37,15 @@ import {
   QB_ALLOWED,
   rankWords,
   redZoneTdPct,
+  scriptLine,
+  scriptRow,
+  signed1,
+  signedPct,
   stateOf,
   tallyOf,
   tdsAllowed,
   topOfRoles,
+  tripsOf,
   yesRate,
   type MarketConfig,
   type PropFacts,
@@ -178,6 +189,22 @@ describe('rank words (core)', () => {
     expect(rankWords(1, 32, 'most')).toBe('most');
     expect(rankWords(32, 32, 'most')).toBe('fewest');
     expect(rankWords(30, 32, 'most')).toBe('3rd-fewest');
+  });
+  it('ties read "tied …" (B-te request 1)', () => {
+    expect(rankWords(1, 32, 'defense', true)).toBe('tied fewest');
+    expect(rankWords(28, 32, 'defense', true)).toBe('tied 5th-most');
+    expect(rankWords(5, 32, 'defense', false)).toBe('5th-fewest');
+  });
+});
+
+describe('signed numbers (B-wr helpers, promoted to core)', () => {
+  it('a real minus on negatives; a rounded -0 reads 0', () => {
+    expect(signed1(-0.31)).toBe('−0.3');
+    expect(signed1(-0.04)).toBe('0.0');
+    expect(signed1(2.25)).toBe('2.3');
+    expect(signedPct(-0.034)).toBe('−3%');
+    expect(signedPct(-0.004)).toBe('0%');
+    expect(minus('-12')).toBe('−12');
   });
 });
 
@@ -435,6 +462,29 @@ describe('new defense numbers: no look-ahead (week 5 prop vs weeks 1–4 only)',
     expect(defFact(at(full), tdsAllowed('RB'))?.perGame).toBeCloseTo(2 / 3, 5); // RB TD in odd weeks 1, 3
     expect(allowed(undefined, 'rec')).toBe(0);
   });
+  it('ties: DefFact.tied → "tied fewest" in defText / defRank (every defense allows 70 RB rush yds a game before wk 5)', () => {
+    const q = { positions: 'RB' as const, num: (r: Partial<Record<'RB', AllowWeek>>) => allowed(r.RB, 'rushYd') };
+    const d = defFact(at(full), q);
+    expect(d).toMatchObject({ perGame: 70, rank: 1, n: 3, tied: true });
+    expect(defText(d!)).toBe('70.0 · tied fewest');
+    expect(defRank(d!)).toBe('tied fewest');
+    const solo = defFact(at(full), QB_ALLOWED.passYds);
+    expect(solo?.tied).toBe(false);
+  });
+  it('box-score helpers (B-qb, promoted): logFact / logLeague / logWeek / tripsOf — games before the week, ranked, no look-ahead', () => {
+    const g = (team: string, week: number, passYds: number, int: number, rz: number) => ({ team, week, pass_yds: passYds, rush_yds: 0, pass_td: 1, rush_td: 0, int, sacks: 0, points: 0, red_zone_att: rz, drives: 10 });
+    const defenseLog = [g('B', 1, 200, 1, 3), g('B', 3, 220, 0, 2), g('B', 5, 9999, 9, 9), g('A', 1, 250, 2, 4), g('A', 2, 260, 0, 1), g('C', 2, 150, 1, 2), g('C', 3, 170, 1, 5)];
+    const teamLog = [{ team: 'A', week: 1, opp: 'B', points: 20, pointsAllowed: 17 }];
+    const f = factsAt(full, 5, 'B', { defenseLog, teamLog } as unknown as Partial<LeansBundle>);
+    expect(logFact(f, 'pass_yds')).toEqual({ perGame: 210, rank: 2, n: 3, games: 2, tied: false });
+    expect(logFact(f, 'int', 1)).toBeNull(); // last 1 < the 2-game minimum
+    expect(logFact(f, 'int')).toEqual({ perGame: 0.5, rank: 1, n: 3, games: 2, tied: false });
+    expect(logLeague(f, 'pass_yds')).toBeCloseTo((210 + 255 + 160) / 3, 5);
+    expect(logWeek(f, 'B', 3)?.pass_yds).toBe(220);
+    // A's red-zone trips in week 1 = the trips B allowed that week.
+    expect(tripsOf(f, 1, 'A')).toBe(3);
+    expect(tripsOf(f, 2, 'A')).toBeNull();
+  });
   it('red-zone TD % allowed: games before the week, unknown (old cache) games left out', () => {
     const g = (team: string, week: number, td: number | undefined, att: number) => ({ team, week, pass_yds: 0, rush_yds: 0, pass_td: 0, rush_td: 0, int: 0, sacks: 0, points: 0, red_zone_att: att, drives: 10, ...(td === undefined ? {} : { red_zone_td: td }) });
     const defenseLog = [g('B', 1, 1, 2), g('B', 3, 2, 2), g('B', 4, undefined, 5), g('B', 5, 0, 9), g('A', 1, 0, 2), g('C', 2, 2, 2)];
@@ -483,6 +533,36 @@ describe('buildChecks: a "Data only" TD config', () => {
   };
   const e = evaluateAutoProp(corum({ stat: 'anytime_td', side: 'over', line: 0.5 }), B);
   const c = buildChecks(TD, e, B, null);
+  it('defense week table: extra allowed columns + a whoLabel read from the facts (B-rb / B-te / B-wr requests)', () => {
+    const withDef: MarketConfig = {
+      ...TD,
+      weeks: {
+        his: TD.weeks.his,
+        def: {
+          allowedLabel: 'RB car',
+          allowed: (x) => String(allowed(x.rows.RB, 'rushAtt')),
+          extra: [{ label: 'RB yds', cell: (x) => String(allowed(x.rows.RB, 'rushYd')) }, { label: 'RB TDs', cell: (x) => String(allowed(x.rows.RB, 'rushTd')) }],
+          whoLabel: (f) => `${f.opp} lead back`,
+          who: () => ({ text: '—' }),
+        },
+      },
+    };
+    const d = buildChecks(withDef, e, B, null)?.def;
+    expect(d?.cols).toEqual(['W', 'Faced', 'RB car', 'RB yds', 'RB TDs', 'SF lead back']);
+    expect(d?.rows).toHaveLength(6);
+    for (const r of d?.rows ?? []) expect(r.extra).toHaveLength(2);
+    // A config with no extra columns still gets an empty list (one row shape for ChecksWeeks).
+    const plain = buildChecks({ ...withDef, weeks: { his: [], def: { ...withDef.weeks.def!, extra: undefined, whoLabel: 'Lead back' } } }, e, B, null)?.def;
+    expect(plain?.cols).toEqual(['W', 'Faced', 'RB car', 'Lead back']);
+    expect(plain?.rows[0]?.extra).toEqual([]);
+  });
+  it('game-script rows (B-qb, promoted): getting points = up; card line names the read', () => {
+    const odds = { spread: 'SF -1.5', overUnder: 49.5, spreadLine: { team: 'SF', line: -1.5 }, moneyline: null };
+    const withScript: MarketConfig = { ...TD, preview: [scriptLine({ fav: 'runs late', dog: 'throws late' })], groups: [{ title: 'Matchup', rows: [scriptRow({ fav: 'leads', dog: 'trails' })] }] };
+    const s = buildChecks(withScript, e, B, odds);
+    expect(s?.preview[0]).toMatchObject({ label: 'LAR +1.5, expected **24.0** pts → throws late', state: 'up' });
+    expect(s?.groups[0]?.rows[0]).toMatchObject({ label: 'Game script: LAR +1.5', value: 'trails', state: 'up' });
+  });
   it('"Data only" top with the scored rate, "O/U 0.5", TD words, count bars vs 0.5', () => {
     expect(c?.mode).toBe('data');
     expect(c?.top).toEqual({ kind: 'data', yes: { rate: expect.stringMatching(/^Scored in \d+%$/) } });

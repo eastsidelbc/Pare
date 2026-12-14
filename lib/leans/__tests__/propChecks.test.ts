@@ -263,11 +263,12 @@ describe('no lean / other markets', () => {
     expect(c?.groups.flatMap((g) => g.rows).every((r) => r.state === 'fact')).toBe(true);
     expect(c?.tally).toBeNull();
   });
-  it('only rec:RB has a config so far (Part B adds the rest): rush yds / a WR → null (today’s layout)', () => {
-    const rush = evaluateProp(corumProp({ id: 'r', stat: 'rush_yd', line: 76.5 }), CORUM_BUNDLE);
-    expect(hasChecks(rush)).toBe(false);
-    expect(propChecks(rush, CORUM_BUNDLE, null)).toBeNull();
-    expect(hasChecks({ prop: corumProp({ position: 'WR' }) })).toBe(false);
+  it('a market with no config (QB receptions: no group builds it) → null (today’s layout); every group’s markets have one', () => {
+    const odd = evaluateProp(corumProp({ id: 'q', position: 'QB', stat: 'rec' }), CORUM_BUNDLE);
+    expect(hasChecks(odd)).toBe(false);
+    expect(propChecks(odd, CORUM_BUNDLE, null)).toBeNull();
+    expect(hasChecks({ prop: corumProp({ stat: 'rush_yd' }) })).toBe(true);
+    expect(hasChecks({ prop: corumProp({ position: 'WR' }) })).toBe(true);
     expect(propChecks(evaluateProp(corumProp(), CORUM_BUNDLE), null, null)).toBeNull();
   });
 });

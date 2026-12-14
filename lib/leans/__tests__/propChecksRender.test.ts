@@ -73,11 +73,16 @@ describe('RB receptions prop page (Corum W14, real data)', () => {
     expect(m).toMatch(/His rate<\/small><b[^>]*>83%/);
     expect(m).toMatch(/Line move<\/small><b[^>]*>2\.5 → 2\.5/);
     expect(count(m, /data-on="yes"/g)).toBe(1);
-    expect(m).toContain('aria-label="Market: what these numbers mean"');
+    expect(m).toContain('<span class="sr-only">: what these numbers mean</span>');
+    expect(m).not.toContain('aria-label="Market: what these numbers mean"');
   });
   it('rows are buttons (tap → what it means), no (i) buttons', () => {
     expect(count(html, /<button type="button" data-check=/g)).toBe(10);
     expect(html).not.toMatch(/aria-label="[^"]*info/i);
+  });
+  it('header link: named by its visible text + a screen-reader hint (no aria-label that hides the text)', () => {
+    expect(html).not.toContain('— the full matchup"');
+    expect(html).toContain('<span class="sr-only"> — the full matchup</span>');
   });
   it('the one-time hint, legend, split callout', () => {
     expect(html).toContain('Tap any row to see what it means');
@@ -136,10 +141,10 @@ describe('RB receptions prop, no lean', () => {
 });
 
 describe('other markets keep today’s layout', () => {
-  it('rush yds (RB) → no checks config → PropDetailView with tier bars + the old rows', () => {
+  it('a market with no checks config (QB receptions) keeps today’s layout; PropDetailView still renders tier bars + the old rows', () => {
     const b = synthBundle();
+    expect(hasChecks({ prop: savedProp({ position: 'QB', stat: 'rec' }) })).toBe(false);
     const e = evaluateProp(savedProp(), b);
-    expect(hasChecks(e)).toBe(false);
     const html = render(createElement(PropDetailView, { e, why: propWhy(e, b), loading: false }));
     expect(html).toContain('data-meter');
     expect(html).toContain('LV allows the 1st-most RB pts');

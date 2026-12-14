@@ -26,6 +26,7 @@
  */
 
 import { impliedProb } from '@/lib/formulas/odds';
+import type { DefenseGame } from '@/lib/myteam/defenseProfile';
 import { mean, percentile, shrink } from '@/lib/formulas/stats';
 import { rankAll } from '@/lib/ranking';
 import type { MatchupOdds } from '@/lib/schedule';
@@ -68,6 +69,16 @@ export const pctTrend = (a: number, b: number) => `${pct(a)} → ${pct(b)}`;
 /** "2.2 → 2.8". */
 export const numTrend = (a: number, b: number, f: (n: number) => string = avg1) => `${f(a)} → ${f(b)}`;
 export { num, pct };
+
+/**
+ * Negative numbers read with a real minus (−0.3, −3%), like `num`; a rounded "-0.0" / "-0%" reads
+ * 0 (B-wr, promoted in Part C). Only air yards go negative today (throws behind the line).
+ */
+export const minus = (text: string) => (/[1-9]/.test(text) ? text.replace(/^-/, '−') : text.replace(/^-/, ''));
+/** One decimal with a real minus: −0.3. */
+export const signed1 = (n: number) => minus(avg1(n));
+/** Percent with a real minus: −3%. */
+export const signedPct = (n: number) => minus(pct(n));
 
 // ── rank words ──────────────────────────────────────────────────────────
 
@@ -229,11 +240,16 @@ export type WhoCell = { value: number; over: boolean; name: string | null } | { 
 export interface WeeksSpec {
   /** His view: W · Opp · <stat> (dot) are fixed; these columns follow. */
   his: readonly WeekCol<HisWeekCtx>[];
-  /** The defense's view: W · Faced are fixed, then `allowed`, then `who`. Newest 6 games. */
+  /**
+   * The defense's view: W · Faced are fixed, then `allowed`, then any `extra` allowed columns
+   * (e.g. "RB car" + "RB rush yds"), then `who`. Newest 6 games. `whoLabel` may read the facts
+   * ("WR2 that game").
+   */
   def: {
     allowedLabel: string;
     allowed: (c: DefWeekCtx) => string;
-    whoLabel: string;
+    extra?: readonly WeekCol<DefWeekCtx>[];
+    whoLabel: string | ((f: PropFacts) => string);
     who: (c: DefWeekCtx) => WhoCell;
   } | null;
 }
@@ -638,6 +654,42 @@ export function gameScript(f: PropFacts): GameScript | null {
   return { teamLine, total, implied: total * HALF - teamLine * HALF, ppg: teamPpg(f.bundle.teamLog, f.team, f.week), spreadText };
 }
 
+/** What the spread suggests for his team, per prop: `fav` when it gives points, `dog` when it gets them. */
+export interface ScriptWords {
+  fav: string;
+  dog: string;
+}
+
+/** The game-script check row (B-qb, promoted in Part C): "Game script: BUF −1.5" · "leads → runs late". Getting points (+) = up. */
+export function scriptRow(words: ScriptWords): RowSpec {
+  return {
+    key: 'script',
+    kind: 'claim',
+    idea: 'script',
+    dir: { by: 'sign' },
+    build: (f) => {
+      const s = gameScript(f);
+      if (!s) return null;
+      return { label: `Game script: ${s.spreadText}`, value: s.teamLine > 0 ? words.dog : s.teamLine < 0 ? words.fav : 'even game', x: s.teamLine };
+    },
+  };
+}
+
+/** The card's game-script line (B-qb, promoted in Part C): "BUF +6.5, expected **20.5** pts → likely throwing late". */
+export function scriptLine(words: ScriptWords): RowSpec {
+  return {
+    key: 'script',
+    kind: 'claim',
+    dir: { by: 'sign' },
+    build: (f) => {
+      const s = gameScript(f);
+      if (!s) return null;
+      const tail = s.teamLine > 0 ? ` → ${words.dog}` : s.teamLine < 0 ? ` → ${words.fav}` : '';
+      return { label: `${s.spreadText}, expected **${avg1(s.implied)}** pts${tail}`, x: s.teamLine };
+    },
+  };
+}
+
 // ── tonight's defense (all from weekly rows: no look-ahead) ─────────────
 
 export interface DefFact {
@@ -647,7 +699,12 @@ export interface DefFact {
   n: number;
   /** Games it is built on. */
   games: number;
+  /** Shares its value with another defense (rank words read "tied …"). */
+  tied: boolean;
 }
+
+/** A DefFact's rank in words: "5th-fewest", "tied fewest". */
+export const defRank = (d: DefFact, convention: RankConvention = 'defense') => rankWords(d.rank, d.n, convention, d.tied);
 
 type Positions = PropPosition | readonly PropPosition[];
 const asList = (p: Positions): readonly PropPosition[] => (typeof p === 'string' ? [p] : p);
@@ -686,8 +743,18 @@ function rankDefenses(f: PropFacts, positions: Positions, value: (rows: Partial<
     vals.push([def, v]);
     games.set(def, win.length);
   }
+  return rankedFacts(vals, games);
+}
+
+/** Ranks per-game values (#1 = the least) into DefFacts. */
+function rankedFacts(vals: Array<readonly [string, number]>, games: ReadonlyMap<string, number>): Map<string, DefFact> {
   const ranked = rankAll(vals, false);
-  return new Map(vals.map(([def, v]) => [def, { perGame: v, rank: ranked.get(def)?.rank ?? 0, n: vals.length, games: games.get(def) ?? 0 }]));
+  return new Map(
+    vals.map(([def, v]) => {
+      const r = ranked.get(def);
+      return [def, { perGame: v, rank: r?.rank ?? 0, n: vals.length, games: games.get(def) ?? 0, tied: r?.isTied ?? false }] as const;
+    }),
+  );
 }
 
 export interface DefQuery {
@@ -721,8 +788,47 @@ export function leagueAvg(f: PropFacts, q: DefQuery): number | null {
   return mean([...rankDefenses(f, q.positions, valueFn(q), n, min).values()].map((d) => d.perGame)) ?? null;
 }
 
-/** "5.5 · 2nd-most". */
-export const defText = (d: DefFact, f: (n: number) => string = avg1) => `${f(d.perGame)} · ${rankWords(d.rank, d.n, 'defense')}`;
+/** "5.5 · 2nd-most" ("0.0 · tied fewest" when several defenses share the value). */
+export const defText = (d: DefFact, f: (n: number) => string = avg1) => `${f(d.perGame)} · ${defRank(d)}`;
+
+// ── team-level box scores (defenseLog; B-qb, promoted in Part C) ─────────
+
+/** A per-game box-score number a defense allowed (or made: `int`). */
+export type LogKey = 'pass_yds' | 'pass_td' | 'int';
+
+/** One defense's box-score games before the prop's week, ascending. */
+export function logGames(f: Pick<PropFacts, 'bundle' | 'week'>, def: string): DefenseGame[] {
+  return f.bundle.defenseLog.filter((g) => g.team === def && g.week < f.week).sort((a, b) => a.week - b.week);
+}
+
+/** Every defense's per-game `key` over its season (or last `last` games), ranked (#1 = the least). Same min-games rule as `defFact`. */
+function logRanks(f: Pick<PropFacts, 'bundle' | 'week'>, key: LogKey, last?: number): Map<string, DefFact> {
+  const min = last === undefined ? CFG.minTeamGames : Math.max(CFG.minTeamGames, Math.ceil(last * HALF));
+  const vals: Array<readonly [string, number]> = [];
+  const games = new Map<string, number>();
+  for (const t of new Set(f.bundle.defenseLog.map((g) => g.team))) {
+    const all = logGames(f, t);
+    const win = last === undefined ? all : all.slice(-last);
+    if (win.length < min) continue;
+    vals.push([t, sumOf(win, (g) => g[key]) / win.length]);
+    games.set(t, win.length);
+  }
+  return rankedFacts(vals, games);
+}
+
+/** Tonight's defense on a box-score number (season or last N), ranked among every defense. */
+export const logFact = (f: Pick<PropFacts, 'bundle' | 'week' | 'opp'>, key: LogKey, last?: number): DefFact | null => logRanks(f, key, last).get(f.opp) ?? null;
+/** League average of a box-score number (the chart tick). */
+export const logLeague = (f: Pick<PropFacts, 'bundle' | 'week'>, key: LogKey): number | null => mean([...logRanks(f, key).values()].map((d) => d.perGame)) ?? null;
+/** A defense's box-score row for one week (null = none). */
+export const logWeek = (f: Pick<PropFacts, 'bundle'>, def: string, week: number): DefenseGame | null =>
+  f.bundle.defenseLog.find((g) => g.team === def && g.week === week) ?? null;
+
+/** A team's red-zone trips in one game = the trips the defense it faced allowed that week (null = unknown). */
+export function tripsOf(f: Pick<PropFacts, 'bundle' | 'team'>, week: number, team: string = f.team): number | null {
+  const opp = f.bundle.teamLog.find((t) => t.team === team && t.week === week)?.opp;
+  return opp ? (logWeek(f, opp, week)?.red_zone_att ?? null) : null;
+}
 
 /**
  * "vs passers", DERIVED (Round 04 A3): what a defense allowed to every receiving position
@@ -746,7 +852,9 @@ export const DERIVED = {
 
 /**
  * Passing allowed to QBs, REAL (Sleeper QB lines summed by the defense they faced; A2 + A3):
- * yards, attempts, completions, TDs, INTs (= picks the defense made).
+ * yards (gross: before sack yards), attempts, completions, TDs, INTs (= picks the defense made).
+ * The QB prop pages read these for pass yds / attempts / completions allowed, season AND last 6
+ * (Kobe 2026-12-14: real over derived, one source so a trend is never net-vs-gross).
  */
 export const QB_ALLOWED = {
   passYds: { positions: 'QB', num: (r: Partial<Record<PropPosition, AllowWeek>>) => allowed(r.QB, 'passYd') },
@@ -755,6 +863,8 @@ export const QB_ALLOWED = {
   passTds: { positions: 'QB', num: (r: Partial<Record<PropPosition, AllowWeek>>) => allowed(r.QB, 'passTd') },
   ints: { positions: 'QB', num: (r: Partial<Record<PropPosition, AllowWeek>>) => allowed(r.QB, 'passInt') },
   ydsPerAtt: { positions: 'QB', num: (r: Partial<Record<PropPosition, AllowWeek>>) => allowed(r.QB, 'passYd'), den: (r: Partial<Record<PropPosition, AllowWeek>>) => allowed(r.QB, 'passAtt') },
+  /** Completion % allowed (completions ÷ attempts). */
+  cmpPct: { positions: 'QB', num: (r: Partial<Record<PropPosition, AllowWeek>>) => allowed(r.QB, 'passCmp'), den: (r: Partial<Record<PropPosition, AllowWeek>>) => allowed(r.QB, 'passAtt') },
 } as const satisfies Record<string, DefQuery>;
 
 /** TDs allowed to a position per game (rush + rec; A3). */
@@ -1032,6 +1142,8 @@ export interface DefWeekRow {
   week: number;
   faced: string;
   allowed: string;
+  /** The `extra` allowed columns' cells, in order (empty when the config has none). */
+  extra: string[];
   who: WhoCell;
 }
 
@@ -1144,9 +1256,10 @@ export function buildChecks(cfg: MarketConfig, e: EvaluatedProp, bundle: LeansBu
       .reverse()
       .map((w): DefWeekRow => {
         const ctx: DefWeekCtx = { week: w.week, faced: w.team, rows: w.rows, f };
-        return { week: w.week, faced: w.team, allowed: d.allowed(ctx), who: d.who(ctx) };
+        return { week: w.week, faced: w.team, allowed: d.allowed(ctx), extra: (d.extra ?? []).map((c) => c.cell(ctx)), who: d.who(ctx) };
       });
-    def = { cols: ['W', 'Faced', d.allowedLabel, d.whoLabel], rows };
+    const whoLabel = typeof d.whoLabel === 'function' ? d.whoLabel(f) : d.whoLabel;
+    def = { cols: ['W', 'Faced', d.allowedLabel, ...(d.extra ?? []).map((c) => c.label), whoLabel], rows };
   }
 
   let top: TopRow;
