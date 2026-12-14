@@ -23,3 +23,8 @@ Kobe sees a black bar at the bottom of every page in the **home-screen app (PWA)
 ## Risks / cleanup
 - Public but unlinked except from About; `noindex`. No data, no storage, no third parties.
 - **Delete** `app/debug/`, `components/debug/`, `e2e/viewport.spec.ts` and the About link once the fix ships (to `_to-delete/` per repo rule).
+
+## Round 2: result 1 + toggles (branch `debug/viewport-toggles`)
+- Screenshot 1 (iPhone 14 Pro, home-screen app): `innerHeight` **793**, `screen` **852**, top safe area **59**: the page area is the screen minus the status bar but starts at the top, so the bottom 59pt is never drawn. Bars B/C/D/H (852 tall) were cut at 793, so taller shells alone can't fix it. `--app-h` read "(unset)": the launch script's value doesn't stick, and shells fall back to `100dvh` (793).
+- Added 2 toggles on the test page that set `<html>` height (`body` 100%) while it's open: **1** `100lvh`, **2** `calc(100% + env(safe-area-inset-top))`. The winner is the toggle that makes the B/C/D/H letters show at the bottom edge. e2e checks the toggles set and clear the `<html>` height.
+- Verified: `npm run check` + `npm run verify -- e2e/viewport.spec.ts` (types, lint, unit, build, the 6 viewport e2e runs).

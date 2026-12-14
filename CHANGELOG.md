@@ -7,7 +7,7 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 ## [Unreleased]
 
 ### Added
-- **Temporary screen-fit test page** (2026-12-13, branch `debug/viewport-test`): `/debug/viewport` (linked from About, not indexed) shows 8 full-height bars, one per height rule, over a gold page, plus the raw height numbers iOS reports. It's for finding the black bar at the bottom of the home-screen app before any fix. Remove after the fix ships.
+- **Temporary screen-fit test page** (2026-12-13, branch `debug/viewport-test`): `/debug/viewport` (linked from About, not indexed) shows 8 full-height bars, one per height rule, over a gold page, plus the raw height numbers iOS reports and 2 candidate-fix toggles (`100lvh`, `100% + top safe area`). It's for finding the black bar at the bottom of the home-screen app before any fix. Remove after the fix ships.
   - See: `docs/devnotes/2026-12-13-viewport-test.md`.
 - **Leans: RB receptions prop page + preview** (2026-12-13, branch `feat/rb-rec-prop-page`) — RB receptions props get prop-specific checks grouped Him / Matchup / What changed: rows that agree with the lean get a green outline, rows against it say "watch", facts stay plain (no lean → all facts). Tap a row to see what it means (one-time hint). Split callout ("Checks split: 3 agree, 5 to watch"), SF-vs-all-RBs season vs last 6, SF vs each receiver, week by week with the top RB each game, the fantasy tier folded and tagged "failed Round 02"; 2 columns on iPad. The game-screen card shows 3 lines (him · matchup · what changed). Display only — the lean is unchanged. Ranks read in words ("2nd-most").
   - See: `docs/devnotes/2026-12-13-rb-rec-prop-page.md`.
