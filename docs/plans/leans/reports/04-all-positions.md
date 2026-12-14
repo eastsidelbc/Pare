@@ -156,6 +156,257 @@ week columns, More stats, `mode`. Render one card: `render(createElement(PropCar
 
 _pending_
 
+### B-rb — RB rush yds · rush attempts · rush + rec yds · rec yds · anytime TD
+
+**Files:** `lib/leans/propChecks/rb.ts` (`RUSH_RB`, `CARRIES_RB`, `RUSH_REC_RB`, `REC_YD_RB`, `TD_RB` appended to `RB_CONFIGS`;
+`REC_RB` untouched) · `lib/leans/__tests__/propChecks.rb.test.ts` (43 tests) · `lib/leans/__tests__/fixtures/rb/corum-w14-rb.json` (217 KB).
+
+**Fixture:** `/api/leans/data?teams=LAR,SF` from local :4000 (Round 04 A data, weeks 1–13 final), W14 LAR @ SF (kickoff 21:25Z).
+Trimmed: LAR RBs + QBs (Corum, K. Williams, Rivers, Stafford, Bennett); allowWeeks RB for all 32 defenses + QB for LAR's
+opponents + every position for SF; allow RB (SF all); fpa QB + RB (QB = the played-weeks clock `rankFpa` reads); roleLog SF;
+teamLog / defenseLog / teamWeek whole. `_lines` = Corum's W14 book lines (`/api/leans/props?week=14`, unpriced);
+`_market` = `/api/leans/market?event=401873120` (SF +1.5 / 49.5 opener). Lines = the openers (game had started):
+rush 76.5 · carries 17.5 · rush + rec 96.5 · rec yds 15.5 · TD 0.5. All three lean props read **No lean** on the real lines,
+so the ✓ / ⚠ path is also tested on the same data at what-if lines (rush 115.5, rush + rec 120.5, rec yds 20.5 → v1 UNDER).
+
+| Prop | Mode | "—" / fallback |
+|---|---|---|
+| RB rush yds | lean | none |
+| RB rush attempts | data | none |
+| RB rush + rec yds | lean | none |
+| RB rec yds | lean | none |
+| RB anytime TD | data (`yes: td`) | Card line 4: goal-line (inside-10 / 5) carries don't exist (A4) → DECIDED fallback, implied points. Red-zone TD % allowed = "—" (0 of 386 cached box scores carry `red_zone_td`; a test proves it ranks once they do) |
+
+**Gate:** `tsc --noEmit` clean (whole repo at the time) · `eslint` rb.ts + test clean · vitest `propChecks.rb` 43/43,
+`propChecks.core` ✓, `leansCopy` ✓. **2 red by design** (Part A placeholders asserting rush yds:RB has no config):
+`propChecks.test.ts` "only rec:RB has a config so far…" and `propChecksRender.test.ts` "rush yds (RB) → no checks config …"
+(request 1).
+
+**Shared-change requests (Part C):**
+1. `lib/leans/__tests__/propChecks.test.ts` "only rec:RB has a config so far": replace the body with a market no group builds,
+   e.g. `const odd = evaluateProp(corumProp({ id: 'q', position: 'QB', stat: 'rec' }), CORUM_BUNDLE); expect(hasChecks(odd)).toBe(false);
+   expect(propChecks(odd, CORUM_BUNDLE, null)).toBeNull();` (keep the `propChecks(…, null, null)` line) and rename it "a market
+   with no config → null". `propChecksRender.test.ts` "rush yds (RB) → no checks config": delete `expect(hasChecks(e)).toBe(false);`
+   (it renders `PropDetailView` directly, so the rest still holds) or build `savedProp({ position: 'QB', stat: 'rec' })`.
+2. Optional: `WeeksSpec.def` takes one `allowed` column; DECIDED rush yds wants "RB car · RB rush yds allowed" as two. Meanwhile
+   one cell "16 · 46" under "RB car · yds". If wanted: `allowed` → `Array<{ label; cell(c) }>` + `ChecksWeeks` `defCols` from its length.
+
+**DECIDED conflicts resolved:**
+- RB anytime TD "Checks (9, all facts)" vs gallery round "▲ / ▼ per row on data-only props (TD: toward scoring)": gallery
+  round wins (later decision; same call as Part A for TE / QB TDs). Rows with a direction are claims; season TD rate stays a fact.
+- RB rec yds: "copy receptions" keeps card line 3 = snaps (receptions' line); gallery sample shows target share. Kept the copy.
+
+**Choices (decide-and-flag):** rush yds card line 2 (SF season + last 6) shows a badge only when both point the same way
+(draft: "mixed = fact"); same for rush attempts line 2. Season + last-6 defense rows share one tally idea (`defAllow` /
+`defCarries` / `defTd`). "Touches" counts = carries + catches; touch *shares* = carries + targets (v2's `usageTrend`, info text
+says so). Lead back = most carries (rush yds / attempts), most carries + catches (rush + rec), most catches (rec yds, Round 03 rule);
+name shown only when no other back could have had more. "Who scored" = names of SF's RB1 / RB2 cells with a TD that week
+("another RB" if the TD isn't theirs). Ladder step = core default (rush / combo / rec yds 5, carries 2).
+
+**Mockup differences (prop · what differs · why):**
+- Rush yds · SF week view has "RB car · yds" in one cell (gallery: RB YDS only) · DECIDED lists both, core has one column.
+- Rush yds / attempts / rush + rec · his week table has 6–8 columns (gallery shows 5) · DECIDED column lists (Result etc.); tight at 393px — check on iPhone.
+- Rush + rec · last-4 avg is a claim (gallery 'fact'), touches / game a fact · draft: one of v1's 3 checks; touch share already carries the usage idea.
+- Rec yds · card line 3 = snaps (gallery: target share) · DECIDED "copy receptions".
+- Anytime TD · line 4 = implied points (gallery: goal-line carries "if data exists") · no data (A4), DECIDED fallback.
+- Anytime TD · rows carry ▲ / ▼ (DECIDED "all facts") · gallery round.
+- All · sample numbers in the gallery; real Corum W14 numbers here (e.g. SF allows 70 RB rush yds, 6th-fewest).
+
+### B-wr — WR receptions · WR rec yds · WR anytime TD
+
+**Files:** `lib/leans/propChecks/wr.ts` (`REC_WR`, `REC_YD_WR`, `TD_WR` → `WR_CONFIGS`) · `lib/leans/__tests__/propChecks.wr.test.ts`
+(35 tests) · `lib/leans/__tests__/fixtures/wr/samuel-w14.json` (160 KB).
+
+**Fixture:** `/api/leans/data?teams=LAR,SF` from local :4000, fetched 2026-12-13, W14 LAR @ SF (SF home, kickoff 21:25Z).
+Trimmed to Deebo Samuel Sr. (5872, WR2) + Mike Evans (2216, WR1); WR allow / allowWeeks for all 32 defenses + every
+position for LAR; role log WR1–3 for all, full for LAR; fpa QB + WR; defenseLog LAR only. Lines = the feed's W14 openers
+(game started): Deebo rec 3.5 (v1 UNDER), rec yds 31.5 (v1 UNDER), anytime TD (unpriced); Evans rec yds 56.5 (no lean);
+Deebo rec 2.5 for a no-lean case. Game line = market opener SF +1.5 / 49.5 (checked on `/api/leans/market`).
+
+| Prop | Mode | "—" / fallback |
+|---|---|---|
+| WR receptions | lean | No WR1–3 label → card line 2 falls back to all WRs ("allows X WR rec / game, rank · Y last 6"); role row hidden, "His-role WR" cells empty |
+| WR rec yds | lean | same role fallback |
+| WR anytime TD | data (`yes: td`) | Red-zone TD % allowed = "—" (no `red_zone_td` in cached box scores, A4; fills in as the cache refreshes). Line 4: end-zone targets don't exist (A4) → DECIDED "(if the data exists)" = red-zone targets only |
+
+**Gate:** `tsc` no errors in my files · `eslint` wr.ts + test clean · vitest `propChecks.wr` 35/35, `propChecksRender` 15/15
+(before B-rb's rush config landed), `propChecks.core` 45/45. `propChecks.test.ts` "only rec:RB has a config so far" is red
+by design once Part B registers configs (request 1).
+
+**Shared-change requests (Part C):**
+1. `lib/leans/__tests__/propChecks.test.ts` "only rec:RB has a config so far": the WR line now fails (rec:WR exists). Replace
+   `expect(hasChecks({ prop: corumProp({ position: 'WR' }) })).toBe(false);` with
+   `expect(hasChecks({ prop: corumProp({ position: 'WR' }) })).toBe(true);` (or a market no group builds, e.g.
+   `corumProp({ position: 'WR', stat: 'rush_yd' })` → false). The rush:RB lines there + in `propChecksRender.test.ts` "other
+   markets keep today's layout" break on B-rb's config, not mine.
+2. Optional: `WeeksSpec.def.whoLabel: string | ((f: PropFacts) => string)` so the header can read "WR2 that game" (mockup).
+   In `buildChecks`: `const whoLabel = typeof d.whoLabel === 'function' ? d.whoLabel(f) : d.whoLabel;` and use it in `cols`.
+   Meanwhile: "His-role WR" (DECIDED wording).
+3. Optional: move my `minus` / `signed1` / `signedPct` helpers (real minus on negatives; "-0.0" → "0.0") into core — only air
+   yards go negative today (Deebo: −11 air yds W11).
+4. Not mine, seen while running `leansCopy.test.ts`: `lib/leans/propChecks/qb.ts` contains "underdog" (a banned sportsbook name).
+
+**DECIDED conflicts resolved:**
+- Rec yds card line 1: DECIDED "averages X yds, last 4 · median Y" vs gallery round "… · Y season, median → More stats" →
+  gallery (later) wins: line 1 = season; More stats opens with "Median · average this season". The HIM median check stays
+  (DECIDED checks list + mockup).
+- WR TD "Checks (9, all facts) · dots" vs gallery round 2 (▲ / ▼ + tally + bars) → gallery wins (same as Part A's flag): claims
+  carry ▲ / ▼; implied points + team target share stay facts, as in the mockup.
+- Role rows: mockup shows ✓ on "SF vs WR1s"; WR group notes + A4 label check (34%) → facts everywhere.
+
+**Calls made (flag for Kobe):** game script = one merged row ("Game script: SF +1.5 · 24.0 implied" · "may chase"), its way
+= v2 `spreadScript` (getting points → over for receivers); implied vs average is shown, not voted. Row kinds follow the
+mockup (targets, catch rate, snaps, aDOT, YAC = facts; rec yds target share = fact, air-yards share = the claim). TD
+"scoring" rows point by his scoring rate vs 50% (exactly 50% → no way); season + last-6 TDs allowed share one tally idea.
+watchStrength = default (first watch row; no frozen θ for WRs). Real-data oddity kept: Deebo W3 = 80 rec yds on 0 targets
+(Sleeper's line).
+
+**Mockup differences:**
+
+| Prop | What differs | Why |
+|---|---|---|
+| WR rec / rec yds | Role row + card line 2 have no ✓ | A4 label check: role rows are facts until tested |
+| WR rec / rec yds | Game script row reads "SF +1.5 · 24.0 implied" + "may chase" | Merged spread + implied (Claude review: one game-script row) |
+| WR rec / rec yds | Defense table header "His-role WR", not "WR1 that game" | `whoLabel` is a fixed string in core (request 2); DECIDED wording |
+| WR rec | His table: Tgt · Share · Snap · aDOT (mockup Tgt · Snap) | DECIDED columns |
+| WR rec yds | His table: Tgt · Rec · Air · aDOT · YAC = 8 columns (mockup Rec · aDOT) | DECIDED columns; Part C: check width at 393 px |
+| WR rec yds | "SF deep-vs-YAC" = two More rows (air yds allowed / WR target · YAC allowed / WR catch, ranked) | Two ranked numbers read clearer than one mixed row |
+| WR TD | Line 4 has no end-zone targets | Not in Pare's data (A4) |
+| WR TD | "Games with a TD, last 6" (mockup "TDs, last 6"); "Share of SF targets" is season → last 3 (mockup one %) | Value is games scored in; WHAT CHANGED shows a trend |
+| WR TD | His table adds Result | DECIDED columns |
+
+### B-te — TE receptions · TE rec yds · TE anytime TD
+
+**Files:** `lib/leans/propChecks/te.ts` (`REC_TE`, `REC_YD_TE`, `TD_TE` → `TE_CONFIGS`) · `lib/leans/__tests__/propChecks.te.test.ts`
+(32 tests) · `lib/leans/__tests__/fixtures/te/kittle-w14.json` (145 KB).
+
+**Fixture:** `/api/leans/data?teams=LAR,SF` from local :4000, fetched 2026-12-13, W14 LAR @ SF (SF home, kickoff 21:25Z).
+Trimmed to George Kittle (4217, SF TE1) + the two backup SF TEs (TE2 row); TE allow / allowWeeks / TE1 role cells for all 32
+defenses + every position + full role log for LAR; every team week (pass-rate ranks); fpa QB + TE; defenseLog LAR + SF.
+`_lines` = Kittle's W14 feed lines (unpriced). Lines used = the openers (game started): rec 3.5, rec yds 48.5, anytime TD 0.5.
+Both line props read v1 "No lean" → a ladder line (rec 5.5, same real data, v1 UNDER) tests the ✓ / ⚠ look. Game line = market
+opener SF +1.5 / 49.5 (checked on `/api/leans/market`).
+
+| Prop | Mode | "—" / fallback |
+|---|---|---|
+| TE receptions | lean | Routes run don't exist → "Targets per snap (rough stand-in for routes)" (DECIDED). TE2 = the busiest other TE in the bundle (role log names TE1 only) |
+| TE rec yds | lean | Defense table's "TE YAC allowed" column folded into the allowed cell ("TE yds · YAC": core has 4 fixed columns, request 2) |
+| TE anytime TD | data (`yes: td`) | Book % hidden (2026 feed unpriced). More stats "team red-zone trips" → red-zone targets + carries / game (offense trips don't exist, A4) |
+
+**Gate:** `tsc` 0 errors in my files (0 repo-wide at run time) · `eslint` te.ts + test clean · vitest `propChecks.te` 32/32,
+`propChecks.core` 45/45. `propChecks.test.ts` + `propChecksRender.test.ts` "rush yds / a WR → no config" fail on B-rb's / B-wr's
+configs (B-wr request 1), not TE. `leansCopy` fails on "underdog" in `qb.ts` (B-wr note 4).
+
+**Shared-change requests (Part C):**
+1. Optional: `DefFact.tied` (rankAll knows ties) and `defText` / `rankWords(…, tied)` → "tied fewest". Kittle TD: LAR allows 0.0 TE TDs
+   last 6, read "fewest" while several defenses share it.
+2. Optional (same as B-wr 2, bigger): let `WeeksSpec.def` take extra columns, e.g. `extra?: WeekCol<DefWeekCtx>[]` after
+   `allowed`, so TE rec yds shows "TE YAC allowed" as its own column (DECIDED). In `buildChecks`: `cols: ['W', 'Faced',
+   d.allowedLabel, ...(d.extra ?? []).map((c) => c.label), d.whoLabel]` + a `cells` array on `DefWeekRow` (and `ChecksWeeks` renders it).
+
+**DECIDED conflicts resolved:**
+- Rec yds card line 1: DECIDED "averages X yds, last 4 · median Y" vs gallery round "· Y season, median → More stats" → gallery
+  (later) wins on the card. The median stays once, as the HIM check (DECIDED checks); not repeated in More stats.
+- TE TD "Checks (9, all facts) · neutral dots" vs gallery round 2 (▲ / ▼ + tally + green = scored) → gallery wins (Part A's flag).
+  DECIDED lists 8 checks under "9"; built the 8 listed (= the mockup).
+- TE TD week columns aren't in its DECIDED block → "same as RB / WR anytime TD": his = TD · RZ tgt · Tgt · Result, LAR = TE TDs ·
+  who scored (mockup + WR DECIDED).
+
+**Calls made (flag for Kobe / Part C):**
+- "vs TE1s, last 6" = a **fact** (A4: "show role rows as facts until tested"; TE1 label off in 16–20% of games; matches B-wr).
+  Mockup shows ✓.
+- Card line 2 (season + last 6 allowed) points only when both windows rank on the same side, else plain (TE draft wording).
+- **Not consistent with B-wr:** TD "scoring rate" row points by last 6 vs season (Part A's `countLine` x); B-wr points by rate vs 50%.
+  Part C: pick one for RB / WR / TE / QB.
+- Defense rows read core `defFact` (weekly rows, no look-ahead), not v2 `mf.allow`; directions = rank half / trend; HIM avg +
+  median keep the v2 `l4Hits` / `medianEdge` signals (RB template).
+- More "points / game" = plain average (30.8); the implied-points row compares to the shrunk one (28.8) — info text says so.
+- How fold: TE receptions carries the "unders did better here (a hint, not proof)" line.
+
+**Mockup differences:**
+
+| Prop | What differs | Why |
+|---|---|---|
+| TE rec | "vs TE1s" row has no ✓ | A4 role-label finding: fact until tested |
+| TE rec | "Targets / game" + "Share of team TE targets" read season → last N (mockup one value / ✓ on targets) | Trend rows like RB; targets is a claim (trend) as in the mockup |
+| TE rec | His table: Tgt · Share · Snap · Tgt / snap · aDOT (mockup Tgt · Tgt/snap) | DECIDED columns |
+| TE rec yds | Defense cell "TE yds · YAC" (two numbers) instead of a 5th column | Core has 4 fixed columns (request 2) |
+| TE rec yds | His table: Rec · Tgt · aDOT · YAC · Snap (mockup Rec · YAC) | DECIDED columns; YAC = game total. Part C: check width at 393 px (8 columns) |
+| TE rec yds | YAC allowed is a fact (no badge) | Matches the mockup's data points; DECIDED gives no way |
+| TE TD | Line 4 (red-zone targets · TE red-zone share) is plain, not ▲ | A level with no baseline has no honest way to point |
+| TE TD | His table adds Result | WR / RB TD DECIDED columns ("same as") |
+| TE TD | More stats: "red-zone looks (targets + carries)" not "red-zone trips" | Offense trips not in Pare's data |
+
+### B-qb — QB rush yds · pass yds · attempts · completions · pass TDs · INTs · anytime TD
+
+**Files:** `lib/leans/propChecks/qb.ts` (`RUSH_YD_QB`, `PASS_YD_QB`, `PASS_ATT_QB`, `PASS_CMP_QB`, `PASS_TD_QB`, `PASS_INT_QB`,
+`ANYTIME_TD_QB` → `QB_CONFIGS`) · `lib/leans/__tests__/propChecks.qb.test.ts` (38 tests) ·
+`lib/leans/__tests__/fixtures/qb/allen-w14.json` (308 KB).
+
+**Fixture:** `/api/leans/data?teams=BUF,GB` from local :4000, fetched 2026-12-13, W14 BUF @ GB (weeks 1–13 done). Trimmed to
+Josh Allen (4984); role log GB + BUF only; fpa QB rows only; tables / teamWeek / defenseLog / teamLog kept whole (ranks
+among all 32 + v2 league averages need them). Lines = the feed's W14 openers (game started → openers): rush yds 30.5 · pass
+yds 225.5 · att 30.5 · cmp 19.5 · pass TD 1.5 · INT 0.5 · anytime TD (all unpriced). Game line = market opener GB −1.5 / 49.5
+(`/api/leans/market?event=401873122`) → BUF +1.5, implied 24.0. Rush yds at 30.5 = no v1 lean; a 45.5 line (v1 UNDER) proves ✓ / ⚠.
+
+**Gate:** `tsc` no errors in my files · eslint clean · vitest `propChecks.qb` 38 ✓, `leansCopy` 10 ✓, `propChecks` +
+`propChecksRender` green except the 2 Part A "only rec:RB has a config" tests (expected; Part C).
+
+**Per prop (mode · what's "—" / fallback):**
+- **Rush yds** · lean. Preview 4 lines, 10 checks, 2 charts (GB vs QBs + league tick; QBs vs RBs), his Car · RZ car, GB QB car ·
+  QB that game. "Low line, noisy" tag in More stats under 10 yds (DECIDED). Kneel-down game script = claim (⚠ when favored).
+- **Pass yds** · data. 10 checks. Season "pass yds allowed" = box score (team-level, as the draft table); last 6 = DERIVED (labeled).
+  Spread column → not shown (past spreads not in Pare).
+- **Attempts** · data. 8 checks, all "vs passers" numbers DERIVED (targets). His Pass % · Result; Spread not shown.
+- **Completions** · data. 10 checks (DERIVED completions / catch rate). Short-area share = RB + TE targets ÷ all targets (fact).
+  More stats: team aDOT **left out** (see open question 3).
+- **Pass TDs** · data. Counts, not averages ("Threw 2+ TDs in 1 of last 4 · 5 of 12"); count rows point vs 50%. Pass TDs allowed =
+  box score (exists, so no fallback needed). Team red-zone trips = the box-score trips of the defense he faced that week (real).
+- **INTs** · data, yes / no (`yes: int`), never a lean (test: no ✓ / ⚠ on any line). INTs made = box score. No ladder.
+- **Anytime TD** · data, yes / no. QB rush TDs allowed = `tdsAllowed('QB')`; key line 4 = his red-zone carries · share of the team's.
+
+**Shared-change requests for Part C (none blocking):**
+1. Promote the box-score ranker to core (qb.ts has a local copy): `logFact(f, key: 'pass_yds' | 'pass_td' | 'int', last?)` +
+   `logLeague(f, key)` — rank `bundle.defenseLog` per game, games before the week, `rankAll(vals, false)`, same min-games rule as
+   `defFact`. Also `tripsOf(f, week, team)` (offense red-zone trips via the opponent's defense row).
+2. `scriptRow` / `scriptLine` (game-script row + card line) look reusable for WR / TE too.
+
+**DECIDED conflicts resolved (later section wins):**
+- Line 1 "averages X, last 4 · median Y" (rush / pass yds DECIDED) → gallery "averages X, last 4 · Y season"; median stays a check row.
+- INTs "Checks (6, all facts)" and QB TD "neutral dots, all facts" → gallery round A7: claims with ▲ / ▼ (toward an INT / scoring)
+  + tally. Same call Part A made for TE / QB TD.
+- Pass-yds How fold says "no pressure, sacks or weather data": sacks now exist (A2) → howNote "No pressure or weather data in these checks."
+- Rush-yds game script: draft table = fact; gallery note = "watch" → claim.
+
+**Open questions for Kobe:**
+1. **Derived vs real (Part A note 6).** Real QB numbers would differ: GB pass yds allowed season = 195 (box score, net of sacks,
+   5th-fewest) · 212 (real QB_ALLOWED, 6th-fewest) · 212 (derived, 6th) · last 6 = 216 derived / 216 real. Mixing net season
+   with gross derived last 6 makes "195 → 216" look like a trend that is partly sack yards. Recommend: real `QB_ALLOWED` for
+   season + last 6 on pass yds / attempts / completions (attempts real 33.6 vs derived 31.2: targets miss throwaways + spikes).
+   Kept DECIDED meanwhile.
+2. Week tables drop "Spread" (pass yds / att / cmp / INT): past spreads aren't in Pare. OK, or show "—"?
+3. aDOT: Sleeper `rec_air_yd` reads like air yards on catches (BUF ≈ 4.0 per target), so team air ÷ targets isn't depth of
+   target. Left out until checked.
+4. QB rush yds test: swap the v1 fantasy tier for "QB rush yds allowed" (DECIDED) — not done here (lean math untouched).
+
+**Mockup differences (prop · differs · why):**
+
+| Prop | What differs | Why |
+|---|---|---|
+| Rush yds | "Carries / game" is a fact (mockup ✓) | No baseline to point against; the trend row (What changed) carries the direction |
+| Rush yds | Red-zone carries "season → last 3" (mockup one value) | Draft table row |
+| Rush yds | GB view: QB car · QB that game (mockup QB yds twice) | Avoids a duplicate column; QB carries is in the draft |
+| All passing | "Snap share, last 3" is a fact | Mockup shows it plain; QBs play ~100% |
+| Pass yds | His table Att · Cmp · Y/A (DECIDED adds Spread) | No past spreads |
+| Pass yds | Chart bar "Last 6 (derived)" + note on net vs gross | DECIDED source mix, labeled |
+| Pass att | His table Pass % · Result (no Spread) | No past spreads |
+| Cmp | More stats: no aDOT | Open question 3 |
+| Pass TD | His table Att · RZ trips (draft had RZ targets / carries / implied) | Mockup columns |
+| INT | Chart "GB INTs made" added (mockup none) | Draft: "only if the data exists" — it does |
+| INT / TD | Rows ▲ / ▼ instead of all facts | Gallery A7 (above) |
+| Anytime TD | "Games with a TD, season · last 6" one row (mockup season only) | Gives the row a direction (recent vs season), like TE TD |
+| Game script (all) | Card line "BUF +1.5, expected 24.0 pts → …" without "underdog" / "favorite" | "Underdog" is a banned sportsbook name (`leansCopy.test.ts`) |
+
 ## Part C — review, docs, verify
 
 _pending_
