@@ -23,6 +23,7 @@ import { leagueFormFor, leansForGame } from '@/lib/leans/evaluate';
 import LeansHeader, { type LeansView } from './LeansHeader';
 import LeansListView, { groupByDay } from './LeansListView';
 import { LeansShell } from './LeansShell';
+import { useKeepPlace } from './useKeepPlace';
 import { useWeekGames } from './useWeekGames';
 
 const clamp = (w: number) => Math.min(MAX_WEEK, Math.max(MIN_WEEK, w));
@@ -82,6 +83,10 @@ export default function LeansScreen() {
     const evaluated = matchups.flatMap((m) => buildGameProps(m, lines?.[m.id], bundle).map((p) => evaluateAutoProp(p, bundle)));
     return buildBoard(evaluated, new Map(matchups.map((m) => [m.id, m.kickoff.getTime()])), bundle?.completedWeeks ?? []);
   }, [propsState, matchups, lines, bundle]);
+
+  // Back from a game / prop: the list's scroll + carousel spot come back once both views'
+  // data (games, lines, bundle → board + carousel) has rendered.
+  useKeepPlace(mainRef, propsState !== 'loading');
 
   // Results: props graded once the week's stats are in, game leans once each game is final.
   const record = useMemo(

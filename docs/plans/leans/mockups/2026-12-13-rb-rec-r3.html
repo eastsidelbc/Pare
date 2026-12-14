@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corum prop mockups, round 3</title>
+<meta name="claude:search" content="Mockup round for a sports-stats app's player prop screens: a small prop preview card on the game screen and the full prop detail page. One clickable layout with two watch-out styles, each shown in an iPhone and an iPad frame side by side, with a standards scorecard, mentor notes and a decision log. Also called a design review board or screen comps.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--watch:#8b95a7;color-scheme:dark;--bg:#070a12;--panel:#0e1320;--line:#232c42;--ink:#f1f5f9;--sub:#94a3b8;--gold:#f5c842;--under:#fb7185;--bad:#f87171;--green:#22c55e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{max-width:1500px;margin:0 auto;padding:20px 20px 8px}
+.top h1{margin:0;font-size:34px;line-height:1.05;letter-spacing:-.5px}
+.top p{margin:6px 0 0;color:var(--sub);font-size:14px;max-width:760px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;max-width:1500px;margin:0 auto;padding:10px 20px;position:sticky;top:0;background:rgba(7,10,18,.94);z-index:9;border-bottom:1px solid var(--line)}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;background:var(--panel)}
+.seg button{border:0;background:none;min-height:40px;padding:0 14px;border-radius:999px;font-weight:700;font-size:13px;color:var(--sub)}
+.seg button[aria-pressed=true]{color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold);background:rgba(245,200,66,.1)}
+.bar .lbl{font-size:12px;color:var(--sub);font-weight:700}
+</style>
+<header class="top">
+  <h1>Corum prop: preview + full, round 3</h1>
+  <p>Round 3: layout A, two columns on iPad, signals in dark boxes, solid green = agrees, dashed = watch out, plain = fact. Toggle the watch-out color to compare. Pick a version and a screen; both devices update. Everything is clickable: tap the preview card, tap rows, open folds, switch Blake / SF. Numbers are Blake Corum receptions under 2.5, Week 14 LAR @ SF, from the local app and the Round 02 report.</p>
+</header>
+<nav class="bar" aria-label="Mockup controls">
+  <span class="lbl">Watch-out outline</span>
+  <div class="seg" id="ver"><button data-v="grey" aria-pressed="true">Dashed grey</button><button data-v="amber" aria-pressed="false">Dashed amber</button></div>
+  <span class="lbl">Screen</span>
+  <div class="seg" id="scr"><button data-s="pre" aria-pressed="true">Prop preview</button><button data-s="full" aria-pressed="false">Prop full</button></div>
+</nav>
+
+<style>
+.stage{max-width:1500px;margin:0 auto;padding:16px 20px 0}
+.devs{display:flex;gap:24px;align-items:flex-start;transform-origin:top left}
+.dv{display:flex;flex-direction:column;gap:6px}
+.dv>span{font-size:12px;color:var(--sub);font-weight:700}
+.frame{border-radius:30px;outline:1px solid #2a3450;background:#0a0d14;display:flex;flex-direction:column;overflow:hidden;position:relative;flex:none}
+.tb{height:44px;flex:none;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;font-size:13px;font-weight:800;text-align:center;border-bottom:1px solid #161c2b}
+.tb span{color:var(--sub);font-weight:700}
+.sc{flex:1;overflow-y:auto;padding:10px 12px 110px;scrollbar-width:none}
+.col{max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.two>div{display:flex;flex-direction:column;gap:10px}
+.nav{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:2px;padding:5px;border-radius:999px;background:rgba(3,4,8,.92);border:1px solid rgba(255,255,255,.12);z-index:3}
+.nav i{font-style:normal;font-size:11px;font-weight:700;color:#8b93a3;padding:10px 11px;border-radius:999px}
+.nav i.on{color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold);background:rgba(245,200,66,.1)}
+</style>
+<section class="stage" id="stage" aria-label="Device previews">
+  <div class="devs" id="devs">
+    <div class="dv"><span>iPhone 393 × 759</span><div class="frame" id="f-phone" style="width:393px;height:759px"></div></div>
+    <div class="dv"><span>iPad 834 × 1194</span><div class="frame" id="f-pad" style="width:834px;height:1194px"></div></div>
+  </div>
+</section>
+
+<style>
+/* app pieces */
+.c{background:linear-gradient(160deg,#141a28,#0f1420);border:1px solid #1f2638;border-radius:14px;padding:12px}
+.k{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--sub);margin:4px 2px 0}
+.hr{display:flex;align-items:center;gap:10px}
+.pos{width:34px;height:34px;flex:none;border-radius:999px;display:grid;place-items:center;font-size:11px;font-weight:800;background:rgba(52,211,153,.14);color:#6ee7b7}
+.nm{font-weight:800;font-size:15px}.mt{font-size:12px;color:var(--sub)}.mt b{color:#60a5fa}
+.ln{margin-left:auto;text-align:right}.ln small{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--sub)}.ln strong{font-size:20px;color:var(--under)}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:10px;border:1px solid var(--gold);background:rgba(245,200,66,.12);color:var(--gold);font-weight:800;font-size:13px}
+.lean{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;color:var(--sub)}.lean b{color:var(--ink)}
+.dots{display:flex;justify-content:space-between;padding:4px 6px}
+.dot{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--sub)}
+.dot b{color:var(--ink);font-size:12px}
+.d{display:inline-block;width:9px;height:9px;border-radius:99px;background:var(--green);flex:none}.d.m{background:none;box-shadow:inset 0 0 0 1.5px #6b7280}
+.rw{display:flex;align-items:center;gap:8px;min-height:44px;padding:2px 10px;border-radius:10px;font-size:12.5px;border:1px solid #1a2132;background:#06080d;margin:4px 0;cursor:pointer}
+.rw .rk{font-size:11px;color:var(--sub);font-weight:700;min-width:22px;text-align:right}
+.rw .l{flex:1;color:#cbd5e1}.rw .v{font-weight:800;white-space:nowrap}
+.rw.ag{border:1.5px solid var(--green)}
+.rw.bd{border:1.5px dashed var(--watch)}
+.rw.ft{border-color:#1f2638}
+.sub{font-size:10.5px;font-weight:800;letter-spacing:.12em;color:var(--gold);margin:8px 4px 0}.sub:first-child{margin-top:0}
+.side{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;align-items:stretch;padding:4px 0;border-top:1px solid #1a2132}.side:first-child{border-top:0}
+.side>b{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;letter-spacing:.14em;color:var(--gold);text-align:center;border-right:2px solid rgba(245,200,66,.35)}
+.bars .b.hl span:first-child{color:var(--gold);font-weight:800}
+.ck{color:var(--green);font-weight:800;margin-right:6px}
+.tag{font-size:11px;font-weight:700;color:var(--gold);border:1px solid rgba(245,200,66,.4);border-radius:6px;padding:1px 5px;margin-left:4px}
+.warn{border:1.5px dashed var(--watch)}
+.warn b{font-size:13px;color:var(--ink)}.warn p{margin:4px 0 0;font-size:12.5px;color:#cbd5e1}
+.meter{display:flex;height:8px;border-radius:4px;overflow:hidden;margin:8px 0 4px;background:#1a2132}
+.meter i{display:block;height:100%}
+.ml{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700}
+.legend2{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--sub);margin:2px 2px 0}.legend2 i{display:inline-block;width:18px;height:10px;border-radius:3px;vertical-align:middle;margin-right:4px;background:#06080d}
+.wb{display:flex;align-items:center;gap:8px;min-height:40px;padding:2px 10px;border-radius:10px;font-size:12.5px;border:1px solid #1a2132;background:#06080d;margin:4px 0;color:#cbd5e1}.wb b{color:var(--ink)}
+.hint{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink);background:rgba(245,200,66,.1);border:1px solid rgba(245,200,66,.35);border-radius:10px;padding:4px 4px 4px 10px}
+.hint span{flex:1}.hint button{border:0;background:none;width:36px;height:36px;color:var(--sub)}
+.grp{font-size:11px;font-weight:800;color:var(--gold);letter-spacing:.08em;margin:8px 2px 2px}
+.bars .b{display:grid;grid-template-columns:56px minmax(0,1fr) 120px;gap:8px;align-items:center;font-size:12px;padding:5px 0}
+.bars .t{height:10px;border-radius:5px;background:#1a2132;overflow:hidden}.bars .t i{display:block;height:100%;border-radius:5px}
+details.f{background:#0f1420;border:1px solid #1f2638;border-radius:12px}
+details.f summary{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px;font-weight:700;list-style:none;cursor:pointer}
+details.f summary::-webkit-details-marker{display:none}
+details.f summary::before{content:"›";color:var(--sub);transition:transform .15s}
+details.f[open] summary::before{transform:rotate(90deg)}
+details.f summary em{font-style:normal;color:var(--sub);font-weight:600;font-size:12px;margin-left:auto}
+details.f>div{padding:0 10px 10px}
+.mini{font-size:12.5px;color:#cbd5e1;padding:3px 0}.mini b{color:var(--ink)}
+.foot{font-size:10px;color:var(--sub);text-align:center;padding:8px 0}
+.wk{font-size:12px}
+.wk .h,.wk .r{display:grid;align-items:center;gap:2px;padding:0 6px}
+.wk .h{height:24px;font-size:10.5px;font-weight:800;letter-spacing:.08em;color:var(--sub);border-bottom:1px solid #1a2132}
+.wk .r{height:32px;border-top:1px solid #1a2132;font-weight:700;text-align:center}
+.wk .r>span:first-child{color:var(--sub);text-align:left}.wk .r>span:nth-child(2){text-align:left;font-weight:800}
+.wk .h>span{text-align:center}.wk .h>span:nth-child(-n+2){text-align:left}
+.vt{display:flex;border-radius:999px;padding:2px;border:1px solid rgba(255,255,255,.12);background:rgba(3,4,8,.9)}
+.vt button{border:0;background:none;min-height:32px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:700;color:#8b93a3}
+.vt button[aria-pressed=true]{color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-radius:999px;padding:3px;border:1px solid rgba(255,255,255,.12);background:rgba(3,4,8,.94);position:sticky;top:-10px;z-index:2}
+.tabs button{border:0;background:none;min-height:44px;border-radius:999px;font-size:13px;font-weight:700;color:#8b93a3}
+.tabs button[aria-pressed=true]{color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold);background:rgba(245,200,66,.1)}
+/* preview card */
+.pc{cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.pc .ln3{font-size:12.5px;color:#cbd5e1;display:flex;gap:6px;align-items:center;min-height:22px}
+.pc .ln3 b{color:var(--ink)}
+.pc .ln3.ag{border-left:3px solid var(--gold);padding-left:8px}.pc .ln3.bd{border-left:3px solid var(--bad);padding-left:8px}.pc .ln3.mx{border-left:3px solid #475569;padding-left:8px}
+.chip{font-size:11.5px;padding:4px 8px;border-radius:8px;border:1px solid #1f2638;color:#cbd5e1}.chip b{color:var(--ink)}
+.chip.ag{border-color:rgba(245,200,66,.6)}.chip.bd{border-color:rgba(248,113,113,.65)}
+.hero{display:flex;justify-content:space-between;align-items:center;padding:14px 6px 4px;font-weight:900;font-size:28px;letter-spacing:-.5px}
+.more{min-height:44px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--sub);border:1px dashed #2a3450;border-radius:12px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#121827;border-top:1px solid #2a3450;border-radius:20px 20px 0 0;padding:14px 16px 24px;box-shadow:0 -12px 40px rgba(0,0,0,.6);z-index:6}
+.sheet h3{margin:0;font-size:14px;color:var(--gold)}.sheet p{margin:8px 0 12px;font-size:13px;color:#cbd5e1;line-height:1.5}
+.sheet button{width:100%;min-height:44px;border-radius:10px;border:1px solid #2a3450;background:#0f1420;font-weight:700}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:5}
+</style>
+
+<style>
+.notes{max-width:1500px;margin:0 auto;padding:20px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){.notes{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.box h2{margin:0 0 6px;font-size:20px}
+.box h3{margin:14px 0 6px;font-size:14px;color:var(--gold)}
+.box p,.box li{font-size:14px;color:#cbd5e1}
+.box ul{margin:0;padding-left:18px}
+table.sc2{width:100%;border-collapse:collapse;font-size:13px}
+.sc2 th,.sc2 td{padding:7px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.sc2 th{color:var(--sub);font-size:12px}
+.pass{color:var(--green);font-weight:800}.warnc{color:#fbbf24;font-weight:800}
+.std{display:inline-block;font-size:11.5px;font-weight:700;color:#93c5fd;border:1px solid rgba(147,197,253,.4);border-radius:6px;padding:1px 6px;margin:2px 4px 2px 0}
+.rec{border-color:rgba(245,200,66,.5)}
+.log li{margin-bottom:4px}
+</style>
+<section class="notes">
+  <div class="box" id="vnote"></div>
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <div class="box rec">
+      <h2>Recommendation</h2>
+      <p><b>Dashed grey</b> for watch out. It keeps the screen to one signal color (green), and the dash does the warning. Amber reads as caution faster but adds a color, so pick it only if grey feels too quiet on your phone.</p>
+      <p>One judgment call: the preview’s matchup line is <b>plain</b> (fact), because half of it agrees (3.8 last 6) and half doesn’t (5.5 season).</p>
+      <p style="margin-bottom:0"><span class="std">Not color alone (WCAG 1.4.1)</span><span class="std">Card → detail consistency</span></p>
+    </div>
+    <div class="box">
+      <h2>Decision log</h2>
+      <ul class="log">
+        <li>Preview = card on the game screen; full = the page it opens. RB first, Corum receptions.</li>
+        <li>Preview: 3 lines (him · matchup · what changed); fantasy row and SF pass yds dropped; ranks in words.</li>
+        <li>No RB1 / RB2: SF vs all RBs, season and last 6.</li>
+        <li>Fantasy tier failed Round 02 for RBs: folded, tagged. Lean math unchanged until step 2.</li>
+        <li>Checks: agrees = gold outline, value only; against = soft red + ⚠; fact = plain.</li>
+        <li>No (i) buttons: tap a row to explain, one-time hint.</li>
+        <li>Week by week keeps today's dots + team colors; SF side = all RBs.</li>
+        <li>Round 1 pick: V1 stacked cards + V2 grouped data, in one checks card (HIM / MATCHUP / WHAT CHANGED), denser.</li>
+        <li>Rows: outline only, no fill. Chart bars stay filled.</li>
+        <li>SF vs each receiver: moved above the fantasy fold, as a bar chart.</li>
+        <li>Round 2 pick: A (header rows), 2 columns on iPad.</li>
+        <li>Agrees = solid green (hit-dot green); watch out = dashed outline, no red, no ⚠; fact = plain dark box.</li>
+        <li>Preview card back to today’s format: signals in dark boxes, fantasy tier bars removed.</li>
+        <li class="pending" style="color:var(--gold)">Open: grey or amber dashed. SF week view: "top RB that game" vs 2.5 OK?</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const INFO={
+ avg:['Receptions, last 4','His average catches over his last 4 games. The line is 2.5, so the UNDER needs 2 or fewer.'],
+ median:['Median','The middle number of his games this season: half above, half below. One big game moves it less than an average.'],
+ tgt:['Targets per game','Passes thrown his way each game. Receptions come from targets.'],
+ share:['Share of team targets','Of all passes LAR throws, the percent aimed at him. Season vs his last 3 shows if his role is growing.'],
+ snaps:['Snap share','Percent of LAR offensive plays he is on the field for. A jump usually means a bigger role.'],
+ back:['RB target share','Of the passes LAR throws to running backs, the percent that go to him: his slice of the RB pie.'],
+ allowS:['RB catches allowed, season','Catches SF gives up to all running backs per game this season, ranked against the other defenses.'],
+ allowR:['RB catches allowed, last 6','Same number, only SF’s last 6 games. Lower than the season = SF has gotten tougher on RBs lately, which helps the UNDER.'],
+ catchA:['Catch rate allowed to RBs','When a pass goes to a running back against SF, the percent that get caught.'],
+ implied:['Implied points','Points the pregame line expects LAR to score (from the spread and total), next to what LAR averages. More points expected usually means more plays.'],
+ pass:['Pass rate','Percent of LAR plays that are passes. A pass-heavy team gives backs more chances to catch.'],
+ catchR:['Catch rate · drops','Percent of his targets he catches, and catchable balls he dropped.']
+};
+const AG=[['Receptions, last 4 avg','1.8','avg'],['Median this season','1.5','median'],['SF RB catches allowed, last 6','3.8 · 11th-fewest','allowR']];
+const BD=[['Share of LAR targets, season → last 3','6% → 13%','share'],['Snaps, season → last 3','40% → 68%','snaps'],['SF RB catches allowed, season','5.5 · 2nd-most','allowS'],['SF catch rate allowed to RBs','89% · most','catchA'],['LAR implied points (avg 23.5)','25.5','implied']];
+const FT=[['Targets / game, season → last 4','2.2 → 2.8','tgt'],['Share of LAR RB targets, season → last 3','31% → 43%','back']];
+const GROUPS=[
+ ['HIM',[['ag',...AG[0]],['ag',...AG[1]],['ft',...FT[0]]]],
+ ['MATCHUP',[['bd',...BD[2]],['ag',...AG[2]],['bd',...BD[3]],['bd',...BD[4]]]],
+ ['WHAT CHANGED',[['bd',...BD[0]],['bd',...BD[1]],['ft',...FT[1]]]]
+];
+const HIS=[[13,'KC',2,2,'44%','83%','-3.0'],[12,'GB',2,3,'51%','74%','-3.3'],[10,'ARI',3,4,'29%','51%','0.0'],[9,'WAS',0,2,'19%','36%','0.0'],[8,'LAC',0,1,'23%','31%','0.0'],[7,'LV',1,1,'27%','44%','2.0'],[6,'ARI',2,2,'21%','28%','-1.5'],[5,'BUF',3,4,'12%','27%','1.0'],[4,'PHI',1,2,'9%','15%','1.0'],[3,'DEN',2,4,'14%','29%','0.3'],[2,'NYG',1,1,'22%','45%','-6.0'],[1,'SF',0,0,'18%','23%','—']];
+const SFW=[[13,4,3],[12,3,2],[11,4,1],[9,3,0],[6,5,2],[5,4,4]];
+const TC={KC:'#e31837',GB:'#ffb612',ARI:'#e0435f',WAS:'#e0506a',LAC:'#2aa3e8',LV:'#c4c8cb',BUF:'#4f86f7',PHI:'#14b8a6',DEN:'#fb6a2c',NYG:'#5b7fe8',SF:'#e04848'};
+
+let V='grey',S='pre',wk='his',tab='checks',hintOff=false;
+try{hintOff=localStorage.getItem('pare-mock-hint')==='1'}catch(e){}
+
+const rw=(cls,l,v,k)=>`<div class="rw ${cls}" data-k="${k}" role="button" tabindex="0"><span class="l">${l}</span><span class="v">${v}</span></div>`;
+const hint=()=>hintOff?'':`<div class="hint"><span>Tap any row to see what it means</span><button data-x="hint" aria-label="Dismiss hint">✕</button></div>`;
+const header=`<div class="c"><div class="hr"><span class="pos">RB</span><div><div class="nm">Blake Corum</div><div class="mt"><b>LAR</b> · @ SF · Receptions</div></div><div class="ln"><small>LINE</small><strong>▼ 2.5</strong></div></div></div>`;
+const leanRow=`<div class="lean"><span class="pill">↓ Data leans UNDER</span><span><b>Under in 3 of last 4</b> · 10 of 12 this season</span></div>`;
+const dots=(cells)=>`<div class="dots">${cells.map(([w,v,h])=>`<span class="dot"><b>${v}</b><i class="d ${h?'':'m'}"></i>W${w}</span>`).join('')}</div>`;
+const hitDots=`<div class="c">${dots([[7,1,1],[8,0,1],[9,0,1],[10,3,0],[12,2,1],[13,2,1]])}</div>`;
+const meter=`<div class="meter" aria-hidden="true"><i style="width:37.5%;background:var(--gold)"></i><i style="width:62.5%;background:var(--bad)"></i></div><div class="ml"><span style="color:var(--gold)">3 agree</span><span style="color:#fca5a5">⚠ 5 against</span></div>`;
+const why=`<div class="k">WHY — 3 OF 3 CHECKS AGREE</div><div class="c" style="padding:6px 8px"><div class="wb"><span class="ck">✓</span><span><b>3 of last 4</b> games under 2.5</span></div><div class="wb"><span class="ck">✓</span><span><b>10 of 12</b> under this season (83%)</span></div><div class="wb"><span class="ck">✓</span><span>Fantasy tier <b>Avoid #5</b> for RBs <span class="tag">failed Round 02</span></span></div></div>`;
+const checksFlat=`<div class="k">RB RECEPTIONS CHECKS</div>${hint()}<div class="c">${[...AG.map(r=>['ag',...r]),...BD.map(r=>['bd',...r]),...FT.map(r=>['ft',...r])].map(([c,l,v,k])=>rw(c,l,v,k)).join('')}</div>`;
+const checksGrouped=`<div class="k">RB RECEPTIONS CHECKS</div>${hint()}${GROUPS.map(([g,rows])=>`<div class="grp">${g}</div><div class="c" style="padding:6px">${rows.map(([c,l,v,k])=>rw(c,l,v,k)).join('')}</div>`).join('')}`;
+const split=`<div class="c warn"><b>Checks split: 3 agree, 5 watch out</b><p>History says under, and SF has allowed fewer RB catches lately (3.8 last 6 vs 5.5 season). But his role grew: 68% of snaps and 43% of LAR’s RB targets the last 3 games.</p></div>`;
+const sfBars=`<div class="k">SF VS ALL RBs · CATCHES / GAME</div><div class="c bars">${[['Season','5.5',92,'2nd-most','#64748b'],['Last 6','3.8',63,'11th-fewest','var(--green)']].map(([l,v,w,r,c])=>`<div class="b"><span>${l}</span><span class="t"><i style="width:${w}%;background:${c}"></i></span><span><b>${v}</b> <span style="color:var(--sub)">${r}</span></span></div>`).join('')}<div class="mini">Line is 2.5 for Blake alone. Ranks are out of 32 defenses.</div></div>`;
+const abbr=(t)=>`<span style="color:${TC[t]||'#cbd5e1'}">${t}</span>`;
+function week(){
+ const toggle=`<div class="vt" role="group" aria-label="Whose weeks"><button data-wk="his" aria-pressed="${wk==='his'}">Blake</button><button data-wk="sf" aria-pressed="${wk==='sf'}">SF</button></div>`;
+ const head=`<div class="hr" style="justify-content:space-between"><div class="k" style="margin:0">WEEK BY WEEK</div>${toggle}</div>`;
+ if(wk==='his'){const cols='28px minmax(0,1fr) minmax(0,1.3fr) repeat(4,minmax(0,.8fr))';
+  return `${head}<div class="c wk" style="padding:4px 0"><div class="h" style="grid-template-columns:${cols}"><span>W</span><span>OPP</span><span>REC</span><span>TGT</span><span>SHARE</span><span>SNAP</span><span>ADOT</span></div>${HIS.map(([w,o,r,t,s,sn,a])=>`<div class="r" style="grid-template-columns:${cols}"><span>${w}</span><span>${abbr(o)}</span><span style="display:flex;gap:5px;align-items:center;justify-content:center"><i class="d ${r<=2?'':'m'}"></i>${r}</span><span>${t}</span><span>${s}</span><span>${sn}</span><span>${a}</span></div>`).join('')}</div>`}
+ const cols='28px minmax(0,1fr) minmax(0,1.4fr) minmax(0,1.6fr)';
+ return `${head}<div class="c wk" style="padding:4px 0"><div class="h" style="grid-template-columns:${cols}"><span>W</span><span>FACED</span><span>RB REC</span><span>VS 2.5 (ALL RBs)</span></div>${SFW.map(([w,a,b])=>`<div class="r" style="grid-template-columns:${cols}"><span>${w}</span><span style="color:var(--sub)">—</span><span>${a}</span><span style="display:flex;gap:5px;align-items:center;justify-content:center"><i class="d ${b<=2?'':'m'}"></i>top RB ${b}</span></div>`).join('')}</div><div class="mini" style="font-size:11px;color:var(--sub)">SF weekly numbers here are sample placeholders; the build fills them in.</div>`;
+}
+const folds=(extra='')=>[
+ ['Fantasy matchup tier',`<div class="mini"><b style="color:var(--bad)">Avoid #5</b> · SF allows the 28th-most RB fantasy pts. PPR points, mostly rushing. In Round 02 it was a coin flip for RB props.</div>`,''],
+ ['More stats',`<div class="c" style="padding:6px">${rw('ft','LAR pass rate','54% · 16th-least','pass')}${rw('ft','Catch rate · drops','65% · 2','catchR')}</div>`,''],
+ ['SF vs each receiver role',`<div class="mini">vs WR1s 5.7 · WR2s 3 · WR3s 2.8 · TE1s 5 · RBs 3.8 (last 6). Mostly for WR / TE props.</div>`,''],
+ ['Blake Corum vs SF',`<div class="mini">Opens the player-vs-defense view.</div>`,'player vs defense'],
+ ['LAR vs SF',`<div class="mini">Opens the team Compare bars.</div>`,'team compare'],
+ ['How Pare makes a lean',`<div class="mini">A lean shows only when all 3 checks agree. Info only, not betting advice.</div>`,'']
+].map(([t,b,n])=>`<details class="f"><summary>${t}<em>${n}</em></summary><div>${b}</div></details>`).join('')+extra;
+const FOOT=`<div class="foot">21+ · Info only, not betting advice · Gambling problem? 1-800-GAMBLER</div>`;
+
+const legend=`<div class="legend2"><span><i style="border:1.5px solid var(--green)"></i>agrees with the lean</span><span><i style="border:1.5px dashed var(--watch)"></i>watch out</span><span><i style="border:1px solid #1a2132"></i>fact</span></div>`;
+const checksA=`<div class="k">RB RECEPTIONS CHECKS</div>${legend}${hint()}<div class="c" style="padding:8px">${GROUPS.map(([g,rows])=>`<div class="sub">${g}</div>${rows.map(([c,l,v,k])=>rw(c,l,v,k)).join('')}`).join('')}</div>`;
+const recvChart=`<div class="k">SF VS EACH RECEIVER · CATCHES / GAME, LAST 6</div><div class="c bars">${[['WR1s','5.7',95,''],['TE1s','5',83,''],['RBs (all)','3.8',63,'hl'],['WR2s','3',50,''],['WR3s','2.8',47,'']].map(([l,v,w,h])=>`<div class="b ${h}"><span>${l}</span><span class="t"><i style="width:${w}%;background:${h?'var(--gold)':'#64748b'}"></i></span><span><b>${v}</b></span></div>`).join('')}<div class="mini">WR / TE bars = one player in that role. RBs = all backs combined (Blake’s group).</div></div>`;
+const foldsR2=()=>[
+ ['Fantasy matchup tier',`<div class="mini"><b>Avoid #5</b> · SF allows the 28th-most RB fantasy pts. PPR points, mostly rushing. In Round 02 it was a coin flip for RB props.</div>`,'failed Round 02'],
+ ['More stats',`<div class="c" style="padding:6px">${rw('ft','LAR pass rate','54% · 16th-least','pass')}${rw('ft','Catch rate · drops','65% · 2','catchR')}</div>`,''],
+ ['Blake Corum vs SF',`<div class="mini">Opens the player-vs-defense view.</div>`,'player vs defense'],
+ ['LAR vs SF',`<div class="mini">Opens the team Compare bars.</div>`,'team compare'],
+ ['How Pare makes a lean',`<div class="mini">A lean shows only when all 3 checks agree. Info only, not betting advice.</div>`,'']
+].map(([t,b,n])=>`<details class="f"><summary>${t}<em>${n}</em></summary><div>${b}</div></details>`).join('');
+function full(dev){
+ const left=`${header}${leanRow}${hitDots}${why}${checksA}${split}`;
+ const right=`${sfBars}${recvChart}${week()}${foldsR2()}${FOOT}`;
+ if(dev==='pad') return `<div class="two" style="max-width:810px;margin:0 auto"><div>${left}</div><div>${right}</div></div>`;
+ return `<div class="col">${left}${right}</div>`;
+}
+function card(){
+ const head=`<div class="hr"><span class="pos">RB</span><div style="flex:1"><div class="nm" style="font-size:14px">Blake Corum</div><div class="mt"><b>LAR</b> · @ SF · Receptions</div></div><div class="ln"><small>LINE</small><strong style="font-size:17px">▼ 2.5</strong></div></div>`;
+ const lean=`<div class="lean"><span class="pill">↓ Data leans UNDER</span><span><b>Under in 3 of last 4</b> · 10 of 12 this season</span></div>`;
+ const rows=`<div>${[
+  ['ag','Blake averages <b>1.8</b> rec, last 4','—'],
+  ['ft','SF allows <b>5.5</b> RB rec / game · <b>3.8</b> last 6','2nd-most'],
+  ['bd','Snaps <b>40% → 68%</b>, last 3','—']
+ ].map(([c,l,r])=>`<div class="rw ${c}" style="cursor:inherit"><span class="l">${l}</span><span class="rk">${r}</span></div>`).join('')}</div>`;
+ return `<div class="c pc" data-go="full" style="gap:12px">${head}${lean}${dots([[7,1,1],[8,0,1],[9,0,1],[10,3,0],[12,2,1],[13,2,1]])}${rows}</div>`;
+}
+function game(dev){
+ const hero=`<div class="hero"><span style="color:#3b82f6">RAMS</span><span style="font-size:13px;color:var(--sub);font-weight:700">Week 14</span><span style="color:#e04848">49ERS</span></div>`;
+ const lines=`<div class="c" style="display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:12px"><div><div class="mt">SPREAD</div><b>LAR -1.5</b></div><div><div class="mt">TOTAL</div><b>49.5</b></div><div><div class="mt">ML</div><b>—</b></div></div>`;
+ const props=`<div class="k">PROPS · 6</div>${card()}<div class="more">5 more props</div>`;
+ if(dev==='pad') return `<div class="col">${hero}${lines}${props}${FOOT}</div>`;
+ return `<div class="col">${hero}${lines}${props}${FOOT}</div>`;
+}
+
+function render(){
+ [['phone','f-phone'],['pad','f-pad']].forEach(([dev,id])=>{
+  const f=document.getElementById(id);const keep=f.querySelector('.sc');const y=keep?keep.scrollTop:0;
+  const title=S==='pre'?`LAR @ SF <span>· Week 14</span>`:`Blake · Receptions <span>· Week 14</span>`;
+  f.innerHTML=`<div class="tb"><span>${S==='full'?'<button data-go="pre" aria-label="Back" style="border:0;background:none;width:44px;height:44px;color:var(--ink)">‹</button>':'‹'}</span><div>${title}</div><span></span></div><div class="sc">${S==='pre'?game(dev):full(dev)}</div><nav class="nav" aria-hidden="true"><i>Home</i><i>Compare</i><i class="on">Leans</i><i>Leaders</i><i>Fantasy</i></nav>`;
+  f.querySelector('.sc').scrollTop=y;
+ });
+ document.querySelectorAll('#ver button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===V));document.documentElement.style.setProperty('--watch',V==='amber'?'#f59e0b':'#8b95a7');
+ document.querySelectorAll('#scr button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S));
+ note();fit();
+}
+const NOTE={n:'Round 3 · A + dark boxes',d:'Prop preview is back in today’s card format: header, lean pill + record, hit dots, then the signals in dark boxes (the 3 lines: him · matchup · what changed). Fantasy tier bars removed from the card. Prop full: stacked cards, one grouped checks card (HIM / MATCHUP / WHAT CHANGED) with every signal in a dark box. Solid green = agrees with the lean (same green as the hit dots), dashed = watch out, plain = fact. No red, no ⚠. iPad: two columns. Toggle the watch-out outline between grey and amber at the top.',
+ sc:[['44pt targets','Rows 44px; card, folds, toggle ≥ 44px','pass'],['11pt min text','Sub-headers 10.5px, footer 10px','warnc'],['Contrast','Text ≥ 4.5:1; green and dashed outlines ≥ 3:1','pass'],['Grayscale / color-blind','Solid vs dashed = a shape difference, readable without color','pass'],['Colors','Green (agrees) + grey or amber (watch) + gold accents only','pass'],['Preview → full match','Same dark boxes and outlines on card and page','pass']],
+ m:'Like road lines: solid means go, dashed means pay attention. Even without color you know which is which.',
+ t:['Not color alone (WCAG 1.4.1)','Card → detail consistency','Adaptive iPad layout']};
+const NOTES={grey:NOTE,amber:NOTE};
+function note(){
+ const x=NOTES[V];
+ document.getElementById('vnote').innerHTML=`<h2>${x.n}</h2><p>${x.d}</p><h3>Scorecard vs standards</h3><table class="sc2"><thead><tr><th>Check</th><th>Result</th><th></th></tr></thead><tbody>${x.sc.map(([a,b,c])=>`<tr><td>${a}</td><td>${b}</td><td class="${c}">${c==='pass'?'PASS':'WATCH'}</td></tr>`).join('')}</tbody></table><h3>Mentor note</h3><p>${x.m}</p><p>${x.t.map(t=>`<span class="std">${t}</span>`).join('')}</p>`;
+}
+function fit(){
+ const st=document.getElementById('stage'),dv=document.getElementById('devs');
+ const need=393+24+834,avail=st.clientWidth-40,sc=Math.min(1,avail/need);
+ dv.style.transform=`scale(${sc})`;dv.style.width=need+'px';st.style.height=(1194+26)*sc+20+'px';
+}
+document.getElementById('ver').addEventListener('click',e=>{const b=e.target.closest('button');if(b){V=b.dataset.v;render()}});
+document.getElementById('scr').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S=b.dataset.s;render()}});
+function sheet(f,k){f.querySelectorAll('.sheet,.dim').forEach(x=>x.remove());const [t,d]=INFO[k];f.insertAdjacentHTML('beforeend',`<div class="dim"></div><div class="sheet" role="dialog" aria-label="${t}"><h3>${t}</h3><p>${d}</p><button data-x="sheet">Got it</button></div>`);f.querySelector('[data-x=sheet]').focus()}
+document.getElementById('devs').addEventListener('click',e=>{
+ const f=e.target.closest('.frame');if(!f)return;
+ const go=e.target.closest('[data-go]');if(go){S=go.dataset.go;render();return}
+ const x=e.target.closest('[data-x]');if(x){if(x.dataset.x==='hint'){hintOff=true;try{localStorage.setItem('pare-mock-hint','1')}catch(err){}render()}else f.querySelectorAll('.sheet,.dim').forEach(n=>n.remove());return}
+ if(e.target.classList.contains('dim')){f.querySelectorAll('.sheet,.dim').forEach(n=>n.remove());return}
+ const w=e.target.closest('[data-wk]');if(w){wk=w.dataset.wk;render();return}
+ const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;render();return}
+ const r=e.target.closest('.rw[data-k]');if(r&&INFO[r.dataset.k])sheet(f,r.dataset.k);
+});
+document.getElementById('devs').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.rw[data-k]')){e.preventDefault();sheet(e.target.closest('.frame'),e.target.dataset.k)}});
+const ro=new ResizeObserver(fit);ro.observe(document.getElementById('stage'));
+render();
+}
+</script>
+</body>
+</html>

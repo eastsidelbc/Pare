@@ -7,19 +7,21 @@
 
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import ComparePane from '@/components/compare/ComparePane';
 import { useSharedNflStats } from '@/components/NflStatsProvider';
 import { DEFAULT_DEFENSE_METRICS, DEFAULT_OFFENSE_METRICS } from '@/lib/metricsConfig';
 import { buildGameProps, evaluateAutoProp, sortProps } from '@/lib/leans/autoProps';
-import { useGameMarket, useLeansBundle, useWeekPropLines, weekOfGameId } from '@/lib/leans/client';
+import { useGameMarketLoad, useLeansBundle, useWeekPropLines, weekOfGameId } from '@/lib/leans/client';
 import { leagueFormFor, leansForGame, propWhy } from '@/lib/leans/evaluate';
+import { pregameOdds, propChecks } from '@/lib/leans/propChecks';
 import MatchupCardSkeleton from '@/components/schedule/MatchupCardSkeleton';
 import type { LineKind } from './GameLinesCard';
 import GameView from './GameView';
 import LeansFooter from './LeansFooter';
 import { LeansShell, LeansTitleBar } from './LeansShell';
+import { useKeepPlace } from './useKeepPlace';
 import { useWeekGames } from './useWeekGames';
 
 export default function GameScreen({ gameId }: { gameId: string }) {
@@ -28,31 +30,44 @@ export default function GameScreen({ gameId }: { gameId: string }) {
   const matchup = matchups.find((m) => m.id === gameId) ?? null;
   const teams = useMemo(() => (matchup ? [matchup.away.abbr, matchup.home.abbr] : []), [matchup]);
   const { bundle } = useLeansBundle(teams);
-  const market = useGameMarket(matchup?.espnEventId ?? null);
+  const { market, settled: marketSettled } = useGameMarketLoad(matchup?.espnEventId ?? null);
   const { lines, state: linesState } = useWeekPropLines(week);
   const stats = useSharedNflStats();
 
   const [statsOpen, setStatsOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
   const [openLine, setOpenLine] = useState<LineKind | null>(null);
   const [offMetrics, setOffMetrics] = useState<string[]>(DEFAULT_OFFENSE_METRICS);
   const [defMetrics, setDefMetrics] = useState<string[]>(DEFAULT_DEFENSE_METRICS);
 
   const league = useMemo(() => (bundle && week != null ? leagueFormFor(bundle, week) : null), [bundle, week]);
   const leans = useMemo(() => (bundle && matchup && league ? leansForGame(bundle, matchup, league) : null), [bundle, matchup, league]);
+  // Prop cards: markets with a checks config (RB receptions) show their 3 preview lines (Round 03).
+  const odds = useMemo(() => (matchup ? pregameOdds(market, matchup.odds, matchup.away.abbr, matchup.home.abbr) : null), [market, matchup]);
   const props = useMemo(
     () =>
       matchup && bundle
-        ? sortProps(buildGameProps(matchup, lines?.[matchup.id], bundle).map((p) => evaluateAutoProp(p, bundle))).map((e) => ({ e, why: propWhy(e, bundle) }))
+        ? sortProps(buildGameProps(matchup, lines?.[matchup.id], bundle).map((p) => evaluateAutoProp(p, bundle))).map((e) => ({
+            e,
+            why: propWhy(e, bundle),
+            preview: propChecks(e, bundle, odds)?.preview ?? null,
+          }))
         : [],
-    [matchup, lines, bundle],
+    [matchup, lines, bundle, odds],
   );
+
+  const propsState = linesState === 'error' ? 'error' : lines && bundle ? 'ready' : 'loading';
+  // Back from a prop: the scroll spot + "Show all lines" come back once the props and the Market
+  // card (above them) have rendered.
+  useKeepPlace(mainRef, !!matchup && propsState !== 'loading' && marketSettled, { extra: () => ({ showAll }), onRestore: (p) => setShowAll(!!p.showAll) });
 
   const title = matchup ? `${matchup.away.abbr} @ ${matchup.home.abbr}` : 'Game';
   const header = <LeansTitleBar title={title} sub={week != null ? `Week ${week}` : undefined} />;
 
   if (!matchup) {
     return (
-      <LeansShell header={header}>
+      <LeansShell header={header} mainRef={mainRef}>
         <div className="flex flex-col px-3" style={{ gap: 8, paddingTop: 8 }}>
           {status === 'loading' ? (
             <MatchupCardSkeleton />
@@ -71,7 +86,7 @@ export default function GameScreen({ gameId }: { gameId: string }) {
   }
 
   return (
-    <LeansShell header={header}>
+    <LeansShell header={header} mainRef={mainRef}>
       <GameView
         market={market}
         matchup={matchup}
@@ -102,7 +117,9 @@ export default function GameScreen({ gameId }: { gameId: string }) {
           />
         }
         props={props}
-        propsState={linesState === 'error' ? 'error' : lines && bundle ? 'ready' : 'loading'}
+        propsState={propsState}
+        showAll={showAll}
+        onShowAll={setShowAll}
       />
     </LeansShell>
   );

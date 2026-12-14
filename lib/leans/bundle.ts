@@ -28,7 +28,7 @@ import { normalizeTeamAbbr } from '@/lib/teams';
 import { LEAN_CONFIG } from './config';
 import { selectPlayers } from './players';
 import type { RoleCandidate } from './roles';
-import { buildPropTables } from './tables';
+import { allowWeeksFor, buildPropTables } from './tables';
 import type { LeansBundle, LeansPlayer, TeamGame } from './types';
 
 /** Sleeper PPR as a scoring rule: every line already carries `pts_ppr`. */
@@ -110,7 +110,7 @@ export async function getLeansBundle(teams: readonly string[]): Promise<LeansBun
   const tables = data.tables && {
     ...data.tables,
     roleLog,
-    allowWeeks: Object.fromEntries(Object.entries(data.tables.allowWeeks).filter(([def]) => opps.has(def))),
+    allowWeeks: allowWeeksFor(data.tables.allowWeeks, opps),
     roles: Object.fromEntries(Object.entries(data.tables.roles).filter(([id]) => ids.has(id))),
     names: Object.fromEntries([...named].flatMap((id) => (data.names[id] ? [[id, data.names[id]]] : []))),
   };

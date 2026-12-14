@@ -92,12 +92,16 @@ export default function PrivacyPage() {
                 or app on your device. Clearing your browser data or deleting the app removes them.
               </p>
               <p style={{ color: 'var(--subtext)' }}>
-                Exactly three entries in your browser&apos;s local storage: <code>pare:favorites</code> (your teams and
+                Exactly four entries in your browser&apos;s local storage: <code>pare:favorites</code> (your teams and
                 their display settings), <code>pare:comparisons</code> (your open comparison tabs),{' '}
                 <code>pare:myteam</code> (if you use the Fantasy tab: your Sleeper username, your Sleeper user and
-                league IDs, and your Season / Last 4 choice). The Leans tab no longer stores anything: prop lines now come
-                from our server&apos;s sports data, and the old <code>pare:leans-props:v1</code> entry (prop lines you used
-                to type) is deleted from your device the next time you open Leans. Pare sets no cookies of its own.
+                league IDs, and your Season / Last 4 choice) and <code>pare:leans-tap-hint:v1</code> (only that you
+                closed the &quot;Tap any row&quot; tip on a Leans prop page). While a tab is open, Leans also keeps
+                where you scrolled on its lists in that tab&apos;s session storage (<code>pare:leans-place:v1:</code>
+                plus the page address), so Back returns you to the same spot; the browser clears it when the tab closes.
+                Prop lines come from our server&apos;s sports data, and the old <code>pare:leans-props:v1</code> entry
+                (prop lines you used to type) is deleted from your device the next time you open Leans. Pare sets no
+                cookies of its own.
               </p>
             </Section>
 

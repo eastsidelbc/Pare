@@ -100,6 +100,16 @@ export interface BuildTablesOptions {
   book?: RoleBook;
 }
 
+/**
+ * The per-request copy of `allowWeeks` (Leans bundle): every position for the `keep` defenses
+ * (the asked teams + their opponents), and RB weeks for EVERY defense — the RB prop page ranks
+ * tonight's defense's last-N RB allowance among all of them (Round 02 C1) and reads a back's
+ * share of his team's RB looks from his past opponents' weeks (C2). ≈ 45 KB raw for a season.
+ */
+export function allowWeeksFor(allowWeeks: PropTables['allowWeeks'], keep: ReadonlySet<string>): PropTables['allowWeeks'] {
+  return Object.fromEntries(Object.entries(allowWeeks).map(([def, byPos]) => [def, keep.has(def) ? byPos : byPos.RB ? { RB: byPos.RB } : {}]));
+}
+
 export function buildPropTables(allLines: readonly PlayerGameLine[], asOfWeek: number, opts: BuildTablesOptions = {}): PropTables {
   const lines = allLines.filter((l) => l.week < asOfWeek && playedGame(l));
   const book = opts.book ?? buildRoleBook(allLines);

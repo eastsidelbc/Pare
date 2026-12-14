@@ -20,6 +20,7 @@ import { isLean } from '@/lib/leans/autoProps';
 import { isOut } from '@/lib/leans/board';
 import type { GameLeans, LeagueForm } from '@/lib/leans/gameLean';
 import type { GameMarket } from '@/lib/leans/market';
+import type { PreviewLine } from '@/lib/leans/propChecks';
 import { formatKickoff, type Matchup } from '@/lib/schedule';
 import { getMatchupPalettes } from '@/lib/teamColors';
 import GameLinesCard, { type LineKind } from './GameLinesCard';
@@ -51,15 +52,34 @@ export interface GameViewProps {
   /** The inline Compare pane (container-built; shown while `statsOpen`). */
   compare: ReactNode;
   /** This game's props from the book feed, leans first (GameScreen sorts). Out / IR players are dropped here. */
-  props: ReadonlyArray<{ e: EvaluatedProp; why: WhyRow[] }>;
+  props: ReadonlyArray<{ e: EvaluatedProp; why: WhyRow[]; preview?: readonly PreviewLine[] | null }>;
   propsState?: 'loading' | 'ready' | 'error';
   /** Market facts (lib/leans/market.ts); the card hides while null. */
   market?: GameMarket | null;
+  /** "Show all N lines" — controlled by the container when given (Back restores it). */
+  showAll?: boolean;
+  onShowAll?: (v: boolean) => void;
 }
 
-export default function GameView({ matchup, leans, league, openLine, onToggleLine, statsOpen, onToggleStats, compare, props: bookProps, propsState = 'ready', market = null }: GameViewProps) {
+export default function GameView({
+  matchup,
+  leans,
+  league,
+  openLine,
+  onToggleLine,
+  statsOpen,
+  onToggleStats,
+  compare,
+  props: bookProps,
+  propsState = 'ready',
+  market = null,
+  showAll: showAllProp,
+  onShowAll,
+}: GameViewProps) {
   const { a, b } = getMatchupPalettes(matchup.away.name, matchup.home.name);
-  const [showAll, setShowAll] = useState(false);
+  const [ownShowAll, setOwnShowAll] = useState(false);
+  const showAll = showAllProp ?? ownShowAll;
+  const setShowAll = onShowAll ?? setOwnShowAll;
   // A player who is Out / on IR won't play: none of his lines are shown (same rule as the list board).
   const props = bookProps.filter(({ e }) => !isOut(e));
   const leaning = props.filter(({ e }) => isLean(e));
@@ -115,8 +135,8 @@ export default function GameView({ matchup, leans, league, openLine, onToggleLin
         <span id="props">Props</span>
       </LeansLabel>
       <div className="flex flex-col" style={{ padding: '0 4px', gap: 8 }}>
-        {shown.map(({ e, why }) => (
-          <PropCard key={e.prop.id} e={e} why={why} />
+        {shown.map(({ e, why, preview }) => (
+          <PropCard key={e.prop.id} e={e} why={why} preview={preview} />
         ))}
         {props.length > 0 && leaning.length === 0 && !showAll && (
           <p data-props-note style={{ ...LIST_CARD, padding: '12px 14px', fontSize: 12, fontWeight: 600, lineHeight: 1.45, color: 'var(--subtext)' }}>
@@ -126,7 +146,7 @@ export default function GameView({ matchup, leans, league, openLine, onToggleLin
         {hidden > 0 && (
           <button
             type="button"
-            onClick={() => setShowAll((v) => !v)}
+            onClick={() => setShowAll(!showAll)}
             aria-expanded={showAll}
             className="flex items-center justify-center touch-optimized active:opacity-70"
             style={{ ...LIST_CARD, minHeight: 44, gap: 6, fontSize: 12, fontWeight: 700, color: 'var(--gold-bright)' }}

@@ -22,9 +22,22 @@ const currentUrl = () => window.location.pathname + window.location.search;
 
 /**
  * `wide` = the Leans list (2 game cards / 2 tiers across on iPad, up to 1040px); pushed
- * screens keep the 600px column. `mainRef` = the scroller (the list resets it on a view switch).
+ * screens keep the 600px column, except `twoColumn` (the Round 03 prop page: 2 columns on
+ * iPad, up to 840px). `mainRef` = the scroller (the list resets it on a view switch).
  */
-export function LeansShell({ header, children, wide = false, mainRef }: { header: ReactNode; children: ReactNode; wide?: boolean; mainRef?: Ref<HTMLElement> }) {
+export function LeansShell({
+  header,
+  children,
+  wide = false,
+  twoColumn = false,
+  mainRef,
+}: {
+  header: ReactNode;
+  children: ReactNode;
+  wide?: boolean;
+  twoColumn?: boolean;
+  mainRef?: Ref<HTMLElement>;
+}) {
   useEffect(() => {
     entryUrl ??= currentUrl();
   }, []);
@@ -40,7 +53,7 @@ export function LeansShell({ header, children, wide = false, mainRef }: { header
           paddingBottom: 'calc(var(--nav-reserve) + 16px)',
         }}
       >
-        <div className={`mx-auto w-full ${wide ? 'max-w-[1040px]' : 'max-w-[600px]'}`}>{children}</div>
+        <div className={`mx-auto w-full ${wide ? 'max-w-[1040px]' : twoColumn ? 'max-w-[840px]' : 'max-w-[600px]'}`}>{children}</div>
         <SiteFooter />
       </main>
     </div>

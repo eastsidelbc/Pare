@@ -20,6 +20,15 @@ export const LABEL9: CSSProperties = {
   color: 'var(--subtext)',
 };
 
+/** 11px section label (Round 03 prop page: "RB RECEPTIONS CHECKS", "WEEK BY WEEK"). */
+export const LABEL11: CSSProperties = {
+  fontSize: 11,
+  fontWeight: 800,
+  letterSpacing: '0.12em',
+  textTransform: 'uppercase',
+  color: 'var(--subtext)',
+};
+
 /** Near-black bordered box for why-stats and the signal list (`.why`). */
 export const WHY_BOX: CSSProperties = {
   borderRadius: 'var(--radius-md)',
@@ -83,8 +92,37 @@ export function signalsTitle(result: Pick<LeanResult, 'verdict' | 'okCount'>): s
   return `Why no lean — signals split (${result.okCount} of ${n})`;
 }
 
-/** The three checks, always shown (DECISIONS §6). */
-export function SignalList({ result, title = true }: { result: Pick<LeanResult, 'verdict' | 'okCount' | 'signals'>; title?: boolean }) {
+/** Small gold tag after a check ("failed Round 02"). */
+export function CheckTag({ children }: { children: ReactNode }) {
+  return (
+    <span
+      data-tag
+      className="whitespace-nowrap"
+      style={{
+        marginLeft: 6,
+        padding: '1px 5px',
+        borderRadius: 'var(--radius-sm)',
+        border: '1px solid color-mix(in srgb, var(--gold) 45%, transparent)',
+        fontSize: 11,
+        fontWeight: 700,
+        color: 'var(--gold)',
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** The three checks, always shown (DECISIONS §6). `tags` = a small tag after a check, by index. */
+export function SignalList({
+  result,
+  title = true,
+  tags,
+}: {
+  result: Pick<LeanResult, 'verdict' | 'okCount' | 'signals'>;
+  title?: boolean;
+  tags?: Readonly<Partial<Record<number, string>>>;
+}) {
   return (
     <div className="flex flex-col" style={{ gap: 6 }}>
       {title && <div style={LABEL9}>{signalsTitle(result)}</div>}
@@ -111,6 +149,7 @@ export function SignalList({ result, title = true }: { result: Pick<LeanResult, 
             <span className="sr-only">{s.ok ? 'Yes: ' : 'No: '}</span>
             <span>
               <Bolded text={s.label} />
+              {tags?.[i] && <CheckTag>{tags[i]}</CheckTag>}
             </span>
           </li>
         ))}

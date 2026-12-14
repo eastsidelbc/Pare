@@ -47,6 +47,7 @@ export default function PropCarousel({ items }: { items: readonly BoardProp[] })
         <span style={{ fontSize: 12, color: 'var(--subtext)' }}>tap to see</span>
       </div>
       <div
+        data-carousel-scroller
         className="no-scrollbar -mx-4 flex scroll-px-4 overflow-x-auto px-4 md:-mx-6 md:scroll-px-6 md:px-6"
         style={{ gap: 10, scrollSnapType: 'x mandatory', touchAction: 'pan-x pan-y' }}
       >

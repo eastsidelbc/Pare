@@ -1,0 +1,185 @@
+# Leans plan — living doc
+
+> The shared notebook for Leans work between **Kobe**, **Claude (claude.ai — planner / reviewer)** and
+> **Claude Code (CC — builder)**. Started 2026-11-24 by Claude (claude.ai).
+> Background: `docs/devnotes/2026-10-23-leans-backtest.md`, `…-prop-engine-v2.md`, `…-prop-search-v3.md`,
+> lab pre-registration `docs/plans/2026-10-23-leans-lab/preregistration.md`.
+
+## How we work (read first, every time)
+
+1. Claude (claude.ai) writes a prompt → `docs/plans/leans/prompts/NN-<name>.md`.
+2. Kobe hands it to CC.
+3. CC does the work, writes the full output to `docs/plans/leans/reports/NN-<name>.md`, then **in this file**:
+   adds a short **CC report** entry under that round in the Round log (what ran, headline numbers, problems,
+   questions for Claude), and updates the Status board.
+4. Kobe says "check" → Claude reads this file + the report, adds a **Claude review** entry, writes the next prompt.
+
+Rules for everyone:
+- **Append, don't rewrite** someone else's entry. Date every entry (YYYY-MM-DD) and sign it (Claude / CC).
+- Only Kobe makes decisions. A decision goes in the Decisions log only after Kobe says so.
+- Every report includes a short **"What this means (plain English)"** section for Kobe.
+- Open questions go in the Open questions list with who should answer.
+
+## Goal
+
+Make Leans smarter without fooling ourselves:
+- **Track A — game leans** (spread / total / moneyline): move past "all 3 must agree". Test a K-of-N checklist and
+  a weighted score built from more signals (efficiency, rest, weather, injuries, market moves).
+- **Track B — prop leans**: checks that fit each market and position (WR receptions ≠ RB rush yards). Test
+  whether tailored checks should only change what's shown or change the lean itself.
+
+Honest expectation: game lines are the sharpest betting market. The realistic win is a lean that fires more than
+~4 times a season, doesn't lose money, and explains itself well. Profit isn't promised.
+
+## Decisions log (Kobe only)
+
+| Date | Decision |
+|---|---|
+| 2026-11-24 | Pick formulas by testing, metrics first: A/B/C variants for game leans and for props, graded on data; display is chosen after the numbers. |
+| 2026-11-24 | A new game formula goes live only after it passes the one-time 2025 + 2026 grade **and** forward-tests in the Tuesday lab. |
+| 2026-11-24 | Prop position checks: whether they're display-only or change the lean is decided by the A/B/C test. |
+| 2026-11-24 | Prop overs: keep showing them with their losing record tagged, for now; overs stay in the tests. |
+| 2026-11-24 | All Leans plans, prompts and reports live in `docs/plans/leans/` (this file = the living plan). |
+| 2026-12-13 | Prop page = **prop preview** (card on the game screen) + **prop full** (the page it opens). RB first (Corum receptions as the example), then WR / TE / QB with the same logic. |
+| 2026-12-13 | Prop preview: drop the fantasy-tier ("Avoid #N") row and the generic "opp allows pass yds" row; 3 prop-specific lines; ranks in words ("2nd-most"), not "#31". |
+| 2026-12-13 | RBs: no RB1 / RB2 split in matchup data (backfields rotate) — use all RBs combined. |
+| 2026-12-13 | Fantasy tier can stay a signal only if the RB test (Round 02) shows it helps. Lean math unchanged until then. |
+| 2026-12-13 | Prop full (RB rec, via the arranger artifact): prop-specific checks up top. (Outline colors superseded by the round-4 row below.) No (i) buttons: tap a row to see what it means, with a one-time hint. Ranks in words: top half "Nth-most", bottom half "Nth-fewest". Show SF season vs last 6. More stats trimmed per market. |
+| 2026-12-13 | Week by week keeps today's coding (green dot = hit on the lean's side, hollow ring = miss, team-colored abbr, Blake / SF toggle). SF view: the "RB2 that week" column becomes **top RB that game** (the back with the most catches vs SF), with a dot vs tonight's line. All-RB totals were rejected because they clear the line almost every game. |
+| 2026-12-13 | Prop design, RB receptions (mockup round 4 = the spec): V1 stacked cards; one checks card grouped HIM / MATCHUP / WHAT CHANGED; signals in dark boxes. Agrees with the lean = solid green outline (hit-dot green), the only outline. Points against = plain box + small grey "watch" word. Fact = plain. No red, dashes or symbols. SF vs each receiver = filled bar chart above the fantasy fold. iPad = 2 columns. Prop preview = today's card format (dark-box signals, 3 lines), fantasy tier bars removed. Shipped look must match today's card styling (design-system tokens, existing components). |
+
+## Status board
+
+| # | Step | Owner | Status |
+|---|---|---|---|
+| 0 | Lab health check (Mac mini pm2 `leans-lab` — is it running?) | CC on the Mac / Kobe | pending — part of prompt 01 if CC runs on the Mac |
+| 1 | **Metrics first**: data inventory, coverage, signal correlations, base rates, sample-size math | CC | **prompt ready — `prompts/01-metrics.md`** |
+| 2 | Pre-registration: lock variants, signal lists, scorecard, winner rule | Claude → Kobe OK | after 1 |
+| 3 | Build the variants + no-look-ahead tests | CC | after 2 |
+| 4 | Grade once: tune 2024 → grade 2025 + 2026 | CC | after 3 |
+| 5 | Pick winners from the scorecard | Kobe | after 4 |
+| 6 | Forward test in the Tuesday lab | lab | after 5 |
+| 7 | Mockup rounds: how strength + checks look | Claude | after 5 (can overlap 6) |
+| 8 | Build + ship, with its record on screen | CC | after 6 passes + Kobe OK |
+| side | Prop overs: record tag in the UI | CC | queued (small, separate prompt) |
+| 02 | **RB prop signals**: does the fantasy tier help? + new backfield signals | CC (PC) | **done 2026-12-13 — `reports/02-rb-signals.md`** (branch `research/rb-signals`, local) → Claude review |
+| 03 | **RB receptions prop page** (preview + full) + back-scroll fix + pregame implied pts | CC (PC) | **built 2026-12-13 — `reports/03-rb-rec-prop-page.md`** (branch `feat/rb-rec-prop-page`, local). Back-scroll: fixed. Odds check: not in-game odds; the page read the moving pregame line, now the opener. → Kobe checks iPhone + iPad, then verify + ship |
+| side | Other RB props, then WR / TE / QB (agents → one .md, Claude reviews) | Claude + Kobe | after 03 ships |
+
+## Test design — DRAFT (locked at step 2, after the metrics)
+
+### Data split
+- **Tune:** 2024 regular season (weights, thresholds, cut points).
+- **Grade (once):** 2025 + 2026 weeks 1 → last all-final week before the grade. Pooled + per season.
+- **Forward:** later 2026 weeks in the Tuesday lab.
+- Why: trying several formulas and keeping the best one on the same data always "finds" a winner (the best of
+  many coin-flippers looks skilled). Tune on one set, grade on another, then prove it on games nobody has seen.
+
+### Track A — game-lean variants
+| Id | Name | How it decides |
+|---|---|---|
+| G-A | Control | today's v1 (`lib/leans/gameLean.ts`): 3 checks, all must agree |
+| G-B | Checklist | the expanded signal set, equal votes; leans when ≥ k of the signals with data agree (k tuned on 2024) |
+| G-C | Weighted | the expanded signal set, weights learned (ridge logistic, `lib/formulas/logistic.ts`); Strong / Lean / Split cut points tuned on 2024 |
+
+Candidate signals (final list after step 1 coverage + correlation):
+
+| Group | Signal | Spread / ML | Total |
+|---|---|---|---|
+| Form | last-4 point margin; season point differential (v1's) | ✓ | |
+| Efficiency | yards per play (off + def), 3rd-down %, red-zone TD % | ✓ | ✓ |
+| Turnovers | turnover margin (mostly luck → "fade the lucky team") | ✓ | |
+| Scoring env. | points scored + allowed, last 4 + season | | ✓ |
+| Situation | rest days (short week / off bye), home / away, travel | ✓ | |
+| Injuries | starting QB change / out | ✓ | ✓ |
+| Weather | wind gusts ≥ 15 mph, outdoors only | | ✓ |
+| Market | line moved since open; sits on a key number (3 / 7; totals 41 / 44 / 47 / 51) | ✓ | ✓ |
+
+Not used: ESPN's own win model (their prediction, not data). EPA — not in ESPN; nflverse has it free but needs a
+licensing check first (parked).
+
+### Track B — prop variants
+| Id | Name | How it decides |
+|---|---|---|
+| P-A | Control | today's v1 (`lib/leans/propLean.ts`): last 4, season %, PPR matchup tier — all agree |
+| P-B | Tailored checklist | per-market checks (table below), all must agree |
+| P-C | Tailored weighted | the same per-market checks, weights learned per market (far fewer inputs than v2's 14) |
+
+| Market | Tailored checks (all exist in `lib/leans/tables.ts` / `propSignals.ts` / `research/features.ts`) |
+|---|---|
+| WR / TE receptions | target share (season + last 3), defense's receptions allowed to the position, team pass rate, his last 4 vs the line |
+| WR / TE rec yards | target share + air-yards share (aDOT), defense's rec yds + YAC allowed to the position, game total, last 4 |
+| RB rush yards | carry share + snap %, defense's rush yds + yds / carry allowed, spread (favorites run more), last 4 |
+| RB receptions | target share, defense's RB receptions allowed, underdog script (spread) |
+| RB rush + rec | touch share, both allowances, spread |
+| QB rush yards | rush attempts / game, defense's QB rush yds allowed |
+| Anytime TD | red-zone share, implied team points, defense's TDs allowed to the position (priced one way — info only if too few) |
+
+### Scorecard (every variant × every line type / market)
+- Bets (n) and leans per week
+- Hit % with its 95% range (Wilson)
+- ROI at the real price (2026 is unpriced → −110; real under prices are often worse)
+- One-sided p vs break-even (52.38% at −110)
+- vs Control on the **same games**
+- vs a blanket bet (always favorite / always home / always under / always over)
+- Games: did the line move toward our side from open → close (a CLV-style check)
+- Weighted variants: calibration (Brier score)
+- Overs and unders reported separately
+
+**Winner rule (draft):** ≥ 60 graded bets; ROI above Control's on the same games; above the blanket bet; if two
+variants are within noise of each other, the simpler one wins. A grade alone never ships — the lab must pass too.
+
+### Watch-outs
+- **No look-ahead:** every input must be known before kickoff — a test must prove it. Known trap: ESPN prop
+  `current` moves after kickoff → grade on `open`.
+- **Injury history:** Sleeper injury tags are current-only; historical "QB out" must be derived (step 1 checks how).
+- **Weather:** ESPN weather is pregame-only; check coverage on finished games.
+- **Double-counting:** correlated signals (e.g. last-4 average and last-4 hits) inflate confidence → step 1
+  correlation matrix.
+- **Small samples:** ~270 games a season. Proving a 3-point edge (55.4% vs 52.4%) takes ~1,700 bets at standard
+  confidence — more than all our games combined. The test can show a formula isn't bad and roughly how good it
+  is; it can't prove a small edge. Read ranges, not just hit %.
+- **Multiple tries:** every extra variant is another lottery ticket. Variants are fixed at step 2 and graded once.
+
+## Open questions
+- (CC, round 01) Which candidate signals have enough history in 2024 / 2025 / 2026 to be usable?
+- (CC, round 01) Can a historical "starting QB out / changed" flag be built without look-ahead?
+- (Kobe, after round 01) Anything to add to the signal list before it's locked?
+
+## Round log
+
+### Round 01 — Metrics first (2026-11-24)
+- **Prompt:** `prompts/01-metrics.md` (Claude, 2026-11-24)
+- **CC report:** _pending_
+- **Claude review:** _pending_
+
+### Round 02 — RB prop signals (2026-12-13)
+- **Prompt:** `prompts/02-rb-signals.md` (Claude, 2026-12-13). Trigger: Corum W14 rec UNDER 2.5 — fantasy tier says
+  "Avoid", SF's RB-catch numbers say soft. Tests fantasy tier vs stat-specific matchup + all-RB backfield signals.
+  2025 was graded once in Oct → "seen"; 2026 = clean hold-out.
+- **CC report (2026-12-13, CC):** `reports/02-rb-signals.md`. θ tuned on 2024 only, frozen at `beb741f` before grading; 2026 = weeks 1–13 (−110).
+  - **Fantasy tier: no, in all 4 RB markets.** Rushing: it mostly copies `oppAllow` (ρ 0.67–0.89), and swapping it for `oppAllow` (B3) beats v1 on rush-yd unders in all 3 seasons (+24.5 / +25.8 / +7.7% vs +14.4 / −6.9 / +0.2%). Receptions: ρ with RB catches allowed is only 0.06–0.27; alone it loses both sides.
+  - **Corum-type disagreements (`rec:RB`, 36–48% of props): tier side 123-130 = coin flip.** Corum himself: 7 signals under, 6 over. SF's last 6 games (C1) are stingy (#11), not generous (#31 on the season); his role grew (snaps 40% → 68%).
+  - Best per market (him · matchup · changed) are in the report. Strongest: `oppAllow` rush-yd under (+16.4 / +17.3%), C1×C2 rush-yd under, C1 + C2 on rush+rec under. Nothing beats chance overall: **404 tests, 11 ✓ vs ≈ 20 by luck.** Overs still lose.
+  - RB1 / RB2 evidence: the "RB1" plays < 50% of snaps 23–26% of the time; the "RB2" plays ≥ 50% 12–13% of the time.
+  - Problems: C4 flags a role change on 46% of 2024 props vs 24–27% later (unexplained, maybe 2024 snap data). 2026 unders at −110 overstate ROI. No RB anytime-TD props to count.
+  - **Questions for Claude:** (1) Pre-register B3 (v1 with `oppAllow` in place of the tier) as a P-variant in step 2? (2) Preview "what changed" line for `rec` / `rec_yd`: no signal earned it, so show C2 as a plain fact or drop the line?
+- **Claude review (2026-12-13, Claude):** Report is clean: frozen before grading, leak test, honest lottery count, labels 2025 "seen".
+  - Agree: the tier fails Kobe's rule for RBs. Nothing is proven (11 ✓ vs ≈ 20 by luck), so no lean change here.
+  - (1) Yes: B3 becomes an RB P-variant at step 2 (Kobe to OK). (2) Show C2 as a plain fact with no side arrow; the 3rd line stays "what changed", unclaimed.
+  - New finding to carry: SF's season RB-catch allowance (5.5, #31) and its last-6 (3.8, #11) disagree → the page should show both, not just the season number.
+  - Possible bug (not verified): the live prop page showed LAR implied points 20.5; the W14 open is 25.5 (LAR −1.5, total 49.5). The page may read in-game odds once a game starts. Check before the redesign.
+  - Anytime TD (RB) can't be graded at all (no feed history) → info only.
+  - C4: don't use until the 2024 snap-data question is answered.
+
+### Round 03 — RB receptions prop page (2026-12-13)
+- **Prompt:** `prompts/03-rb-rec-prop-page.md` (Claude, 2026-12-13). Build of the round-4 mockup for `rec:RB` (display only,
+  lean math unchanged), tier bars off every prop card, Back keeps the scroll spot, prop page uses the pregame line.
+- **CC report (2026-12-13, CC):** built all 5 phases; `reports/03-rb-rec-prop-page.md` (files, fixture, mockup diffs, what to check).
+  - Real Corum W14 data = the spec exactly: 3 agree / 5 watch / 2 fact, same rows and numbers (fixture `__tests__/fixtures/corum-w14.json`).
+  - Data gap fixed: the bundle trimmed `allowWeeks` to 2 teams, so C1's rank ("11th-fewest") and C2 couldn't fill live. Now RB weeks ship for all 32 defenses (+~6 KB gzip).
+  - Odds: no in-game odds reach the page (ESPN sends none live). The 20.5 = the pregame line after it moved (open LAR −1.5 / 49.5 → SF −4.5 / 46.5). The research used the opener, so the prop page now reads it (25.5).
+  - Back keeps the list / game scroll + carousel + "Show all" (sessionStorage, restored only on Back). Tier bars off every card.
+  - Flags: privacy page updated (hint flag + session scroll spots); Step 0 found unrelated uncommitted files outside Leans (left alone).
+  - `npm run verify` not run (no browser driving); due before shipping.
+- **Claude review:** _pending_
