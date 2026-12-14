@@ -47,7 +47,7 @@ function bars(screenH: number | null): Bar[] {
  */
 type FixMode = 'off' | 'lvh' | 'safeTop';
 const FIXES: { mode: FixMode; label: string; html: string; rule: string }[] = [
-  { mode: 'off', label: 'Off', html: '', rule: 'today' },
+  { mode: 'off', label: 'Off', html: '', rule: 'the shipped CSS (globals.css, home-screen app only)' },
   { mode: 'lvh', label: '1 · 100lvh', html: '100lvh', rule: 'html height 100lvh, body 100%' },
   { mode: 'safeTop', label: '2 · 100%+top', html: 'calc(100% + env(safe-area-inset-top))', rule: 'html height 100% + top safe area, body 100%' },
 ];

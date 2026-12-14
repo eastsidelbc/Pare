@@ -574,3 +574,13 @@
   .week-strip-row,
   .week-strip-row[data-hidden='true'] { transition: none; }
 }
+
+/* Home-screen app (PWA) full height. iOS sometimes launches a standalone web app with the
+   page area = screen minus the status bar (793 of 852 on iPhone 14 Pro) but drawn from the
+   top, leaving the bottom strip blank. A root as tall as the large viewport makes iOS use the
+   full screen; `100dvh` shells then fill it. Standalone only: Safari and the iOS app never
+   match. Measured with /debug/viewport: docs/devnotes/2026-12-13-viewport-test.md. */
+@media all and (display-mode: standalone) {
+  html { height: 100lvh; }
+  body { height: 100%; }
+}
