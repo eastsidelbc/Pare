@@ -56,11 +56,30 @@ export interface GameViewProps {
   propsState?: 'loading' | 'ready' | 'error';
   /** Market facts (lib/leans/market.ts); the card hides while null. */
   market?: GameMarket | null;
+  /** "Show all N lines" — controlled by the container when given (Back restores it). */
+  showAll?: boolean;
+  onShowAll?: (v: boolean) => void;
 }
 
-export default function GameView({ matchup, leans, league, openLine, onToggleLine, statsOpen, onToggleStats, compare, props: bookProps, propsState = 'ready', market = null }: GameViewProps) {
+export default function GameView({
+  matchup,
+  leans,
+  league,
+  openLine,
+  onToggleLine,
+  statsOpen,
+  onToggleStats,
+  compare,
+  props: bookProps,
+  propsState = 'ready',
+  market = null,
+  showAll: showAllProp,
+  onShowAll,
+}: GameViewProps) {
   const { a, b } = getMatchupPalettes(matchup.away.name, matchup.home.name);
-  const [showAll, setShowAll] = useState(false);
+  const [ownShowAll, setOwnShowAll] = useState(false);
+  const showAll = showAllProp ?? ownShowAll;
+  const setShowAll = onShowAll ?? setOwnShowAll;
   // A player who is Out / on IR won't play: none of his lines are shown (same rule as the list board).
   const props = bookProps.filter(({ e }) => !isOut(e));
   const leaning = props.filter(({ e }) => isLean(e));
@@ -127,7 +146,7 @@ export default function GameView({ matchup, leans, league, openLine, onToggleLin
         {hidden > 0 && (
           <button
             type="button"
-            onClick={() => setShowAll((v) => !v)}
+            onClick={() => setShowAll(!showAll)}
             aria-expanded={showAll}
             className="flex items-center justify-center touch-optimized active:opacity-70"
             style={{ ...LIST_CARD, minHeight: 44, gap: 6, fontSize: 12, fontWeight: 700, color: 'var(--gold-bright)' }}

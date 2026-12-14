@@ -66,19 +66,25 @@ export function fetchGameMarket(eventId: string): Promise<GameMarket | null> {
 }
 
 /** Market facts for one game (lib/leans/market.ts); null while loading, on failure, or with no ESPN event. */
-export function useGameMarket(eventId: string | null): GameMarket | null {
+/** The game's market facts + whether the request has settled (loaded or failed). */
+export function useGameMarketLoad(eventId: string | null): { market: GameMarket | null; settled: boolean } {
   const [loaded, setLoaded] = useState<{ id: string; market: GameMarket | null } | null>(null);
   useEffect(() => {
     if (!eventId) return;
     let alive = true;
     fetchGameMarket(eventId)
       .then((market) => alive && setLoaded({ id: eventId, market }))
-      .catch(() => {});
+      .catch(() => alive && setLoaded({ id: eventId, market: null }));
     return () => {
       alive = false;
     };
   }, [eventId]);
-  return loaded && loaded.id === eventId ? loaded.market : null;
+  const mine = loaded && loaded.id === eventId ? loaded : null;
+  return { market: mine?.market ?? null, settled: !eventId || mine !== null };
+}
+
+export function useGameMarket(eventId: string | null): GameMarket | null {
+  return useGameMarketLoad(eventId).market;
 }
 
 export function fetchWeekPropLines(week: number): Promise<Record<string, GamePropLine[]>> {

@@ -11,6 +11,7 @@ import { hasChecks, pregameOdds, propChecks, rankWords, rowState, splitCounts, t
 import { allowWeeksFor, type AllowWeek, type PropTables } from '../tables';
 import type { LeansBundle, SavedProp } from '../types';
 import fixture from './fixtures/corum-w14.json';
+import { matchup } from './renderFixtures';
 
 const CORUM_BUNDLE = fixture as unknown as LeansBundle;
 
@@ -86,6 +87,10 @@ describe('pregame line (implied points)', () => {
     expect(pregameOdds(half, MOVED, 'LAR', 'SF')).toBe(MOVED);
   });
   it('a live game: the page reads the opener (25.5), not the moved line (21.0)', () => {
+    // The game is live: the client still holds the last pregame scoreboard line (ESPN sends no
+    // odds in-game and the live poll never erases one) — which had moved to SF −4.5 / 46.5.
+    const live = { ...matchup('LAR', 'SF', MOVED), state: 'in' as const, statusDetail: 'Q2 7:12', awayScore: 7, homeScore: 17 };
+    expect(pregameOdds(MARKET, live.odds, live.away.abbr, live.home.abbr)).toMatchObject({ overUnder: 49.5, spreadLine: { team: 'LAR', line: -1.5 } });
     const e = evaluateProp(corumProp(), CORUM_BUNDLE);
     const implied = (odds: Parameters<typeof propChecks>[2]) => propChecks(e, CORUM_BUNDLE, odds)?.groups[1].rows.find((r) => r.key === 'implied')?.value;
     expect(implied(pregameOdds(MARKET, MOVED, 'LAR', 'SF'))).toBe('25.5');
