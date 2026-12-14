@@ -15,6 +15,7 @@ import { DEFAULT_DEFENSE_METRICS, DEFAULT_OFFENSE_METRICS } from '@/lib/metricsC
 import { buildGameProps, evaluateAutoProp, sortProps } from '@/lib/leans/autoProps';
 import { useGameMarket, useLeansBundle, useWeekPropLines, weekOfGameId } from '@/lib/leans/client';
 import { leagueFormFor, leansForGame, propWhy } from '@/lib/leans/evaluate';
+import { pregameOdds, propChecks } from '@/lib/leans/propChecks';
 import MatchupCardSkeleton from '@/components/schedule/MatchupCardSkeleton';
 import type { LineKind } from './GameLinesCard';
 import GameView from './GameView';
@@ -39,12 +40,18 @@ export default function GameScreen({ gameId }: { gameId: string }) {
 
   const league = useMemo(() => (bundle && week != null ? leagueFormFor(bundle, week) : null), [bundle, week]);
   const leans = useMemo(() => (bundle && matchup && league ? leansForGame(bundle, matchup, league) : null), [bundle, matchup, league]);
+  // Prop cards: markets with a checks config (RB receptions) show their 3 preview lines (Round 03).
+  const odds = useMemo(() => (matchup ? pregameOdds(market, matchup.odds, matchup.away.abbr, matchup.home.abbr) : null), [market, matchup]);
   const props = useMemo(
     () =>
       matchup && bundle
-        ? sortProps(buildGameProps(matchup, lines?.[matchup.id], bundle).map((p) => evaluateAutoProp(p, bundle))).map((e) => ({ e, why: propWhy(e, bundle) }))
+        ? sortProps(buildGameProps(matchup, lines?.[matchup.id], bundle).map((p) => evaluateAutoProp(p, bundle))).map((e) => ({
+            e,
+            why: propWhy(e, bundle),
+            preview: propChecks(e, bundle, odds)?.preview ?? null,
+          }))
         : [],
-    [matchup, lines, bundle],
+    [matchup, lines, bundle, odds],
   );
 
   const title = matchup ? `${matchup.away.abbr} @ ${matchup.home.abbr}` : 'Game';

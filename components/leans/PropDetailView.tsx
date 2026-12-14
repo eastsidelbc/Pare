@@ -42,7 +42,7 @@ export default function PropDetailView({ e, why, loading, data = null, below = n
     <div className="flex flex-col" style={{ padding: '2px 12px 0', gap: 8 }}>
       {top}
       <div data-prop-detail className="flex flex-col" style={PROP_CARD_STYLE}>
-        <PropBody e={e} why={why} nameHref={playerHref(e.prop.playerId, e.prop.gameId)} />
+        <PropBody e={e} why={why} nameHref={playerHref(e.prop.playerId, e.prop.gameId)} tier />
         {lean ? (
           <>
             <SignalList result={lean} />

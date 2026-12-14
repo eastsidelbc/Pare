@@ -124,6 +124,8 @@ export interface OppBar {
   value: number;
   /** "2nd-most". */
   rank: string;
+  /** Defenses ranked. */
+  n: number;
   state: RowState;
 }
 
@@ -508,8 +510,8 @@ export function propChecks(e: EvaluatedProp, bundle: LeansBundle | null, odds: M
 
   const stateOf = (key: RowKey) => allRows.find((r) => r.key === key)?.state ?? 'fact';
   const oppBars: OppBar[] = [];
-  if (f.mf.allow) oppBars.push({ label: 'Season', value: f.mf.allow.perGame, rank: rankWords(f.mf.allow.rank, f.mf.allow.n, 'defense'), state: stateOf('allowS') });
-  if (f.c1) oppBars.push({ label: `Last ${f.c1.games}`, value: f.c1.perGame, rank: rankWords(f.c1.rank, f.c1.n, 'defense'), state: stateOf('allowR') });
+  if (f.mf.allow) oppBars.push({ label: 'Season', value: f.mf.allow.perGame, rank: rankWords(f.mf.allow.rank, f.mf.allow.n, 'defense'), n: f.mf.allow.n, state: stateOf('allowS') });
+  if (f.c1) oppBars.push({ label: `Last ${f.c1.games}`, value: f.c1.perGame, rank: rankWords(f.c1.rank, f.c1.n, 'defense'), n: f.c1.n, state: stateOf('allowR') });
 
   const receivers: ReceiverBar[] = RECEIVER_ROLES.flatMap((role) => {
     const cells = f.tables.roleLog[f.opp]?.[role] ?? [];

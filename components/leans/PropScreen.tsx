@@ -5,6 +5,8 @@
  * Under the card, two tap-to-open rows keep you on the page (Kobe 2026-10-23): "<Player> vs <OPP>"
  * (the player screen's matchup view, embedded) and "<AWAY> vs <HOME> · team compare" (the game
  * screen's inline Compare pane). On a graded week a result bar sits on top (PropResultBar, 2026-12-06).
+ * Round 03 (2026-12-13): markets with a checks config (RB receptions) get PropChecksView (2 columns on
+ * iPad); every odds-derived number reads the PREGAME line (`pregameOdds`: the book's opener).
  */
 
 'use client';
@@ -17,11 +19,12 @@ import { dateRangeText } from '@/components/myteam/style';
 import type { RatingWindow } from '@/lib/myteam/types';
 import { DEFAULT_DEFENSE_METRICS, DEFAULT_OFFENSE_METRICS } from '@/lib/metricsConfig';
 import { buildGameProps, evaluateAutoProp } from '@/lib/leans/autoProps';
-import { useLeansBundle, useWeekPropLines, weekOfGameId } from '@/lib/leans/client';
+import { useGameMarket, useLeansBundle, useWeekPropLines, weekOfGameId } from '@/lib/leans/client';
 import { propWhy } from '@/lib/leans/evaluate';
 import { PROP_STAT_LABEL } from '@/lib/leans/format';
 import { gradeProp } from '@/lib/leans/grade';
 import { propMatchupData } from '@/lib/leans/matchupData';
+import { hasChecks, pregameOdds, propChecks } from '@/lib/leans/propChecks';
 import { parsePropId } from '@/lib/leans/propLines';
 import LeansFooter from './LeansFooter';
 import { leansHref } from '@/lib/leans/url';
@@ -29,6 +32,7 @@ import { LeansShell, LeansTitleBar } from './LeansShell';
 import ExpandRow from './ExpandRow';
 import { gameHref } from './GameCard';
 import PlayerVsDefenseView from './PlayerVsDefenseView';
+import PropChecksView from './PropChecksView';
 import PropDetailView from './PropDetailView';
 import PropResultBar from './PropResultBar';
 import { usePlayerVsDefense } from './usePlayerVsDefense';
@@ -48,7 +52,12 @@ export default function PropScreen({ propId }: { propId: string }) {
   );
   const e = useMemo(() => (prop ? evaluateAutoProp(prop, bundle) : null), [prop, bundle]);
   const why = useMemo(() => (e ? propWhy(e, bundle) : []), [e, bundle]);
-  const data = useMemo(() => (e ? propMatchupData(e, bundle, matchup?.odds ?? null) : null), [e, bundle, matchup]);
+  const market = useGameMarket(matchup?.espnEventId ?? null);
+  // Pregame only: the opener the research measured on (the scoreboard line moves until kickoff).
+  const odds = useMemo(() => (matchup ? pregameOdds(market, matchup.odds, matchup.away.abbr, matchup.home.abbr) : null), [market, matchup]);
+  const data = useMemo(() => (e ? propMatchupData(e, bundle, odds) : null), [e, bundle, odds]);
+  const checks = useMemo(() => (e ? propChecks(e, bundle, odds) : null), [e, bundle, odds]);
+  const checksLayout = !!e && hasChecks(e);
   // Graded week: the result on the side shown (the lean's side when there is one).
   const result = useMemo(() => (e ? gradeProp(e, e.prop.side, bundle?.completedWeeks ?? []) : null), [e, bundle]);
   const leaned = e?.lean?.verdict === 'over' || e?.lean?.verdict === 'under';
@@ -93,62 +102,60 @@ export default function PropScreen({ propId }: { propId: string }) {
     );
   }
 
+  const below = matchup && (
+    <>
+      {player && pvd && (
+        <ExpandRow id="player-vs-defense" title={`${player.name} vs ${prop.opp}`} note="player vs defense" open={playerOpen} onToggle={() => setPlayerOpen((v) => !v)}>
+          <PlayerVsDefenseView
+            embedded
+            player={player}
+            matchup={matchup}
+            window={window}
+            onWindow={setWindow}
+            rating={pvd.rating}
+            of={pvd.of}
+            why={pvd.why}
+            cells={pvd.cells}
+            weekRange={weekRange}
+            bars={pvd.bars}
+            propsHref={`${gameHref(matchup.id)}#props`}
+            tables={bundle?.tables ?? null}
+          />
+        </ExpandRow>
+      )}
+      <ExpandRow id="team-compare" title={`${matchup.away.abbr} vs ${matchup.home.abbr}`} note="team compare" open={compareOpen} onToggle={() => setCompareOpen((v) => !v)}>
+        <div data-team-stats style={{ margin: '0 -12px' }}>
+          <ComparePane
+            inline
+            isMobile
+            showHero={false}
+            teamA={matchup.away.name}
+            teamB={matchup.home.name}
+            offenseData={stats.offenseData}
+            defenseData={stats.defenseData}
+            selectedOffenseMetrics={offMetrics}
+            selectedDefenseMetrics={defMetrics}
+            isLoading={stats.isLoading}
+            isLoadingOffense={stats.isLoadingOffense}
+            isLoadingDefense={stats.isLoadingDefense}
+            onTeamAChange={() => {}}
+            onTeamBChange={() => {}}
+            onOffenseMetricsChange={setOffMetrics}
+            onDefenseMetricsChange={setDefMetrics}
+          />
+        </div>
+      </ExpandRow>
+    </>
+  );
+  const top = result && <PropResultBar result={result} leaned={leaned} side={e.prop.side} line={e.prop.line} stat={e.prop.stat} />;
+
   return (
-    <LeansShell header={header}>
-      <PropDetailView
-        e={e}
-        why={why}
-        loading={state === 'loading'}
-        data={data}
-        top={result && <PropResultBar result={result} leaned={leaned} side={e.prop.side} line={e.prop.line} stat={e.prop.stat} />}
-        below={
-          matchup && (
-            <>
-              {player && pvd && (
-                <ExpandRow id="player-vs-defense" title={`${player.name} vs ${prop.opp}`} note="player vs defense" open={playerOpen} onToggle={() => setPlayerOpen((v) => !v)}>
-                  <PlayerVsDefenseView
-                    embedded
-                    player={player}
-                    matchup={matchup}
-                    window={window}
-                    onWindow={setWindow}
-                    rating={pvd.rating}
-                    of={pvd.of}
-                    why={pvd.why}
-                    cells={pvd.cells}
-                    weekRange={weekRange}
-                    bars={pvd.bars}
-                    propsHref={`${gameHref(matchup.id)}#props`}
-                    tables={bundle?.tables ?? null}
-                  />
-                </ExpandRow>
-              )}
-              <ExpandRow id="team-compare" title={`${matchup.away.abbr} vs ${matchup.home.abbr}`} note="team compare" open={compareOpen} onToggle={() => setCompareOpen((v) => !v)}>
-                <div data-team-stats style={{ margin: '0 -12px' }}>
-                  <ComparePane
-                    inline
-                    isMobile
-                    showHero={false}
-                    teamA={matchup.away.name}
-                    teamB={matchup.home.name}
-                    offenseData={stats.offenseData}
-                    defenseData={stats.defenseData}
-                    selectedOffenseMetrics={offMetrics}
-                    selectedDefenseMetrics={defMetrics}
-                    isLoading={stats.isLoading}
-                    isLoadingOffense={stats.isLoadingOffense}
-                    isLoadingDefense={stats.isLoadingDefense}
-                    onTeamAChange={() => {}}
-                    onTeamBChange={() => {}}
-                    onOffenseMetricsChange={setOffMetrics}
-                    onDefenseMetricsChange={setDefMetrics}
-                  />
-                </div>
-              </ExpandRow>
-            </>
-          )
-        }
-      />
+    <LeansShell header={header} twoColumn={checksLayout}>
+      {checksLayout ? (
+        <PropChecksView e={e} checks={checks} data={data} loading={state === 'loading'} top={top} below={below} />
+      ) : (
+        <PropDetailView e={e} why={why} loading={state === 'loading'} data={data} top={top} below={below} />
+      )}
     </LeansShell>
   );
 }

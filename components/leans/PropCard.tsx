@@ -7,11 +7,13 @@
  *        ATL · @ LV · Rush yds          ▲85.5
  *   [↑ Data leans OVER]  Over in 3 of last 4 · 4 of 6 this season
  *   ● ● ● ○ ● ●   values + weeks
- *   ▂▄▆█ Great #30  LV allows the 3rd-most RB pts
  *   [ LV allows 132.1 rush yds / game    #29 ]
  *   [ Bijan averages 96.0 rush yds, last 4 — ]
  *
  * `children` = extra rows the detail adds (signals, actions). Card tap → detail.
+ * Round 03 (2026-12-13): the fantasy tier bars are off every card (`tier` = the old detail page
+ * only). Markets with a checks config (`rec:RB`) show their 3 preview lines as dark check boxes
+ * (agrees = green outline, watch = word) in place of the why-stats box.
  */
 
 import type { ReactNode } from 'react';
@@ -22,6 +24,8 @@ import { TeamAbbr } from '@/components/standings/StandingsRow';
 import { allowsText } from '@/lib/leans/copy';
 import type { EvaluatedProp, WhyRow } from '@/lib/leans/evaluate';
 import { PROP_STAT_LABEL } from '@/lib/leans/format';
+import type { PreviewLine } from '@/lib/leans/propChecks';
+import { CheckRows } from './CheckRows';
 import HitDots from './HitDots';
 import LeanPill from './LeanPill';
 import PropLine from './PropLine';
@@ -47,7 +51,18 @@ function hitSummary(e: EvaluatedProp): { lead: string; season: string } | null {
   return { lead: `${word} in **${lastN} of last ${last.games}**`, season: `${seasonN} of ${season.games} this season` };
 }
 
-export function PropBody({ e, why, children, nameHref }: { e: EvaluatedProp; why: readonly WhyRow[]; children?: ReactNode; nameHref?: string }) {
+export interface PropBodyProps {
+  e: EvaluatedProp;
+  why: readonly WhyRow[];
+  children?: ReactNode;
+  nameHref?: string;
+  /** Fantasy tier bars — only today's detail page for markets without a checks config. */
+  tier?: boolean;
+  /** A checks market's preview lines (replace the why-stats box). */
+  preview?: readonly PreviewLine[] | null;
+}
+
+export function PropBody({ e, why, children, nameHref, tier = false, preview = null }: PropBodyProps) {
   const { prop } = e;
   const pill = pillFor(e);
   const sum = hitSummary(e);
@@ -95,9 +110,9 @@ export function PropBody({ e, why, children, nameHref }: { e: EvaluatedProp; why
 
       {e.lean && e.lean.hits.length > 0 && <HitDots hits={e.lean.hits} side={prop.side} />}
 
-      <TierBars rating={e.rating} note={allowsText(prop.opp, prop.position, e.rating, e.ratingOf)} />
+      {tier && <TierBars rating={e.rating} note={allowsText(prop.opp, prop.position, e.rating, e.ratingOf)} />}
 
-      <WhyList rows={why} />
+      {preview ? <CheckRows rows={preview} /> : <WhyList rows={why} />}
       {children}
     </>
   );
@@ -105,10 +120,10 @@ export function PropBody({ e, why, children, nameHref }: { e: EvaluatedProp; why
 
 export const PROP_CARD_STYLE = { ...LIST_CARD, padding: 12, gap: 12 } as const;
 
-export default function PropCard({ e, why }: { e: EvaluatedProp; why: readonly WhyRow[] }) {
+export default function PropCard({ e, why, preview = null }: { e: EvaluatedProp; why: readonly WhyRow[]; preview?: readonly PreviewLine[] | null }) {
   return (
     <Link href={propHref(e.prop.id)} data-prop-card className="flex flex-col touch-optimized active:opacity-90" style={PROP_CARD_STYLE}>
-      <PropBody e={e} why={why} />
+      <PropBody e={e} why={why} preview={preview} />
     </Link>
   );
 }

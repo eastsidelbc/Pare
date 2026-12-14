@@ -140,12 +140,15 @@ describe('Leans game screen (/leans/[gameId])', () => {
     expect(closed).not.toContain('COMPARE');
     expect(render(createElement(GameView, { ...base, statsOpen: true }))).toContain('Hide team stats');
   });
-  it('game: a saved prop renders as a card with dots + tier', () => {
+  it('game: a saved prop renders as a card with dots — no fantasy tier bars on any card (Round 03)', () => {
     const e = evaluateProp(savedProp(), b);
     const html = render(createElement(GameView, { ...base, props: [{ e, why: propWhy(e, b) }] }));
     expect(html).toContain('data-prop-card');
     expect(html).toContain('Data leans OVER');
-    expect(html).toContain('LV allows the 1st-most RB pts');
+    expect(html).toContain('data-hits');
+    expect(html).not.toContain('data-meter');
+    expect(html).not.toContain('LV allows the 1st-most RB pts');
+    expect(html).toMatch(/LV allows <\/span><b[^>]*>132\.0<\/b><span> rush yds \/ game/);
     expect(html).not.toContain('No prop lines yet');
   });
   it('game: a player who is Out / on IR shows no props at all (lean or not); the count skips them', () => {
