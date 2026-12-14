@@ -113,16 +113,25 @@ const WHY_UNIT: Readonly<Record<string, string>> = {
 function whyKeys(prop: SavedProp): Array<{ profile: 'RB' | 'WR'; key: string }> {
   switch (prop.stat) {
     case 'rush_yd':
+    case 'rush_att':
       return [{ profile: 'RB', key: 'rush_yds' }];
     case 'rec_yd':
     case 'rec':
+    case 'pass_yd':
+    case 'pass_cmp':
+    case 'pass_att':
+    case 'pass_int':
       return [{ profile: 'WR', key: 'pass_yds' }];
+    case 'pass_td':
+      return [{ profile: 'WR', key: 'pass_td' }];
     case 'rush_rec_yd':
       return [
         { profile: 'RB', key: 'rush_yds' },
         { profile: 'WR', key: 'pass_yds' },
       ];
     case 'anytime_td':
+    case 'td_2plus':
+    case 'td_3plus':
       return [prop.position === 'WR' || prop.position === 'TE' ? { profile: 'WR', key: 'pass_td' } : { profile: 'RB', key: 'rush_td' }];
   }
 }
@@ -146,7 +155,7 @@ export function propWhy(e: EvaluatedProp, bundle: Pick<LeansBundle, 'defenseLog'
   const last = e.lean?.hits.slice(-LEAN_CONFIG.lastN) ?? [];
   if (last.length > 0) {
     const name = firstName(prop.playerName);
-    if (prop.stat === 'anytime_td') {
+    if (prop.stat === 'anytime_td' || prop.stat === 'td_2plus' || prop.stat === 'td_3plus') {
       rows.push({ label: `${name} scored in **${last.filter((h) => h.value > 0).length} of last ${last.length}**`, rank: '—' });
     } else {
       const avg = last.reduce((s, h) => s + h.value, 0) / last.length;

@@ -1,30 +1,29 @@
 /**
- * CheckRow — one dark signal box (Round 03 prop page + prop preview card; spec round 4,
+ * CheckRow — one dark signal box (prop page + prop preview card; Round 04 look, gallery round 2,
  * design-system §9.5 "Prop checks"). Each row is its own `WHY_BOX` (radius 10, hairline,
- * `--nav-bg`), 44px tall: label 12/600 `--subtext` (numbers white 800) · value 13/800.
+ * `--nav-bg`), 44px tall: label 12/600 `--subtext` (numbers white 800) · value 13/800, full width.
  *
- *   agrees  solid `--green` outline (the hit-dot green) — the only outline
- *   watch   plain box + a small "watch" word (11/700 `--subtext`) at the right
- *   fact    plain box
+ * A corner badge (top-right, 20px circle) says which way the row points:
+ *   agrees  green ✓ (`--green`)       lean props
+ *   watch   grey ⚠ (`--subtext`)      lean props: points against the lean
+ *   up/down grey ▲ / ▼ (`--text`)     data-only + no-lean props (TD: toward scoring / against)
+ *   fact    no badge
  *
- * Never color alone: agrees also says so to screen readers; watch carries the word.
+ * Never color alone: the mark's shape differs, and every badge carries screen-reader text.
  * `onTap` makes the row a button (prop page: opens what it means). On the preview card the whole
  * card is the link, so rows stay plain.
  */
 
 import type { CSSProperties } from 'react';
-import type { RowState } from '@/lib/leans/propChecks';
+import { DIR_WORDS, type DirWords, type RowState } from '@/lib/leans/propChecks';
 import { Bolded, WHY_BOX } from './ui';
 
-const SR_STATE: Readonly<Record<RowState, string>> = {
-  agrees: 'Agrees with the lean. ',
-  watch: 'Points against the lean. ',
-  fact: '',
-};
-
-export function rowBoxStyle(state: RowState): CSSProperties {
+export function rowBoxStyle(): CSSProperties {
   return {
     ...WHY_BOX,
+    // The corner badge sits on the box edge (WHY_BOX clips by default).
+    overflow: 'visible',
+    position: 'relative',
     display: 'flex',
     alignItems: 'center',
     gap: 8,
@@ -33,16 +32,52 @@ export function rowBoxStyle(state: RowState): CSSProperties {
     padding: '2px 10px',
     textAlign: 'left',
     lineHeight: 1.3,
-    // 1px border + a 0.5px inset ring = the spec's 1.5px outline without shifting the row.
-    ...(state === 'agrees' ? { borderColor: 'var(--green)', boxShadow: 'inset 0 0 0 0.5px var(--green)' } : {}),
   };
 }
 
-export function WatchWord() {
+/** Badge mark + its screen-reader words. */
+export function badgeOf(state: RowState, words: DirWords = DIR_WORDS.line): { mark: string; sr: string; color: string; edge: string } | null {
+  switch (state) {
+    case 'agrees':
+      return { mark: '✓', sr: 'Agrees with the lean.', color: 'var(--green)', edge: 'var(--green)' };
+    case 'watch':
+      return { mark: '⚠', sr: 'Watch: points against the lean.', color: 'var(--subtext)', edge: 'var(--frame-mid)' };
+    case 'up':
+      return { mark: '▲', sr: `Points ${words.up}.`, color: 'var(--text)', edge: 'var(--frame-mid)' };
+    case 'down':
+      return { mark: '▼', sr: `Points ${words.down}.`, color: 'var(--text)', edge: 'var(--frame-mid)' };
+    case 'fact':
+      return null;
+  }
+}
+
+export function CornerBadge({ state, words }: { state: RowState; words?: DirWords }) {
+  const b = badgeOf(state, words);
+  if (!b) return null;
   return (
-    <span aria-hidden className="flex-none" style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.02em', color: 'var(--subtext)' }}>
-      watch
-    </span>
+    <>
+      <span
+        aria-hidden
+        data-badge={state}
+        className="absolute grid place-items-center"
+        style={{
+          top: -8,
+          right: -6,
+          width: 20,
+          height: 20,
+          borderRadius: 999,
+          fontSize: 11,
+          fontWeight: 900,
+          lineHeight: 1,
+          color: b.color,
+          background: 'var(--card-deep-a)',
+          border: `1px solid ${b.edge}`,
+        }}
+      >
+        {b.mark}
+      </span>
+      <span className="sr-only">{b.sr} </span>
+    </>
   );
 }
 
@@ -51,45 +86,46 @@ export interface CheckRowProps {
   label: string;
   value?: string;
   state: RowState;
+  /** What ▲ / ▼ mean (TD: toward scoring / against). */
+  words?: DirWords;
   onTap?: () => void;
 }
 
-export function CheckRow({ label, value, state, onTap }: CheckRowProps) {
+export function CheckRow({ label, value, state, words, onTap }: CheckRowProps) {
   const body = (
     <>
-      <span className="sr-only">{SR_STATE[state]}</span>
+      <CornerBadge state={state} words={words} />
       <span className="min-w-0 flex-1" style={{ fontSize: 12, fontWeight: 600, color: 'var(--subtext)' }}>
         <Bolded text={label} />
       </span>
-      {value != null && (
+      {value != null && value !== '' && (
         <b className="flex-none whitespace-nowrap tabular-nums" style={{ fontSize: 13, fontWeight: 800, color: 'var(--text)' }}>
           {value}
         </b>
       )}
-      {state === 'watch' && <WatchWord />}
     </>
   );
   if (onTap) {
     return (
-      <button type="button" data-check={state} onClick={onTap} className="touch-optimized active:opacity-80" style={rowBoxStyle(state)}>
+      <button type="button" data-check={state} onClick={onTap} className="touch-optimized active:opacity-80" style={rowBoxStyle()}>
         {body}
       </button>
     );
   }
   return (
-    <div data-check={state} style={rowBoxStyle(state)}>
+    <div data-check={state} style={rowBoxStyle()}>
       {body}
     </div>
   );
 }
 
-/** The preview card's lines (3 for `rec:RB`): plain rows, same outline / word rules. */
-export function CheckRows({ rows }: { rows: ReadonlyArray<{ key: string; label: string; state: RowState }> }) {
+/** The preview card's 4 lines: plain rows, same badges. */
+export function CheckRows({ rows, words }: { rows: ReadonlyArray<{ key: string; label: string; state: RowState }>; words?: DirWords }) {
   if (rows.length === 0) return null;
   return (
-    <div data-preview-checks className="flex flex-col" style={{ gap: 6 }}>
+    <div data-preview-checks className="flex flex-col" style={{ gap: 8, paddingTop: 4 }}>
       {rows.map((r) => (
-        <CheckRow key={r.key} label={r.label} state={r.state} />
+        <CheckRow key={r.key} label={r.label} state={r.state} words={words} />
       ))}
     </div>
   );

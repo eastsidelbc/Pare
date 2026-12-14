@@ -12,8 +12,10 @@
  *
  * `children` = extra rows the detail adds (signals, actions). Card tap → detail.
  * Round 03 (2026-12-13): the fantasy tier bars are off every card (`tier` = the old detail page
- * only). Markets with a checks config (`rec:RB`) show their 3 preview lines as dark check boxes
- * (agrees = green outline, watch = word) in place of the why-stats box.
+ * only). Round 04: markets with a checks config (`checks`) get the shared look — "O/U X" when there
+ * is no lean, the "Data only" chip (+ "Book X% · Scored in Y%" on yes / no props), the data-points
+ * tally, game-log bars + the line in place of the hit dots, and the 4 preview lines with corner
+ * badges in place of the why-stats box. Markets without a config keep today's card.
  */
 
 import type { ReactNode } from 'react';
@@ -24,8 +26,10 @@ import { TeamAbbr } from '@/components/standings/StandingsRow';
 import { allowsText } from '@/lib/leans/copy';
 import type { EvaluatedProp, WhyRow } from '@/lib/leans/evaluate';
 import { PROP_STAT_LABEL } from '@/lib/leans/format';
-import type { PreviewLine } from '@/lib/leans/propChecks';
+import type { PropChecks } from '@/lib/leans/propChecks';
+import { pct } from '@/lib/leans/format';
 import { CheckRows } from './CheckRows';
+import GameLogBars from './GameLogBars';
 import HitDots from './HitDots';
 import LeanPill from './LeanPill';
 import PropLine from './PropLine';
@@ -58,11 +62,60 @@ export interface PropBodyProps {
   nameHref?: string;
   /** Fantasy tier bars — only today's detail page for markets without a checks config. */
   tier?: boolean;
-  /** A checks market's preview lines (replace the why-stats box). */
-  preview?: readonly PreviewLine[] | null;
+  /** A checks market's view model (Round 04 look). */
+  checks?: PropChecks | null;
+  /** Yes / no props: the book's implied chance of "yes" (null = unpriced → hidden). */
+  book?: number | null;
 }
 
-export function PropBody({ e, why, children, nameHref, tier = false, preview = null }: PropBodyProps) {
+/** The pill / chip row of a checks prop (+ the tally on line 2). */
+function ChecksTop({ e, checks, book }: { e: EvaluatedProp; checks: PropChecks; book: number | null }) {
+  const sum = hitSummary(e);
+  const top = checks.top;
+  const pill = pillFor(e);
+  const record = sum && (
+    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)' }}>
+      <Bolded text={sum.lead} /> · <span style={{ color: 'var(--subtext)' }}>{sum.season}</span>
+    </span>
+  );
+  return (
+    <div className="flex flex-col" style={{ gap: 6, lineHeight: 'normal' }}>
+      <div className="flex flex-wrap items-center" style={{ gap: 10 }}>
+        {top.kind === 'data' ? (
+          <>
+            <span data-data-only className="inline-flex">
+              <LeanPill verdict="none" text="Data only" big />
+            </span>
+            {top.yes ? (
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--subtext)' }}>
+                {book !== null && (
+                  <>
+                    Book <b style={{ color: 'var(--text)', fontWeight: 800 }}>{pct(book)}</b> ·{' '}
+                  </>
+                )}
+                <b style={{ color: 'var(--text)', fontWeight: 800 }}>{top.yes.rate}</b>
+              </span>
+            ) : (
+              record
+            )}
+          </>
+        ) : (
+          <>
+            <LeanPill verdict={pill.verdict} text={pill.text} big />
+            {record}
+          </>
+        )}
+      </div>
+      {checks.tally && (
+        <p data-tally style={{ margin: 0, fontSize: 12, fontWeight: 600, color: 'var(--subtext)' }}>
+          {checks.tally.text}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function PropBody({ e, why, children, nameHref, tier = false, checks = null, book = null }: PropBodyProps) {
   const { prop } = e;
   const pill = pillFor(e);
   const sum = hitSummary(e);
@@ -80,9 +133,15 @@ export function PropBody({ e, why, children, nameHref, tier = false, preview = n
         </div>
         <div className="flex-none text-right">
           <div style={LABEL9}>Line</div>
-          <div className="tabular-nums" style={{ marginTop: 2, fontSize: 17, fontWeight: 800, color: 'var(--text)' }}>
-            <PropLine side={prop.side} line={prop.line} stat={prop.stat} />
-          </div>
+          {checks && !checks.lineText.arrow ? (
+            <div data-line-text className="tabular-nums whitespace-nowrap" style={{ marginTop: 2, fontSize: 15, fontWeight: 800, color: 'var(--text)' }}>
+              {checks.lineText.text}
+            </div>
+          ) : (
+            <div className="tabular-nums" style={{ marginTop: 2, fontSize: 17, fontWeight: 800, color: 'var(--text)' }}>
+              <PropLine side={checks?.lineText.arrow ?? prop.side} line={prop.line} stat={prop.stat} />
+            </div>
+          )}
         </div>
     </>
   );
@@ -99,20 +158,24 @@ export function PropBody({ e, why, children, nameHref, tier = false, preview = n
         </div>
       )}
 
-      <div className="flex flex-wrap items-center" style={{ gap: 10, lineHeight: 'normal' }}>
-        <LeanPill verdict={pill.verdict} text={pill.text} big />
-        {sum && (
-          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)' }}>
-            <Bolded text={sum.lead} /> · <span style={{ color: 'var(--subtext)' }}>{sum.season}</span>
-          </span>
-        )}
-      </div>
+      {checks ? (
+        <ChecksTop e={e} checks={checks} book={book} />
+      ) : (
+        <div className="flex flex-wrap items-center" style={{ gap: 10, lineHeight: 'normal' }}>
+          <LeanPill verdict={pill.verdict} text={pill.text} big />
+          {sum && (
+            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)' }}>
+              <Bolded text={sum.lead} /> · <span style={{ color: 'var(--subtext)' }}>{sum.season}</span>
+            </span>
+          )}
+        </div>
+      )}
 
-      {e.lean && e.lean.hits.length > 0 && <HitDots hits={e.lean.hits} side={prop.side} />}
+      {checks ? <GameLogBars bars={checks.bars} /> : e.lean && e.lean.hits.length > 0 && <HitDots hits={e.lean.hits} side={prop.side} />}
 
       {tier && <TierBars rating={e.rating} note={allowsText(prop.opp, prop.position, e.rating, e.ratingOf)} />}
 
-      {preview ? <CheckRows rows={preview} /> : <WhyList rows={why} />}
+      {checks ? <CheckRows rows={checks.preview} words={checks.dirWords} /> : <WhyList rows={why} />}
       {children}
     </>
   );
@@ -120,10 +183,10 @@ export function PropBody({ e, why, children, nameHref, tier = false, preview = n
 
 export const PROP_CARD_STYLE = { ...LIST_CARD, padding: 12, gap: 12 } as const;
 
-export default function PropCard({ e, why, preview = null }: { e: EvaluatedProp; why: readonly WhyRow[]; preview?: readonly PreviewLine[] | null }) {
+export default function PropCard({ e, why, checks = null, book = null }: { e: EvaluatedProp; why: readonly WhyRow[]; checks?: PropChecks | null; book?: number | null }) {
   return (
     <Link href={propHref(e.prop.id)} data-prop-card className="flex flex-col touch-optimized active:opacity-90" style={PROP_CARD_STYLE}>
-      <PropBody e={e} why={why} preview={preview} />
+      <PropBody e={e} why={why} checks={checks} book={book} />
     </Link>
   );
 }

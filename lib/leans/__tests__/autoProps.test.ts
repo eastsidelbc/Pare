@@ -25,7 +25,7 @@ describe('parseBookLines', () => {
   it('2026 shape: one unpriced line is the line; unknown markets are skipped', () => {
     const items: EspnPropBet[] = [
       { athlete: ath('2'), type: { id: '13' }, lastUpdated: '2026-10-23T03:12Z', open: side(26.5), current: side(25.5) },
-      { athlete: ath('2'), type: { id: '8' }, open: side(250.5), current: side(250.5) },
+      { athlete: ath('2'), type: { id: '17' }, open: side(25.5), current: side(25.5) }, // longest reception: not read (Round 04)
     ];
     expect(parseBookLines(items)).toEqual([
       { espnId: '2', stat: 'rec_yd', open: { target: 26.5, over: null, under: null }, current: { target: 25.5, over: null, under: null }, updatedAt: '2026-10-23T03:12Z' },
@@ -81,6 +81,7 @@ describe('prop ids', () => {
   it('round-trip; a bad stat is rejected', () => {
     const id = propIdOf('2026-w7-ATL-LV', '9509', 'rec_yd');
     expect(parsePropId(id)).toEqual({ gameId: '2026-w7-ATL-LV', playerId: '9509', stat: 'rec_yd' });
-    expect(parsePropId('2026-w7-ATL-LV~9509~pass_yd')).toBeNull();
+    expect(parsePropId('2026-w7-ATL-LV~9509~long_rec')).toBeNull();
+    expect(parsePropId('2026-w7-ATL-LV~9509~pass_yd')?.stat).toBe('pass_yd'); // Round 04 type 8
   });
 });

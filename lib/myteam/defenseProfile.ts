@@ -28,6 +28,8 @@ export type DefenseGame = {
   sacks: number;
   points: number;
   red_zone_att: number;
+  /** Red-zone TDs allowed (Round 04); absent = unknown (a box score cached before it was read). */
+  red_zone_td?: number;
   drives: number;
 };
 

@@ -11,7 +11,21 @@ import type { PropSide, PropStat } from './types';
 export const RESULT_WORD: Readonly<Record<ResultKind, string>> = { hit: 'HIT', miss: 'MISS', push: 'PUSH', dnp: 'DNP' };
 
 /** Stat words that fit under the number in the 92px result block. */
-const MICRO: Readonly<Record<PropStat, string>> = { rush_yd: 'rush', rec_yd: 'rec yd', rec: 'rec', rush_rec_yd: 'R+R', anytime_td: 'TD' };
+const MICRO: Readonly<Record<PropStat, string>> = {
+  rush_yd: 'rush',
+  rec_yd: 'rec yd',
+  rec: 'rec',
+  rush_rec_yd: 'R+R',
+  anytime_td: 'TD',
+  rush_att: 'car',
+  pass_yd: 'pass yd',
+  pass_cmp: 'cmp',
+  pass_td: 'pass TD',
+  pass_int: 'INT',
+  pass_att: 'att',
+  td_2plus: '2+ TD',
+  td_3plus: '3+ TD',
+};
 
 /** The big number: "112", "2 TD", "—" (didn't play). */
 export function resultMain(r: PropResult, stat: PropStat): string {

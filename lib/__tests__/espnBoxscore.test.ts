@@ -98,6 +98,10 @@ describe('parseGameBox (fixture box score: PIT @ CLE, week 4)', () => {
     expect(pit).toMatchObject({ points: 24, passTd: 3, rushTd: 0, interceptions: 2, sacks: 5, fumblesLost: 0, turnovers: 2, redZoneAtt: 3, drives: 12 });
     expect(cle).toMatchObject({ points: 27, passTd: 1, rushTd: 2, interceptions: 1, sacks: 2, fumblesLost: 1, turnovers: 2, redZoneAtt: 2, drives: 13 });
   });
+  it('reads red-zone TDs from "TD-trips" (Round 04: red-zone TD % allowed)', () => {
+    expect(teams?.find((t) => t.teamId === '23')).toMatchObject({ redZoneTd: 2, redZoneAtt: 3 });
+    expect(teams?.find((t) => t.teamId === '5')).toMatchObject({ redZoneTd: 2, redZoneAtt: 2 });
+  });
   it('reads the Last-4 Compare fields (completions are "a/b")', () => {
     const pit = teams?.find((t) => t.teamId === '23');
     const cle = teams?.find((t) => t.teamId === '5');

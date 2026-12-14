@@ -32,8 +32,25 @@ export interface LeanResult {
   short: string;
 }
 
-/** Prop stats a user can type a line for (DECISIONS §7). */
-export type PropStat = 'rush_yd' | 'rec_yd' | 'rec' | 'rush_rec_yd' | 'anytime_td';
+/**
+ * Prop stats the book feed posts (DECISIONS §7; Round 04 added rush attempts, the QB passing
+ * props and the 2+ / 3+ TD markets). `td_2plus` / `td_3plus` never become props of their own:
+ * they only feed the anytime-TD page's Market card (`MARKET_ONLY_STATS`, autoProps).
+ */
+export type PropStat =
+  | 'rush_yd'
+  | 'rec_yd'
+  | 'rec'
+  | 'rush_rec_yd'
+  | 'anytime_td'
+  | 'rush_att'
+  | 'pass_yd'
+  | 'pass_cmp'
+  | 'pass_td'
+  | 'pass_int'
+  | 'pass_att'
+  | 'td_2plus'
+  | 'td_3plus';
 export type PropSide = 'over' | 'under';
 export type PropPosition = 'QB' | 'RB' | 'WR' | 'TE';
 
@@ -67,6 +84,19 @@ export interface PlayerGame {
   rushFd?: number;
   drop?: number;
   btkl?: number;
+  /**
+   * QB passing (Round 04 A2; QBs only, absent = 0). Sleeper keys verified on 2026 W13:
+   * pass_yd · pass_att · pass_cmp · pass_td · pass_int · pass_sack (times sacked) ·
+   * pass_rz_att (red-zone pass attempts) · fum_lost.
+   */
+  passYd?: number;
+  passAtt?: number;
+  passCmp?: number;
+  passTd?: number;
+  passInt?: number;
+  sacks?: number;
+  rzPass?: number;
+  fumLost?: number;
 }
 
 /** A player's role on his team going into a week (target share; RBs by touches). */

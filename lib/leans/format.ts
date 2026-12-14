@@ -47,6 +47,14 @@ export const PROP_STAT_LABEL: Readonly<Record<PropStat, string>> = {
   rec: 'Receptions',
   rush_rec_yd: 'Rush + rec yds',
   anytime_td: 'Anytime TD',
+  rush_att: 'Rush attempts',
+  pass_yd: 'Pass yds',
+  pass_cmp: 'Completions',
+  pass_td: 'Pass TDs',
+  pass_int: 'Interceptions',
+  pass_att: 'Pass attempts',
+  td_2plus: '2+ TDs',
+  td_3plus: '3+ TDs',
 };
 
 /** Lowercase stat words for the compact line: "▲85.5 rush yds". */
@@ -56,6 +64,14 @@ export const PROP_STAT_SHORT: Readonly<Record<PropStat, string>> = {
   rec: 'receptions',
   rush_rec_yd: 'rush + rec yds',
   anytime_td: 'anytime TD',
+  rush_att: 'carries',
+  pass_yd: 'pass yds',
+  pass_cmp: 'completions',
+  pass_td: 'pass TDs',
+  pass_int: 'INTs',
+  pass_att: 'pass attempts',
+  td_2plus: '2+ TDs',
+  td_3plus: '3+ TDs',
 };
 
 /** Shortest stat words, for the 92px line block and carousel cards (Leans reorg mockups): "2.5 rec". */
@@ -65,6 +81,14 @@ export const PROP_STAT_TINY: Readonly<Record<PropStat, string>> = {
   rec: 'rec',
   rush_rec_yd: 'R+R',
   anytime_td: 'TD',
+  rush_att: 'car',
+  pass_yd: 'pass yds',
+  pass_cmp: 'cmp',
+  pass_td: 'pass TD',
+  pass_int: 'INT',
+  pass_att: 'att',
+  td_2plus: '2+ TD',
+  td_3plus: '3+ TD',
 };
 
 export interface PropLineParts {

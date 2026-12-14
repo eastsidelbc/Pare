@@ -7,6 +7,7 @@
  * screen's inline Compare pane). On a graded week a result bar sits on top (PropResultBar, 2026-12-06).
  * Round 03 (2026-12-13): markets with a checks config (RB receptions) get PropChecksView (2 columns on
  * iPad); every odds-derived number reads the PREGAME line (`pregameOdds`: the book's opener).
+ * Round 04: + the Market card (`marketFor`: the prop's book line, 2+ TDs for anytime TD).
  */
 
 'use client';
@@ -24,7 +25,7 @@ import { propWhy } from '@/lib/leans/evaluate';
 import { PROP_STAT_LABEL } from '@/lib/leans/format';
 import { gradeProp } from '@/lib/leans/grade';
 import { propMatchupData } from '@/lib/leans/matchupData';
-import { hasChecks, pregameOdds, propChecks } from '@/lib/leans/propChecks';
+import { hasChecks, marketFor, pregameOdds, propChecks } from '@/lib/leans/propChecks';
 import { parsePropId } from '@/lib/leans/propLines';
 import LeansFooter from './LeansFooter';
 import { leansHref } from '@/lib/leans/url';
@@ -58,6 +59,11 @@ export default function PropScreen({ propId }: { propId: string }) {
   const data = useMemo(() => (e ? propMatchupData(e, bundle, odds) : null), [e, bundle, odds]);
   const checks = useMemo(() => (e ? propChecks(e, bundle, odds) : null), [e, bundle, odds]);
   const checksLayout = !!e && hasChecks(e);
+  // Market card: this prop's book line (open → now; `current` is never read after kickoff) + 2+ TDs.
+  const marketData = useMemo(
+    () => (checks && e && matchup ? marketFor(checks, e.prop.playerId, lines?.[matchup.id], matchup.state !== 'pre') : null),
+    [checks, e, matchup, lines],
+  );
   // Graded week: the result on the side shown (the lean's side when there is one).
   const result = useMemo(() => (e ? gradeProp(e, e.prop.side, bundle?.completedWeeks ?? []) : null), [e, bundle]);
   const leaned = e?.lean?.verdict === 'over' || e?.lean?.verdict === 'under';
@@ -152,7 +158,7 @@ export default function PropScreen({ propId }: { propId: string }) {
   return (
     <LeansShell header={header} twoColumn={checksLayout}>
       {checksLayout ? (
-        <PropChecksView e={e} checks={checks} data={data} loading={state === 'loading'} top={top} below={below} />
+        <PropChecksView e={e} checks={checks} market={marketData} loading={state === 'loading'} top={top} below={below} />
       ) : (
         <PropDetailView e={e} why={why} loading={state === 'loading'} data={data} top={top} below={below} />
       )}

@@ -20,6 +20,7 @@ export function toDefenseLog(lines: readonly TeamGameLine[]): DefenseGame[] {
     sacks: l.sacks,
     points: l.points,
     red_zone_att: l.redZoneAtt,
+    ...(l.redZoneTd === undefined ? {} : { red_zone_td: l.redZoneTd }),
     drives: l.drives,
   }));
 }

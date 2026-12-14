@@ -1,7 +1,9 @@
 /**
- * Round 03 render tests (react-dom/server): the RB receptions prop page (PropChecksView) on the
- * real Corum W14 fixture, a no-lean RB receptions prop, today's layout for other markets, and the
- * prop preview cards on the game screen (3 check lines for rec:RB, no tier bars anywhere).
+ * Render tests (react-dom/server): the RB receptions prop page (PropChecksView) on the real Corum
+ * W14 fixture in the Round 04 look (corner badges, game-log bars, Market card, charts with a
+ * league tick, config week table), a no-lean RB receptions prop (▲ / ▼ + tally + "O/U"), today's
+ * layout for other markets, and the prop preview cards on the game screen (4 check lines for
+ * rec:RB, no tier bars anywhere).
  */
 import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -10,8 +12,7 @@ import PropChecksView from '@/components/leans/PropChecksView';
 import PropDetailView from '@/components/leans/PropDetailView';
 import { evaluateProp, leagueFormFor, leansForGame, propWhy } from '../evaluate';
 import type { GameMarket } from '../market';
-import { propMatchupData } from '../matchupData';
-import { hasChecks, pregameOdds, propChecks } from '../propChecks';
+import { hasChecks, marketFor, pregameOdds, propChecks } from '../propChecks';
 import type { LeansBundle, SavedProp } from '../types';
 import fixture from './fixtures/corum-w14.json';
 import { bundle as synthBundle, matchup, render, savedProp } from './renderFixtures';
@@ -26,13 +27,16 @@ const corum = (over: Partial<SavedProp> = {}): SavedProp => ({
   home: false, stat: 'rec', side: 'under', line: 2.5, createdAt: '2026-12-13T00:00:00.000Z', ...over,
 });
 
+/** Corum's W14 receptions line in the book feed (priced like 2025; the 2026 feed is unpriced). */
+const LINES = [{ playerId: '11586', stat: 'rec' as const, open: { target: 2.5, over: 110, under: -135 }, current: { target: 2.5, over: 105, under: -130 } }];
+
 function page(p: SavedProp, hint = false) {
   const e = evaluateProp(p, B);
-  return render(createElement(PropChecksView, { e, checks: propChecks(e, B, ODDS), data: propMatchupData(e, B, ODDS), loading: false, hint }));
+  const checks = propChecks(e, B, ODDS);
+  const market = checks ? marketFor(checks, p.playerId, LINES, false) : null;
+  return render(createElement(PropChecksView, { e, checks, market, loading: false, hint }));
 }
 const count = (html: string, re: RegExp) => (html.match(re) ?? []).length;
-/** The visible "watch" word (WatchWord span), not the legend's sentence or sr-only text. */
-const WATCH_WORD = /aria-hidden="true" class="flex-none"[^>]*>watch<\/span>/g;
 
 describe('RB receptions prop page (Corum W14, real data)', () => {
   const html = page(corum(), true);
@@ -42,13 +46,34 @@ describe('RB receptions prop page (Corum W14, real data)', () => {
     expect(groups).toEqual(['Him', 'Matchup', 'What changed']);
     expect(html).toContain('RB receptions checks');
   });
-  it('3 green-outlined rows, 5 "watch" rows, 2 facts — the spec’s split', () => {
-    expect(count(html, /data-check="agrees"/g)).toBe(3);
-    expect(count(html, /data-check="watch"/g)).toBe(5);
-    expect(count(html, /data-check="fact"/g)).toBe(2);
-    // 5 rows + the legend's word.
-    expect(count(html, WATCH_WORD)).toBe(6);
-    expect(html).toContain('border-color:var(--green)');
+  it('3 ✓ rows, 5 ⚠ rows, 2 facts — the spec’s split, as corner badges (no outline, no "watch" word)', () => {
+    const checks = html.slice(html.indexOf('data-checks'), html.indexOf('data-split'));
+    expect(count(checks, /data-check="agrees"/g)).toBe(3);
+    expect(count(checks, /data-check="watch"/g)).toBe(5);
+    expect(count(checks, /data-check="fact"/g)).toBe(2);
+    expect(count(checks, /data-badge="agrees"[^>]*>✓</g)).toBe(3);
+    expect(count(checks, /data-badge="watch"[^>]*>⚠</g)).toBe(5);
+    expect(count(checks, /Agrees with the lean\./g)).toBe(3);
+    expect(count(checks, /Watch: points against the lean\./g)).toBe(5);
+    expect(html).not.toContain('inset 0 0 0 0.5px var(--green)');
+    expect(html).not.toMatch(/class="flex-none"[^>]*>watch</); // the Round 03 word is gone (the legend still names ⚠ watch)
+  });
+  it('the card: arrow line, lean pill, game-log bars + dashed line (no hit dots)', () => {
+    expect(html).toContain('data-line-dir="under"');
+    expect(html).toContain('Data leans UNDER');
+    expect(html).toContain('data-log-bars');
+    expect(count(html, /data-hit="yes"/g)).toBeGreaterThanOrEqual(5);
+    expect(html).toContain('data-line-mark');
+    expect(html).not.toContain('data-hits');
+    expect(html).not.toContain('data-tally');
+  });
+  it('Market card: book % (under −135 → 57%), his rate, line move, ladder, explainer + MARKET ⓘ', () => {
+    const m = html.slice(html.indexOf('data-market-card'));
+    expect(m).toMatch(/Book says<\/small><b[^>]*>57%/);
+    expect(m).toMatch(/His rate<\/small><b[^>]*>83%/);
+    expect(m).toMatch(/Line move<\/small><b[^>]*>2\.5 → 2\.5/);
+    expect(count(m, /data-on="yes"/g)).toBe(1);
+    expect(m).toContain('aria-label="Market: what these numbers mean"');
   });
   it('rows are buttons (tap → what it means), no (i) buttons', () => {
     expect(count(html, /<button type="button" data-check=/g)).toBe(10);
@@ -66,15 +91,18 @@ describe('RB receptions prop page (Corum W14, real data)', () => {
     expect(count(html, /data-signal="ok"/g)).toBe(3);
     expect(html).toMatch(/data-tag[^>]*>failed Round 02</);
   });
-  it('SF vs all RBs + SF vs each receiver (filled bars), RBs = his group', () => {
+  it('SF vs all RBs (league tick) + SF vs each receiver (filled bars), RBs = his group', () => {
     expect(html).toContain('SF vs all RBs · catches / game');
-    expect(html).toContain('data-receivers');
+    expect(html).toContain('data-chart="receivers"');
     expect(html).toContain('SF vs each receiver · catches / game, last 6');
     expect(html).toMatch(/data-bar="RBs \(all\)"[\s\S]*?color:var\(--gold\)/);
     expect(html).toContain('Ranks are out of 32 defenses');
+    expect(count(html, /data-tick/g)).toBe(2);
+    expect(html).toContain('White tick = league average (4.3).');
   });
-  it('week by week (his weeks) + folds + footer', () => {
-    expect(html).toContain('data-prop-history');
+  it('week by week (config columns) + folds + footer', () => {
+    expect(html).toContain('data-checks-weeks');
+    expect(html).toMatch(/role="columnheader"[^>]*>Tgt</);
     for (const id of ['fantasy-tier', 'more-stats', 'how-pare']) expect(html).toContain(`data-expand="${id}"`);
     expect(html).toContain(FOOTER);
     // Tier bars only inside the (closed) fold → not rendered.
@@ -89,16 +117,20 @@ describe('RB receptions prop page (Corum W14, real data)', () => {
 });
 
 describe('RB receptions prop, no lean', () => {
-  const html = page(corum({ id: 'c15', line: 1.5 }), true);
-  it('0 outlines, 0 "watch", no legend, no split — every row a fact', () => {
+  const html = page(corum({ id: 'c15', line: 1.5, side: 'over' }), true);
+  it('▲ / ▼ badges with sr text, "O/U 1.5", the tally, no ✓ / ⚠, no split', () => {
     expect(html).toMatch(/data-lean="none"/);
     expect(count(html, /data-check="agrees"/g)).toBe(0);
     expect(count(html, /data-check="watch"/g)).toBe(0);
-    expect(count(html, WATCH_WORD)).toBe(0);
-    expect(html).not.toContain('border-color:var(--green)');
-    expect(html).not.toContain('data-legend');
+    expect(html).toContain('data-badge="up"');
+    expect(html).toContain('data-badge="down"');
+    expect(html).toContain('Points over.');
+    expect(html).toContain('Points under.');
+    expect(html).toMatch(/data-line-text[^>]*>O\/U 1\.5</);
+    expect(html).toContain('Data points: 6 ▲ · 1 ▼ · not tested'); // + implied points (the page has the pregame line)
+    expect(html).not.toMatch(/leans over/i);
+    expect(html).toContain('data-legend');
     expect(html).not.toContain('Checks split');
-    expect(count(html, /data-check="fact"/g)).toBe(10);
     expect(html).toContain(FOOTER);
   });
 });
@@ -123,15 +155,17 @@ describe('prop preview cards (game screen)', () => {
     compare: createElement('div', null, 'COMPARE'),
   } as const;
 
-  it('rec:RB card: today’s format + exactly 3 check lines, no tier bars, no "pass yds" row', () => {
+  it('rec:RB card: the Round 04 look + exactly 4 check lines, no tier bars, no "pass yds" row', () => {
     const e = evaluateProp(corum(), B);
-    const preview = propChecks(e, B, ODDS)?.preview ?? null;
-    const html = render(createElement(GameView, { ...base, props: [{ e, why: propWhy(e, B), preview }] }));
+    const checks = propChecks(e, B, ODDS);
+    const html = render(createElement(GameView, { ...base, props: [{ e, why: propWhy(e, B), checks }] }));
     expect(html).toContain('data-prop-card');
     expect(html).toContain('Data leans UNDER');
-    expect(html).toContain('data-hits');
+    expect(html).toContain('data-log-bars');
+    expect(html).not.toContain('data-hits');
     const card = html.slice(html.indexOf('data-preview-checks'));
-    expect(count(card, /data-check="/g)).toBe(3);
+    expect(count(card, /data-check="/g)).toBe(4);
+    expect(card).toMatch(/Blake averages <\/span><b[^>]*>1\.8<\/b><span> rec, last 4 · <\/span><b[^>]*>1\.4<\/b><span> season/);
     expect(count(card, /data-check="agrees"/g)).toBe(1);
     expect(count(card, /data-check="watch"/g)).toBe(1);
     expect(html).toMatch(/SF allows <\/span><b[^>]*>5\.5<\/b><span> RB rec \/ game, 2nd-most · <\/span><b[^>]*>3\.8<\/b><span> last 6/);
@@ -142,7 +176,7 @@ describe('prop preview cards (game screen)', () => {
   it('rush yds card: no tier bars, the old why rows', () => {
     const b = synthBundle();
     const e = evaluateProp(savedProp(), b);
-    const html = render(createElement(GameView, { ...base, matchup: matchup('ATL', 'LV'), props: [{ e, why: propWhy(e, b), preview: null }] }));
+    const html = render(createElement(GameView, { ...base, matchup: matchup('ATL', 'LV'), props: [{ e, why: propWhy(e, b), checks: null }] }));
     expect(html).not.toContain('data-meter');
     expect(html).not.toContain('data-preview-checks');
     expect(html).toContain('data-why');

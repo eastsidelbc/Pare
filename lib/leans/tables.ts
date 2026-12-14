@@ -34,6 +34,18 @@ export interface VolumeTotals {
   rzTgt: number;
   rzAtt: number;
   yac: number;
+  /**
+   * Round 04 A3 (absent = 0: the wire copy drops zeros, `hydrateTables` puts them back):
+   * rushing / receiving TDs allowed, and — QB rows only — passing allowed to the QBs it faced
+   * (yards, attempts, completions, TDs, INTs = picks the defense made).
+   */
+  rushTd?: number;
+  recTd?: number;
+  passYd?: number;
+  passAtt?: number;
+  passCmp?: number;
+  passTd?: number;
+  passInt?: number;
 }
 
 /** One week of what a defense allowed to a position, and who it faced. */
@@ -50,6 +62,18 @@ export interface TeamWeekVolume {
   air: number;
   rzTgt: number;
   rzAtt: number;
+  /**
+   * Round 04 A3 (absent = 0): the team's passing (its QBs), times sacked, red-zone pass attempts,
+   * rushing / receiving TDs.
+   */
+  passYd?: number;
+  passCmp?: number;
+  passTd?: number;
+  passInt?: number;
+  sacks?: number;
+  rzPass?: number;
+  rushTd?: number;
+  recTd?: number;
 }
 
 export interface RoleCell {
@@ -60,6 +84,10 @@ export interface RoleCell {
   rec: number;
   recYd: number;
   rushYd: number;
+  /** Round 04 (absent = 0): carries, targets, TDs (rush + rec) — lead back / top TE / who scored. */
+  att?: number;
+  tgt?: number;
+  td?: number;
 }
 
 export interface PropTables {
@@ -78,7 +106,21 @@ const stat = (l: PlayerGameLine, k: string) => l.stats[k] ?? 0;
 const emptyTotals = (): VolumeTotals => ({ games: 0, rec: 0, tgt: 0, recYd: 0, rushAtt: 0, rushYd: 0, air: 0, rzTgt: 0, rzAtt: 0, yac: 0 });
 const isPropPosition = (p: string): p is PropPosition => (POSITIONS as readonly string[]).includes(p);
 
+/** Adds `v` to an optional counter (absent = 0). */
+function bump<K extends string>(t: Partial<Record<K, number>>, k: K, v: number): void {
+  t[k] = (t[k] ?? 0) + v;
+}
+
 function addLine(t: Omit<VolumeTotals, 'games'>, l: PlayerGameLine): void {
+  bump(t, 'rushTd', stat(l, 'rush_td'));
+  bump(t, 'recTd', stat(l, 'rec_td'));
+  if (l.position === 'QB') {
+    bump(t, 'passYd', stat(l, 'pass_yd'));
+    bump(t, 'passAtt', stat(l, 'pass_att'));
+    bump(t, 'passCmp', stat(l, 'pass_cmp'));
+    bump(t, 'passTd', stat(l, 'pass_td'));
+    bump(t, 'passInt', stat(l, 'pass_int'));
+  }
   t.rec += stat(l, 'rec');
   t.tgt += stat(l, 'rec_tgt');
   t.recYd += stat(l, 'rec_yd');
@@ -105,9 +147,88 @@ export interface BuildTablesOptions {
  * (the asked teams + their opponents), and RB weeks for EVERY defense — the RB prop page ranks
  * tonight's defense's last-N RB allowance among all of them (Round 02 C1) and reads a back's
  * share of his team's RB looks from his past opponents' weeks (C2). ≈ 45 KB raw for a season.
+ * Round 03 bundle shape; since Round 04 the bundle ships every defense's weeks (`compactTables`)
+ * and nothing calls this any more (kept for its test; retire with the next cleanup).
  */
 export function allowWeeksFor(allowWeeks: PropTables['allowWeeks'], keep: ReadonlySet<string>): PropTables['allowWeeks'] {
   return Object.fromEntries(Object.entries(allowWeeks).map(([def, byPos]) => [def, keep.has(def) ? byPos : byPos.RB ? { RB: byPos.RB } : {}]));
+}
+
+// ── wire copy (Round 04 A3) ─────────────────────────────────────────────
+//
+// Since Round 04 the bundle ships EVERY defense's weeks (all positions) and role log, so each
+// last-N number on a prop page ranks tonight's defense among all 32 (WR1s, TEs, QBs, TDs …).
+// To keep that small, the wire copy drops every zero counter from the per-week rows (a QB row
+// has no receptions, a WR row no carries …); `hydrateTables` puts the required ones back on the
+// client before anything reads them. Optional counters stay absent (= 0, read with `?? 0`).
+
+const ALLOW_KEYS = ['rec', 'tgt', 'recYd', 'rushAtt', 'rushYd', 'air', 'rzTgt', 'rzAtt', 'yac'] as const;
+const ROLE_KEYS = ['rec', 'recYd', 'rushYd'] as const;
+const TEAM_KEYS = ['tgt', 'rushAtt', 'passAtt', 'air', 'rzTgt', 'rzAtt'] as const;
+
+/** A copy without its zero-valued numbers (never `week`). The result is a wire shape: hydrate it before use. */
+function dropZeros<T extends object>(o: T): T {
+  return Object.fromEntries(Object.entries(o).filter(([k, v]) => k === 'week' || v !== 0)) as T;
+}
+
+/** Fills the required counters a wire row left out with 0. */
+function fillZeros<T extends object>(o: T, keys: readonly string[]): T {
+  const out: Record<string, unknown> = { ...(o as Record<string, unknown>) };
+  for (const k of keys) if (typeof out[k] !== 'number') out[k] = 0;
+  return out as T;
+}
+
+const mapRows = <T extends object>(byKey: Record<string, Partial<Record<string, T[]>>>, f: (r: T) => T) =>
+  Object.fromEntries(Object.entries(byKey).map(([k, inner]) => [k, Object.fromEntries(Object.entries(inner).map(([k2, rows]) => [k2, (rows ?? []).map(f)]))]));
+const mapTeamWeeks = (tw: PropTables['teamWeek'], f: (v: TeamWeekVolume) => TeamWeekVolume): PropTables['teamWeek'] =>
+  Object.fromEntries(Object.entries(tw).map(([team, byWeek]) => [team, Object.fromEntries(Object.entries(byWeek).map(([w, v]) => [w, f(v)]))]));
+
+/** Receiver roles every defense's log keeps on the wire (WR1–3 / TE1 rows rank tonight's defense among all 32). */
+const WIRE_ROLES: readonly Role[] = ['WR1', 'WR2', 'WR3', 'TE1'];
+/** Team-week counters only the asked teams + their opponents need (their own trends, never ranked). */
+const TEAM_ONLY_KEYS: ReadonlySet<string> = new Set(['passYd', 'passCmp', 'passTd', 'passInt', 'sacks', 'rzPass', 'rushTd', 'recTd']);
+
+/**
+ * The bundle's wire copy of the tables: zero counters dropped from weekly rows, role cells and
+ * team weeks. `keep` = the teams shipped in full (the asked teams + their opponents); every other
+ * defense's role log keeps only WR1 / WR2 / WR3 / TE1 cells as week + receptions + rec yds + targets +
+ * TDs (enough to rank), and every other team's weeks drop the Round 04 counters (only a prop's own
+ * team reads them).
+ */
+export function compactTables(t: PropTables, keep?: ReadonlySet<string>): PropTables {
+  const full = (team: string) => !keep || keep.has(team);
+  const roleLog = Object.fromEntries(
+    Object.entries(t.roleLog).map(([def, byRole]) => {
+      if (full(def)) return [def, Object.fromEntries(Object.entries(byRole).map(([r, cells]) => [r, (cells ?? []).map(dropZeros)]))];
+      const thin = WIRE_ROLES.flatMap((r) => {
+        const cells = byRole[r];
+        return cells ? [[r, cells.map((c) => dropZeros({ week: c.week, rec: c.rec, recYd: c.recYd, tgt: c.tgt ?? 0, td: c.td ?? 0 } as RoleCell))]] : [];
+      });
+      return [def, Object.fromEntries(thin)];
+    }),
+  ) as PropTables['roleLog'];
+  const teamWeek = Object.fromEntries(
+    Object.entries(t.teamWeek).map(([team, byWeek]) => [
+      team,
+      Object.fromEntries(
+        Object.entries(byWeek).map(([w, v]) => [w, dropZeros(full(team) ? v : (Object.fromEntries(Object.entries(v).filter(([k]) => !TEAM_ONLY_KEYS.has(k))) as TeamWeekVolume))]),
+      ),
+    ]),
+  );
+  return { ...t, allowWeeks: mapRows(t.allowWeeks, dropZeros) as PropTables['allowWeeks'], roleLog, teamWeek };
+}
+
+/**
+ * Undo `compactTables` (client, after the fetch; tests reading a wire fixture). Idempotent on full
+ * tables. A thin role cell (another defense's) gets `team` / `playerId` '' — it only ranks.
+ */
+export function hydrateTables(t: PropTables): PropTables {
+  return {
+    ...t,
+    allowWeeks: mapRows(t.allowWeeks, (r: AllowWeek) => fillZeros(r, ALLOW_KEYS)) as PropTables['allowWeeks'],
+    roleLog: mapRows(t.roleLog, (r: RoleCell) => ({ ...fillZeros(r, ROLE_KEYS), team: r.team ?? '', playerId: r.playerId ?? '' })) as PropTables['roleLog'],
+    teamWeek: mapTeamWeeks(t.teamWeek, (v) => fillZeros(v, TEAM_KEYS)),
+  };
 }
 
 export function buildPropTables(allLines: readonly PlayerGameLine[], asOfWeek: number, opts: BuildTablesOptions = {}): PropTables {
@@ -155,6 +276,16 @@ export function buildPropTables(allLines: readonly PlayerGameLine[], asOfWeek: n
     v.air += stat(l, 'rec_air_yd');
     v.rzTgt += stat(l, 'rec_rz_tgt');
     v.rzAtt += stat(l, 'rush_rz_att');
+    bump(v, 'rushTd', stat(l, 'rush_td'));
+    bump(v, 'recTd', stat(l, 'rec_td'));
+    if (l.position === 'QB') {
+      bump(v, 'passYd', stat(l, 'pass_yd'));
+      bump(v, 'passCmp', stat(l, 'pass_cmp'));
+      bump(v, 'passTd', stat(l, 'pass_td'));
+      bump(v, 'passInt', stat(l, 'pass_int'));
+      bump(v, 'sacks', stat(l, 'pass_sack'));
+      bump(v, 'rzPass', stat(l, 'pass_rz_att'));
+    }
   }
 
   // The roles each defense faced (role as of that earlier week), newest last.
@@ -168,7 +299,17 @@ export function buildPropTables(allLines: readonly PlayerGameLine[], asOfWeek: n
       const l = lines.find((x) => x.playerId === playerId && x.week === g.week);
       if (!l) continue;
       const byRole = (roleLog[g.opp] ??= {});
-      (byRole[role] ??= []).push({ week: g.week, team: g.team, playerId, rec: stat(l, 'rec'), recYd: stat(l, 'rec_yd'), rushYd: stat(l, 'rush_yd') });
+      (byRole[role] ??= []).push({
+        week: g.week,
+        team: g.team,
+        playerId,
+        rec: stat(l, 'rec'),
+        recYd: stat(l, 'rec_yd'),
+        rushYd: stat(l, 'rush_yd'),
+        att: stat(l, 'rush_att'),
+        tgt: stat(l, 'rec_tgt'),
+        td: stat(l, 'rush_td') + stat(l, 'rec_td'),
+      });
     }
   }
   for (const byRole of Object.values(roleLog)) {
@@ -183,4 +324,9 @@ export function buildPropTables(allLines: readonly PlayerGameLine[], asOfWeek: n
   }
 
   return { asOfWeek, allow, allowWeeks, league, teamWeek, roleLog, roles };
+}
+
+/** A fetched bundle (or a wire fixture) with its tables hydrated. */
+export function hydrateBundle<B extends { tables?: PropTables }>(bundle: B): B {
+  return bundle.tables ? { ...bundle, tables: hydrateTables(bundle.tables) } : bundle;
 }
