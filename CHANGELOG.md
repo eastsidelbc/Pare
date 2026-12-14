@@ -21,6 +21,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   - See: `docs/devnotes/2026-11-26-nav-ios26-position.md`.
 
 ### Fixed
+- **Home-screen app (PWA): no more blank strip at the bottom** (2026-12-14, branch `fix/pwa-full-height`): on some launches iOS gave the page the screen minus the status bar (793 of 852pt on iPhone 14 Pro) and left the bottom 59pt blank on every page. A standalone-only rule in `app/globals.css` (`html` 100lvh, `body` 100%) makes iOS use the full screen. Found and checked with the `/debug/viewport` test page. Safari and the iOS app are unchanged.
+  - See: `docs/devnotes/2026-12-13-viewport-test.md`.
 - **Leans: Back from a game / prop keeps your place** (2026-12-13, branch `feat/rb-rec-prop-page`) — the list's scroll, the strongest-props carousel and the game screen's "Show all lines" come back; a fresh visit still starts at the top.
 - **Leans: prop page implied points use the pregame opener** (2026-12-13, branch `feat/rb-rec-prop-page`) — it read the scoreboard line, which moves until kickoff (LAR @ SF showed 20.5; the opener gives 25.5). Not in-game odds.
   - See: `docs/devnotes/2026-12-13-rb-rec-prop-page.md`.
