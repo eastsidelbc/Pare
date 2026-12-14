@@ -15,6 +15,7 @@ import type { Matchup } from '@/lib/schedule';
 import { LEAN_CONFIG } from './config';
 import type { GameMarket } from './market';
 import type { GamePropLine } from './propLines';
+import { hydrateBundle } from './tables';
 import type { LeansBundle } from './types';
 
 interface Entry<T> {
@@ -54,7 +55,7 @@ export function teamsKey(teams: readonly string[]): string {
 
 export function fetchLeansBundle(teams: readonly string[]): Promise<LeansBundle> {
   const key = teamsKey(teams);
-  return bundles(key, () => json<LeansBundle>(`/api/leans/data?teams=${encodeURIComponent(key)}`));
+  return bundles(key, async () => hydrateBundle(await json<LeansBundle>(`/api/leans/data?teams=${encodeURIComponent(key)}`)));
 }
 
 export function fetchWeekMatchups(week: number): Promise<Matchup[]> {

@@ -9,6 +9,7 @@
  *                          (Back / swipe back) to that same URL — never on a fresh visit (the
  *                          bottom nav, a link) or a view switch.
  *   Tap-a-row hint         localStorage flag, versioned key; set when the ✕ is tapped.
+ *   Market explainer       same, its own key (Round 04).
  */
 
 /** Minimal storage shape (window.sessionStorage / localStorage, or a test double). */
@@ -27,6 +28,8 @@ export interface PlaceEntry {
 
 const SCROLL_PREFIX = 'pare:leans-place:v1:';
 export const HINT_KEY = 'pare:leans-tap-hint:v1';
+/** Round 04: the prop page's Market explainer strip, closed with ✕ ("MARKET ⓘ" reopens it for the visit). */
+export const MARKET_TIP_KEY = 'pare:leans-market-tip:v1';
 
 export const placeKey = (url: string) => `${SCROLL_PREFIX}${url}`;
 

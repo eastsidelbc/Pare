@@ -58,6 +58,11 @@ export interface GameTeamBox extends GameTeamYards {
   turnovers: number;
   /** Red-zone trips (the "att" in "TD-att"). */
   redZoneAtt: number;
+  /**
+   * Red-zone TDs (the "TD" in "TD-att"; Round 04, red-zone TD % allowed). Optional: box scores
+   * cached before it was added lack it until their 24h refresh — read as unknown, not 0.
+   */
+  redZoneTd?: number;
   drives: number;
   /** Last-4 Compare fields (best-effort, 0 when absent). */
   firstDowns: number;
@@ -148,6 +153,7 @@ export function parseGameBox(data: EspnSummaryResponse): { teams: GameTeamBox[] 
       fumblesLost: statVal(t, 'fumblesLost') ?? 0,
       turnovers: statVal(t, 'turnovers') ?? 0,
       redZoneAtt: pair(statDisplay(t, 'redZoneAttempts'))?.[1] ?? 0,
+      redZoneTd: pair(statDisplay(t, 'redZoneAttempts'))?.[0] ?? 0,
       drives: statVal(t, 'totalDrives') ?? 0,
       firstDowns: statVal(t, 'firstDowns') ?? 0,
       passCmp: cmpAtt[0],
@@ -279,6 +285,8 @@ export interface TeamGameLine {
   fumblesLost: number;
   turnovers: number;
   redZoneAtt: number;
+  /** Red-zone TDs; absent on box scores cached before Round 04 (unknown). */
+  redZoneTd?: number;
   drives: number;
   td3Conv: number;
   td3Att: number;
@@ -332,6 +340,7 @@ export function toTeamGameLines(
         fumblesLost: me.fumblesLost,
         turnovers: me.turnovers,
         redZoneAtt: me.redZoneAtt,
+        ...(me.redZoneTd === undefined ? {} : { redZoneTd: me.redZoneTd }),
         drives: me.drives,
         td3Conv: me.td3Conv,
         td3Att: me.td3Att,

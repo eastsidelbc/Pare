@@ -46,7 +46,10 @@ Honest expectation: game lines are the sharpest betting market. The realistic wi
 | 2026-12-13 | Fantasy tier can stay a signal only if the RB test (Round 02) shows it helps. Lean math unchanged until then. |
 | 2026-12-13 | Prop full (RB rec, via the arranger artifact): prop-specific checks up top. (Outline colors superseded by the round-4 row below.) No (i) buttons: tap a row to see what it means, with a one-time hint. Ranks in words: top half "Nth-most", bottom half "Nth-fewest". Show SF season vs last 6. More stats trimmed per market. |
 | 2026-12-13 | Week by week keeps today's coding (green dot = hit on the lean's side, hollow ring = miss, team-colored abbr, Blake / SF toggle). SF view: the "RB2 that week" column becomes **top RB that game** (the back with the most catches vs SF), with a dot vs tonight's line. All-RB totals were rejected because they clear the line almost every game. |
+| 2026-12-13 | All positions (from `PROP_PROPOSALS.md`): one grey "Data only" chip for one-way + untested props (no outlines / "watch"); WR keeps WR1/2/3 roles; TE = RB rule (all TEs + his share) + one "vs TE1" row; league-average tick on matchup charts; same-player props = separate pages + a "his other props" row; preview card gets a **4th "key" line** per position prop. RB picks: rec = share of team RB targets; rush yds = carries / game trend; rush att = team carries / game; rush + rec = opp last-6 all-RB yds; anytime TD = goal-line carries if the data exists, else team implied points. |
+| 2026-12-13 | Add to every position prop (display only until tested): **book % vs Pare %**, **line movement** (opened → now), **alt-line ladder**. Details in `PROP_PROPOSALS.md`. |
 | 2026-12-13 | Prop design, RB receptions (mockup round 4 = the spec): V1 stacked cards; one checks card grouped HIM / MATCHUP / WHAT CHANGED; signals in dark boxes. Agrees with the lean = solid green outline (hit-dot green), the only outline. Points against = plain box + small grey "watch" word. Fact = plain. No red, dashes or symbols. SF vs each receiver = filled bar chart above the fantasy fold. iPad = 2 columns. Prop preview = today's card format (dark-box signals, 3 lines), fantasy tier bars removed. Shipped look must match today's card styling (design-system tokens, existing components). |
+| 2026-12-14 | Round 04 Part C: QB "allowed" numbers = the **real QB numbers** (season + last 6 from the same source, labeled plainly; "derived" only where no real number exists). QB Spread week column **dropped** (no past spreads). Price-log schedule **not in Round 04** (separate step after ship). **One TD direction rule** for every anytime TD: his last 6 vs his season. |
 
 ## Status board
 
@@ -64,7 +67,9 @@ Honest expectation: game lines are the sharpest betting market. The realistic wi
 | side | Prop overs: record tag in the UI | CC | queued (small, separate prompt) |
 | 02 | **RB prop signals**: does the fantasy tier help? + new backfield signals | CC (PC) | **done 2026-12-13 — `reports/02-rb-signals.md`** (branch `research/rb-signals`, local) → Claude review |
 | 03 | **RB receptions prop page** (preview + full) + back-scroll fix + pregame implied pts | CC (PC) | **built 2026-12-13 — `reports/03-rb-rec-prop-page.md`** (branch `feat/rb-rec-prop-page`, local). Back-scroll: fixed. Odds check: not in-game odds; the page read the moving pregame line, now the opener. → Kobe checks iPhone + iPad, then verify + ship |
-| side | Other RB props, then WR / TE / QB (agents → one .md, Claude reviews) | Claude + Kobe | after 03 ships |
+| 04 | **Every position's prop pages** (Part A plumbing + shared look → Part B 4 sub-agents → Part C reviewer) | CC (PC) | **built 2026-12-14 — `reports/04-all-positions.md`** (branch `feat/all-position-props`, local; A `2704950`, B-wr / te / qb / rb, C). 19 markets, `npm run verify` ✓ → Kobe checks iPhone + iPad, then ship |
+| 05 | Research after 04: TD + rush-attempts sandbox tests, WR / TE / QB signal tests (Round 02 style), tally test, price-log analysis | Claude → CC | after 04 ships |
+| side | Ship Round 03 (`f885652`) | CC | **done 2026-12-13**: `npm run verify` passed, deployed, pare.gg health = `f885652` |
 
 ## Test design — DRAFT (locked at step 2, after the metrics)
 
@@ -172,6 +177,21 @@ variants are within noise of each other, the simpler one wins. A grade alone nev
   - Anytime TD (RB) can't be graded at all (no feed history) → info only.
   - C4: don't use until the 2024 snap-data question is answered.
 
+### Round 04 — Every position's prop pages (2026-12-13)
+- **Prompt:** `prompts/04-all-positions.md` (Claude, 2026-12-13). Kobe said he's done giving input. Feed check 2026-12-13 (PIT @ JAX):
+  types 8–16 posted, plus **32 "2+ TDs"** and **33 "3+ TDs"** (one-way) and milestone alt-line markets 194–207 (not in this build).
+- **CC report (2026-12-14, CC):** Parts A, B (4 sub-agents), C done; `reports/04-all-positions.md` (files, A4 answers, fixtures, diffs, checklist).
+  - 19 markets (RB 6 · WR 3 · TE 3 · QB 7), each on a real W14 fixture; every one renders card + page in tests. Lean math untouched.
+  - Shared look: corner badges ✓ / ⚠ (lean) or ▲ / ▼ + "Data points" tally (no lean / Data only), last-6 bars + line, Market card.
+  - Kobe 2026-12-14 applied: real QB "allowed" numbers (GB pass yds 212, not 195 net / derived), no Spread column, price log unscheduled, one TD rule (last 6 vs season; WR changed).
+  - Core: ties read "tied fewest"; extra defense columns (RB car · RB yds, TE yds · TE YAC); "WR2 that game"; B-qb / B-wr helpers moved to core.
+  - Wide week tables (6–8 columns) go dense to fit 393px; a new e2e opens one prop page per market on a live game (no sideways scroll, no spilling cells).
+  - Anytime-TD v1 leans left the board (Data only). Red-zone TD % reads "—" until box scores refresh (~24h). 2026 feed unpriced → Book % hidden.
+  - Outside Leans: `lib/espnBoxscore.ts` + `lib/myteam/{defenseProfile,gameLog}.ts` (red-zone TDs, Part A).
+  - `npm run verify` ✓ (1,031 unit · 125 Playwright, 47 skipped); fixed 2 axe name/label misses on the prop page (header link, Market ⓘ).
+  - Open for Kobe: QB week-table allowed columns, dense headers, price-log schedule, privacy date (report "Open questions").
+- **Claude review:** _pending_
+
 ### Round 03 — RB receptions prop page (2026-12-13)
 - **Prompt:** `prompts/03-rb-rec-prop-page.md` (Claude, 2026-12-13). Build of the round-4 mockup for `rec:RB` (display only,
   lean math unchanged), tier bars off every prop card, Back keeps the scroll spot, prop page uses the pregame line.
@@ -182,4 +202,14 @@ variants are within noise of each other, the simpler one wins. A grade alone nev
   - Back keeps the list / game scroll + carousel + "Show all" (sessionStorage, restored only on Back). Tier bars off every card.
   - Flags: privacy page updated (hint flag + session scroll spots); Step 0 found unrelated uncommitted files outside Leans (left alone).
   - `npm run verify` not run (no browser driving); due before shipping.
-- **Claude review:** _pending_
+- **Claude review (2026-12-13, Claude):** Strong build. Real data matches the spec row for row, and every mockup difference is explained.
+  - Good calls: bundle RB weeks for all 32 (the rank was wrong otherwise), privacy page updated, the opener used for implied points
+    (matches the research), and the top-RB name only shown when it's certain.
+  - Step 0 should have stopped for the unrelated uncommitted files. They were left alone, so no harm done; Kobe to confirm they're his
+    (`CLAUDE.md`, `.claude/settings.json`, `IMG_1316.jpeg`, `_to-delete/*`, `docs/plans/my-team-p5-handoff.md`).
+  - Odds finding is useful: the LAR @ SF line moved 4.5 pts before kickoff. Showing only the opener hides that move. Folds into the
+    approved "line movement" feature (opened X → now Y), not a fix here.
+  - Pre-existing 9px labels (`LABEL9`: card "LINE", week-table headers) are under the 11px rule. Flag for a later cleanup, not this round.
+  - Next: Kobe checks on iPhone + iPad (dev server was down when Claude looked) → OK → `npm run verify` → ship.
+  - Live check (2026-12-13, Claude, dev server up, 375px): Corum page renders as the fixture (3 green / 5 watch / 2 fact, split,
+    both charts, top-RB toggle, folds, footer). Nit: the legend wraps on a phone and leaves "fact" alone on line 2. Fix later, not a blocker.

@@ -18,7 +18,7 @@ import type { LeanResult, LeanSignal, PlayerGame, PropPosition, PropSide, PropSt
 
 const CFG = LEAN_CONFIG.prop;
 
-/** The number a prop is settled on, for one game. Anytime TD = touchdowns scored. */
+/** The number a prop is settled on, for one game. Anytime / 2+ / 3+ TD = touchdowns scored (rush + rec). */
 export function statValue(game: PlayerGame, stat: PropStat): number {
   switch (stat) {
     case 'rush_yd':
@@ -30,7 +30,22 @@ export function statValue(game: PlayerGame, stat: PropStat): number {
     case 'rush_rec_yd':
       return game.rush_yd + game.rec_yd;
     case 'anytime_td':
+    case 'td_2plus':
+    case 'td_3plus':
       return game.rush_td + game.rec_td;
+    // Round 04: carries + QB passing (absent = 0 upstream).
+    case 'rush_att':
+      return game.att ?? 0;
+    case 'pass_yd':
+      return game.passYd ?? 0;
+    case 'pass_cmp':
+      return game.passCmp ?? 0;
+    case 'pass_td':
+      return game.passTd ?? 0;
+    case 'pass_int':
+      return game.passInt ?? 0;
+    case 'pass_att':
+      return game.passAtt ?? 0;
   }
 }
 

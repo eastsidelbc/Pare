@@ -214,7 +214,9 @@ No new upstream. Everything Leans shows comes from sources above, reused server-
 | **Market facts** (game screen, since 2026-10-23) | `GET /api/leans/market?event=ID` → `lib/leans/marketServer.ts`: ESPN Core `/odds` (book = `pregameBook`, `lib/espnCoreOdds.ts`: first non-"Live" book with `details`, else total-only) + site `/summary` `gameInfo` (weather pregame only, venue) | Home spread / total / moneyline **open → current**, no-vig win chance (`noVig(impliedProb)`), key numbers (`lib/formulas/config.ts`), weather, venue. One shared copy per game, 5 min, last good on failure; 5s timeouts. Facts only — Pare projections don't beat closing lines (backtest). Home's closing-line fallback (`lib/schedule.ts`) uses the same `pregameBook` since 2026-10-23 (was `items[0]`: total-only or in-game books on old finals) |
 | Spread · total · **moneyline** | ESPN scoreboard `odds[0]` (`lib/espnScoreboard.ts`) | `MatchupOdds` gained optional `spreadLine { team, line }` (parsed from `details`, "SEA -2.5") and `moneyline { away, home }` (`odds[0].moneyline.{away,home}.close.odds`, else `.open.odds`; American strings → numbers, "EVEN" = +100). `odds[0].spread` is **not** used — its sign flips by side. The `spread` string Home renders is unchanged. Verified on the live week-6 scoreboard 2026-10-14: 14/14 games carry moneylines. Fixture: `lib/__fixtures__/espn/scoreboard-odds.json` (provider names + deep links stripped) |
 | Points for / against per team per week | ESPN final box scores → `getTeamGameLog()` (`lib/espnStats.ts`, same log My Team uses) | total / spread / moneyline signals |
-| Player weekly prop stats | Sleeper `api.sleeper.com` week lines → `getWeekLines()` (`lib/myteam/sleeper/statLines.ts`) | `rush_yd`, `rec`, `rec_yd`, `rush_td`, `rec_td` (absent key = 0); `pts_ppr` ranks players + scores the FPA table. Only **played** weeks count (`playedGame`: `gp` > 0) — Sleeper sends an empty row for every inactive rostered player (2025: 5,042 of 12,074 rows) |
+| Player weekly prop stats | Sleeper `api.sleeper.com` week lines → `getWeekLines()` (`lib/myteam/sleeper/statLines.ts`) | `rush_yd`, `rec`, `rec_yd`, `rush_td`, `rec_td` (absent key = 0); `pts_ppr` ranks players + scores the FPA table. Only **played** weeks count (`playedGame`: `gp` > 0) — Sleeper sends an empty row for every inactive rostered player (2025: 5,042 of 12,074 rows). **QBs since Round 04 (2026-12-14):** `pass_yd`, `pass_att`, `pass_cmp`, `pass_td`, `pass_int` (absent when 0), `pass_sack`, `pass_rz_att`, `fum_lost` → `PlayerGame.passYd · passAtt · passCmp · passTd · passInt · sacks · rzPass · fumLost` (`lib/leans/players.ts`; keys verified on 2026 W13 QB lines) |
+| Defense allowance by position (prop pages, Round 04) | the same Sleeper lines, summed by the defense each player faced (`buildPropTables`, `allowWeeks`, all 32 defenses, weekly → no look-ahead) | per position + week: receptions, targets, rec / rush yds, carries, air, red-zone targets / carries, YAC, **rush TDs + rec TDs** (TDs allowed by position) and, on QB rows, **pass yds / att / cmp / TDs / INTs allowed** — REAL QB numbers (the QBs it faced, combined; gross yards before sacks). The QB prop pages read these for pass yds / attempts / completions / completion % / yds per attempt allowed, season AND last 6 (Kobe 2026-12-14). **Derived** "vs passers" numbers (`DERIVED.*`: what a defense allowed to every receiver, WR + TE + RB — catches ≈ completions, targets ≈ attempts, red-zone targets ≈ red-zone throws) are labeled "derived" in the UI and used only where no real number exists (red-zone throws faced). Not in the data: end-zone targets, inside-10 / goal-line carries, routes, coverage, the name of the QB a defense faced |
+| Red-zone TD % allowed (team) | ESPN final box scores (`lib/espnBoxscore.ts`: `redZoneAttempts` = "TDs-trips") → `DefenseGame.red_zone_td` | games before the week ÷ trips, ranked. Box scores cached before Round 04 lack the TD count until their 24h refresh (cache key not bumped): those games are left out (never 0), so the row reads "—" until enough refresh |
 | Matchup tier + rank | `buildFpaTable(lines, { pts_ppr: 1 })` → `rankFpa` / `rateMatchup` (`lib/myteam/fpa.ts`, `rating.ts`) | plain Sleeper PPR (Leans has no league), QB/RB/WR/TE only, ranked client-side |
 | Names + injury tags | Sleeper player map `getPlayerMap()` (`lib/fantasy.ts`, 24h) | a player without a name is left out |
 | Next weeks | `getSeasonSchedule()` (`lib/myteam/seasonSchedule.ts`) | week cells |
@@ -229,18 +231,33 @@ Research v3 (2026-10-23) adds per game `rec_air_yd`, `rec_rz_tgt`, `rush_rz_att`
 `rush_fd`, `rec_drop`, `rush_btkl` (absent = 0), team air / red-zone totals per week, each faced defense's allowance
 week by week (`allowWeeks`) and the names of its role-log players — two-team bundle ≈ 19 KB gzipped (`createKeyedCache`, last good on failure; a missing completed week throws so it
 never skews ranks), then filtered to the asked teams' players + schedule. Carries **team abbreviations only**. ~65 KB
-for two teams, ~1.5 s cold. Lean thresholds: `lib/leans/config.ts`.
+for two teams, ~1.5 s cold. Round 04 (2026-12-14) adds every defense's weeks for every position (ranks among all 32) +
+every defense's WR1–3 / TE1 role cells, sent compacted (zero counters dropped, `compactTables`; the client re-fills them,
+`hydrateTables`): two-team bundle 423 KB raw / **~61 KB gzipped** (+22 KB gzip). Lean thresholds: `lib/leans/config.ts`.
 
 **Prop lines (since 2026-10-23 — typing retired):** `GET /api/leans/props?week=N` → `{ games: Record<MatchupId, GamePropLine[]> }`
 (`lib/leans/propLinesServer.ts`, server-only). Per game: Core `/odds` → first non-"Live" book with a `propBets` link →
 every page (`limit=1000`, 2 pages) → `parseBookLines` (`lib/leans/propLines.ts`): ESPN market types 12 rush yds, 13 rec
-yds, 14 receptions, 20 rush+rec yds, 31 anytime TD; the over + under items are merged by target; priced main line =
+yds, 14 receptions, 20 rush+rec yds, 31 anytime TD, and since Round 04 (2026-12-14) 8 pass yds, 9 completions, 10 pass TDs,
+11 carries (RBs only), 15 INTs, 16 pass attempts, 32 "2+ TDs", 33 "3+ TDs" (32 / 33 = market-only: never their own prop;
+type 32 feeds "2+ TDs: Book X%" on the anytime-TD Market card). Not read: 17 / 19 / 21 longest plays, quarter / half
+markets, kicking, tackles, milestones (194–207), 29 first TD. One-way 31 / 32 / 33 items with EMPTY bodies (the whole
+2026 feed is unpriced) get their fixed target 0.5 / 1.5 / 2.5. Backtests + the leans lab stay on the original five
+(`BACKTEST_PROP_TYPES`); the over + under items are merged by target; priced main line =
 closest to even, unpriced feeds (2026: one line per player) = that line; open + current kept. ESPN athlete id → Sleeper id
 via the player map `espnId`, else **name + team** from the game's two ESPN team rosters (site `/teams/{espnId}/roster`,
 `unstable_cache` 24h over a no-store 6s fetch, ~350 KB raw → id/name/position) through `lib/leans/athleteMatch.ts`
 (since 2026-10-23: Sleeper has ESPN ids for only ~¼ of skill players — week 7: 60 → 192 players with lines). One shared copy per game for 10 min, last good on failure; a failing game is left out of the
 week. Client (`lib/leans/autoProps.ts`): only bundle players; before kickoff the current line, after kickoff the opener
-(`current` moves in-game). Week 7 2026: 14 games, ~21 KB. TD-scorer markets are often empty → no Anytime TD props then.
+(`current` moves in-game). Week 7 2026: 14 games, ~21 KB. Anytime TD, every QB passing prop and RB carries are **"Data
+only"** (`lib/leans/propChecks/mode.ts`): shown with their numbers, never a lean. History (A4, 2026-12-13): 2024 holds types
+8 / 9 / 10 / 11 / 16 (no 15 / 32 / 33), 2025 all of 8–16 (no 32 / 33), 2026 all of 8–16 + 32 / 33, all unpriced; type 31 was
+priced on 294 of 14,377 items in 2025.
+
+**Price log (script only, not scheduled):** `scripts/leans-price-log.ts <season> <week> [--dry-run]` snapshots every prop's
+opening + current pregame line and prices for a week into `.cache/leans-price-log/<season>/w<week>.jsonl` (gitignored;
+idempotent; stops reading `current` at kickoff; ~3 ESPN calls per game per run). Running it weekly is a separate step
+after Round 04 ships (needs Kobe's OK: it schedules on the Mac mini).
 
 ## 8. Compare "L4" (`/api/nfl-2025/last4`) — last-4-games rows (2026-10-23)
 

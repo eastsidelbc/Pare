@@ -7,7 +7,8 @@
 
 import type { Matchup } from '@/lib/schedule';
 import { evaluateProp, type EvaluatedProp } from './evaluate';
-import { lineFor, propIdOf, type GamePropLine } from './propLines';
+import { leanModeOf } from './propChecks/mode';
+import { lineFor, MARKET_ONLY_STATS, propIdOf, statFitsPosition, type GamePropLine } from './propLines';
 import type { LeansBundle, SavedProp } from './types';
 
 /** Lines → props for one game. Players outside the bundle (backups, traded away) are left out. */
@@ -18,6 +19,8 @@ export function buildGameProps(matchup: Matchup, lines: readonly GamePropLine[] 
   for (const l of lines) {
     const player = bundle.players.find((p) => p.id === l.playerId);
     if (!player) continue;
+    // Round 04: 2+ / 3+ TDs only feed the anytime-TD Market card; carries are RBs only, passing QBs only.
+    if (MARKET_ONLY_STATS.has(l.stat) || !statFitsPosition(l.stat, player.position)) continue;
     // His team THAT week when he played it (traded since → still in his old team's game), else today's.
     const team = player.games.find((g) => g.week === matchup.week)?.team ?? player.team;
     const home = team === matchup.home.abbr;
@@ -43,9 +46,19 @@ export function buildGameProps(matchup: Matchup, lines: readonly GamePropLine[] 
   return out;
 }
 
-/** Evaluate, then flip the shown side to UNDER when that's the lean. */
+/**
+ * "Data only" markets (Round 04: TDs, RB rush attempts, QB passing) never show a lean: the v1
+ * result is kept for its hit history, its verdict reads 'none'. The lean math itself is unchanged.
+ */
+export function dataOnly(e: EvaluatedProp): EvaluatedProp {
+  if (!e.lean || e.lean.verdict === 'not-enough' || e.lean.verdict === 'none') return e;
+  return { ...e, lean: { ...e.lean, verdict: 'none', summary: 'Data only: Pare shows the numbers here, never a lean.', short: 'Data only' } };
+}
+
+/** Evaluate, then flip the shown side to UNDER when that's the lean ("Data only" markets stay as the over). */
 export function evaluateAutoProp(prop: SavedProp, bundle: LeansBundle | null): EvaluatedProp {
   const e = evaluateProp(prop, bundle);
+  if (leanModeOf(prop.stat, prop.position) === 'data') return dataOnly(e);
   return e.lean?.verdict === 'under' ? evaluateProp({ ...prop, side: 'under' }, bundle) : e;
 }
 

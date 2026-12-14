@@ -8,6 +8,9 @@
  *   (2026) post exactly one unpriced line per player — that IS the main line.
  * - `current` keeps moving after kickoff (in-game) — once a game starts, read `open`.
  * - TD-scorer markets can come back empty; Anytime TD is judged on a fixed 0.5.
+ * - One-way "yes" markets (31 anytime TD, 32 "2+ TDs", 33 "3+ TDs"): the 2026 feed posts them with
+ *   an EMPTY body (no target, no price — every item, W1–W14), so the market being listed is the
+ *   only fact. Read as a fixed target (0.5 / 1.5 / 2.5), unpriced (Round 04 A1).
  */
 
 import { impliedProb } from '@/lib/formulas/odds';
@@ -21,8 +24,49 @@ export interface PropOffer {
   under: number | null;
 }
 
-/** ESPN prop market type id → the Leans stat it settles. */
-export const PROP_TYPES: Readonly<Record<string, PropStat>> = { '12': 'rush_yd', '13': 'rec_yd', '14': 'rec', '20': 'rush_rec_yd', '31': 'anytime_td' };
+/**
+ * ESPN prop market type id → the Leans stat it settles. Round 04 (2026-12-13, seen in the feed
+ * PIT @ JAX W14): 8 pass yds · 9 completions · 10 pass TDs · 11 carries · 15 INTs · 16 pass
+ * attempts · 32 "2+ TDs" · 33 "3+ TDs". Not read: 17 / 19 / 21 (longest plays), 29 (first TD),
+ * quarter / half markets, kicking, tackles, milestones (194–207).
+ */
+export const PROP_TYPES: Readonly<Record<string, PropStat>> = {
+  '8': 'pass_yd',
+  '9': 'pass_cmp',
+  '10': 'pass_td',
+  '11': 'rush_att',
+  '12': 'rush_yd',
+  '13': 'rec_yd',
+  '14': 'rec',
+  '15': 'pass_int',
+  '16': 'pass_att',
+  '20': 'rush_rec_yd',
+  '31': 'anytime_td',
+  '32': 'td_2plus',
+  '33': 'td_3plus',
+};
+
+/**
+ * The five types the backtests + the Tuesday leans lab were built on (scripts/leansBacktestData.ts).
+ * Kept apart so Round 04's new types never change a measured record or a frozen rule.
+ */
+export const BACKTEST_PROP_TYPES: Readonly<Record<string, PropStat>> = { '12': 'rush_yd', '13': 'rec_yd', '14': 'rec', '20': 'rush_rec_yd', '31': 'anytime_td' };
+
+/** One-way "yes" markets and the fixed target each settles on (more TDs than this = yes). */
+export const ONE_WAY_TARGET: Readonly<Partial<Record<PropStat, number>>> = { anytime_td: 0.5, td_2plus: 1.5, td_3plus: 2.5 };
+
+/**
+ * Stats read only for another prop's Market card (the anytime-TD page shows "2+ TDs: Book X%"):
+ * never a prop card / page of their own.
+ */
+export const MARKET_ONLY_STATS: ReadonlySet<PropStat> = new Set<PropStat>(['td_2plus', 'td_3plus']);
+
+/** Which positions a stat's props are kept for (the feed also posts carries for QBs — type 11 is RBs only). */
+export function statFitsPosition(stat: PropStat, position: string): boolean {
+  if (stat === 'rush_att') return position === 'RB';
+  if (stat === 'pass_yd' || stat === 'pass_cmp' || stat === 'pass_td' || stat === 'pass_int' || stat === 'pass_att') return position === 'QB';
+  return true;
+}
 
 /** Merge offers that share a target, so each carries both prices when the book has them. */
 export function mergeOffers(offers: readonly PropOffer[]): PropOffer[] {
@@ -82,9 +126,11 @@ export interface BookLine {
   updatedAt: string | null;
 }
 
-function offerOf(side: EspnPropSide | undefined): PropOffer | null {
-  const target = side?.target?.value;
-  if (typeof target !== 'number' || !Number.isFinite(target)) return null;
+/** `fixed` = a one-way market's target, used when the item has none (the 2026 empty-body items). */
+function offerOf(side: EspnPropSide | undefined, fixed?: number): PropOffer | null {
+  const raw = side?.target?.value;
+  const target = typeof raw === 'number' && Number.isFinite(raw) ? raw : fixed;
+  if (target === undefined) return null;
   return { target, over: parseAmericanOdds(side?.over?.american), under: parseAmericanOdds(side?.under?.american) };
 }
 
@@ -97,8 +143,9 @@ export function parseBookLines(items: readonly EspnPropBet[]): BookLine[] {
     if (!stat || !espnId) continue;
     const key = `${espnId}|${stat}`;
     const g = groups.get(key) ?? { open: [], current: [], updatedAt: null };
-    const o = offerOf(it.open);
-    const c = offerOf(it.current);
+    const fixed = ONE_WAY_TARGET[stat];
+    const o = offerOf(it.open, fixed);
+    const c = offerOf(it.current, fixed);
     if (o) g.open.push(o);
     if (c) g.current.push(c);
     if (it.lastUpdated && (!g.updatedAt || it.lastUpdated > g.updatedAt)) g.updatedAt = it.lastUpdated;

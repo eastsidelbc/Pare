@@ -28,7 +28,7 @@ import { normalizeTeamAbbr } from '@/lib/teams';
 import { LEAN_CONFIG } from './config';
 import { selectPlayers } from './players';
 import type { RoleCandidate } from './roles';
-import { allowWeeksFor, buildPropTables } from './tables';
+import { buildPropTables, compactTables } from './tables';
 import type { LeansBundle, LeansPlayer, TeamGame } from './types';
 
 /** Sleeper PPR as a scoring rule: every line already carries `pts_ppr`. */
@@ -100,20 +100,28 @@ export async function getLeansBundle(teams: readonly string[]): Promise<LeansBun
   const data = await shared.get('shared', buildShared, 'leans:shared');
   const want = new Set(teams);
   const players = data.players.filter((p) => want.has(p.team));
-  // Role logs only for the defenses the asked teams face this week AND the asked teams themselves
-  // (a game screen asks for both of its teams, so a past week's prop finds its opponent too);
-  // roles only for their players.
+  // Round 04 A3: EVERY defense's weekly allowance (all positions) ships, plus every defense's
+  // WR1 / WR2 / WR3 log, so a prop page ranks tonight's defense's last-N numbers among all 32
+  // (vs WR1s, TEs, QBs, TDs …). Full role logs, names and the new team-week counters only for the
+  // defenses the asked teams face this week AND the asked teams themselves; roles only for their
+  // players. Zero counters are dropped on the wire (`compactTables`; the client hydrates).
   const opps = new Set([...want, ...[...want].map((t) => data.schedule[t]?.[data.week]).flatMap((e) => (e && e !== 'BYE' ? [e.opp] : []))]);
   const ids = new Set(players.map((p) => p.id));
-  const roleLog = data.tables ? Object.fromEntries(Object.entries(data.tables.roleLog).filter(([def]) => opps.has(def))) : {};
-  const named = new Set(Object.values(roleLog).flatMap((byRole) => Object.values(byRole).flatMap((cells) => (cells ?? []).map((c) => c.playerId))));
-  const tables = data.tables && {
-    ...data.tables,
-    roleLog,
-    allowWeeks: allowWeeksFor(data.tables.allowWeeks, opps),
-    roles: Object.fromEntries(Object.entries(data.tables.roles).filter(([id]) => ids.has(id))),
-    names: Object.fromEntries([...named].flatMap((id) => (data.names[id] ? [[id, data.names[id]]] : []))),
-  };
+  const named = new Set(
+    Object.entries(data.tables?.roleLog ?? {})
+      .filter(([def]) => opps.has(def))
+      .flatMap(([, byRole]) => Object.values(byRole).flatMap((cells) => (cells ?? []).map((c) => c.playerId))),
+  );
+  const tables =
+    data.tables &&
+    compactTables(
+      {
+        ...data.tables,
+        roles: Object.fromEntries(Object.entries(data.tables.roles).filter(([id]) => ids.has(id))),
+        names: Object.fromEntries([...named].flatMap((id) => (data.names[id] ? [[id, data.names[id]]] : []))),
+      },
+      opps,
+    );
   return {
     season: data.season,
     week: data.week,

@@ -1,12 +1,13 @@
 /**
- * PropChecksView — /leans/prop/[propId] for markets with a checks config (Round 03: RB
- * receptions; spec docs/plans/leans/mockups/2026-12-13-rb-rec-r4-SPEC.html, design-system §9.5
- * "Prop checks"). Pure render: every number comes from `PropChecks` (lib/leans/propChecks.ts).
+ * PropChecksView — /leans/prop/[propId] for markets with a checks config (Round 03 template, Round 04
+ * shared look: docs/plans/leans/mockups/2026-12-13-prop-gallery-all-positions.html, design-system
+ * §9.5 "Prop checks"). Pure render: every number comes from `PropChecks` (lib/leans/propChecks/).
  *
- *   left   prop card (header · lean pill + record · hit dots) → Why (the v1 checks; the fantasy
- *          tier tagged "failed Round 02") → "RB receptions checks" (HIM / MATCHUP / WHAT CHANGED,
- *          legend, one-time hint) → split callout
- *   right  {OPP} vs all RBs (season vs last 6) → {OPP} vs each receiver → week by week → folds
+ *   left   prop card (header · pill / "Data only" chip + record · tally · game-log bars + line) →
+ *          Market card (book % · his rate · line move · ladder, explainer) → Why (the v1 checks,
+ *          or the "Data only" note) → "<market> checks" (HIM / MATCHUP / WHAT CHANGED, legend,
+ *          corner badges, one-time hint) → split callout (lean props)
+ *   right  the config's charts (league-average tick) → week by week (his + the defense's) → folds
  *          (fantasy tier · more stats · player vs defense · team compare · how Pare makes a lean)
  *          → footer
  *
@@ -23,14 +24,15 @@ import { LIST_CARD } from '@/components/myteam/style';
 import { allowsText } from '@/lib/leans/copy';
 import type { EvaluatedProp } from '@/lib/leans/evaluate';
 import { browserStore, HINT_KEY, readFlag, writeFlag } from '@/lib/leans/placeMemory';
-import type { InfoText, PropChecks, RowKey } from '@/lib/leans/propChecks';
-import type { MatchupData } from '@/lib/leans/matchupData';
-import { CheckRow, WatchWord } from './CheckRows';
+import type { InfoText, MarketCardData, PropChecks } from '@/lib/leans/propChecks';
+import ChecksCharts from './ChecksCharts';
+import ChecksWeeks from './ChecksWeeks';
+import { CheckRow } from './CheckRows';
 import ExpandRow from './ExpandRow';
 import LeansFooter from './LeansFooter';
 import { PROP_CARD_STYLE, PropBody } from './PropCard';
 import { playerHref } from './PropDetailView';
-import PropHistory from './PropHistory';
+import PropMarketCard from './PropMarketCard';
 import TierBars from './TierBars';
 import { LABEL11, SignalList, signalsTitle } from './ui';
 
@@ -50,49 +52,26 @@ function Label({ children, right }: { children: ReactNode; right?: ReactNode }) 
   );
 }
 
-function Bars({ rows, max }: { rows: ReadonlyArray<{ label: string; value: number; right?: ReactNode; fill: string; strong?: boolean }>; max: number }) {
-  return (
-    <div className="flex flex-col" style={{ gap: 2 }}>
-      {rows.map((r) => (
-        <div key={r.label} data-bar={r.label} className="grid items-center tabular-nums" style={{ gridTemplateColumns: '64px minmax(0,1fr) auto', gap: 8, minHeight: 28 }}>
-          <span style={{ fontSize: 12, fontWeight: r.strong ? 800 : 600, color: r.strong ? 'var(--gold)' : 'var(--subtext)' }}>{r.label}</span>
-          <span aria-hidden className="block overflow-hidden" style={{ height: 10, borderRadius: 'var(--radius-sm)', background: 'var(--matchup-track)' }}>
-            <i className="block h-full" style={{ width: `${max > 0 ? Math.max(0, Math.min(100, (r.value / max) * 100)) : 0}%`, borderRadius: 'var(--radius-sm)', background: r.fill }} />
-          </span>
-          <span className="whitespace-nowrap text-right" style={{ fontSize: 12, fontWeight: 600, color: 'var(--subtext)' }}>
-            <b style={{ fontSize: 13, fontWeight: 800, color: 'var(--text)' }}>{r.value.toFixed(1)}</b>
-            {r.right}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function Legend() {
-  const swatch = (agrees: boolean) => (
-    <i
-      aria-hidden
-      className="inline-block"
-      style={{
-        width: 18,
-        height: 10,
-        marginRight: 5,
-        verticalAlign: 'middle',
-        borderRadius: 'var(--radius-sm)',
-        background: 'var(--nav-bg)',
-        border: `1px solid ${agrees ? 'var(--green)' : 'var(--hairline)'}`,
-        boxShadow: agrees ? 'inset 0 0 0 0.5px var(--green)' : undefined,
-      }}
-    />
+function Legend({ checks }: { checks: PropChecks }) {
+  const mark = (m: string, color: string) => (
+    <b aria-hidden style={{ color, fontWeight: 900, marginRight: 4 }}>
+      {m}
+    </b>
   );
   return (
     <p data-legend className="flex flex-wrap" style={{ gap: '2px 12px', margin: '0 2px', fontSize: 11, fontWeight: 600, color: 'var(--subtext)' }}>
-      <span>{swatch(true)}agrees with the lean</span>
-      <span>
-        <WatchWord /> = points against the lean
-      </span>
-      <span>{swatch(false)}fact</span>
+      {checks.leanSide ? (
+        <>
+          <span>{mark('✓', 'var(--green)')}agrees with the lean</span>
+          <span>{mark('⚠', 'var(--subtext)')}watch</span>
+        </>
+      ) : (
+        <>
+          <span>{mark('▲', 'var(--text)')}{checks.dirWords.up}</span>
+          <span>{mark('▼', 'var(--text)')}{checks.dirWords.down}</span>
+        </>
+      )}
+      <span>plain = fact</span>
     </p>
   );
 }
@@ -140,8 +119,8 @@ export interface PropChecksViewProps {
   e: EvaluatedProp;
   /** null = still loading (bundle / tables). */
   checks: PropChecks | null;
-  /** Today's matchup data, for week by week (his weeks). */
-  data?: MatchupData | null;
+  /** Market card numbers (null = his line isn't in the feed → hidden). */
+  market?: MarketCardData | null;
   loading: boolean;
   /** Above the card: the result bar on a graded week. */
   top?: ReactNode;
@@ -151,7 +130,7 @@ export interface PropChecksViewProps {
   hint?: boolean;
 }
 
-export default function PropChecksView({ e, checks, data = null, loading, top = null, below = null, hint }: PropChecksViewProps) {
+export default function PropChecksView({ e, checks, market = null, loading, top = null, below = null, hint }: PropChecksViewProps) {
   const [info, setInfo] = useState<InfoText | null>(null);
   const [tierOpen, setTierOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -160,16 +139,27 @@ export default function PropChecksView({ e, checks, data = null, loading, top = 
   const showHint = hint ?? hintShown;
   const { prop } = e;
   const lean = e.lean;
-  const first = prop.playerName.split(/\s+/)[0] ?? prop.playerName;
-  const open = (key: RowKey) => checks && setInfo(checks.info[key]);
+  const open = (key: string) => checks && setInfo(checks.info[key] ?? null);
+  const dataOnly = checks?.mode === 'data';
+  const sideWord = checks?.yes ? 'yes' : (checks?.leanSide ?? 'over');
 
   const left = (
     <>
       {top}
       <div data-prop-detail className="flex flex-col" style={PROP_CARD_STYLE}>
-        <PropBody e={e} why={[]} nameHref={playerHref(prop.playerId, prop.gameId)} />
+        <PropBody e={e} why={[]} nameHref={playerHref(prop.playerId, prop.gameId)} checks={checks} book={market?.book ?? null} />
       </div>
 
+      {market && <PropMarketCard data={market} sideWord={sideWord} />}
+
+      {dataOnly ? (
+        <div data-data-note style={CARD}>
+          <p style={{ ...NOTE, color: 'var(--text)' }}>
+            <b>Data only.</b> {checks?.dataNote ?? 'Not tested yet.'} Pare shows the numbers and which way each one points, but makes no lean here.
+          </p>
+        </div>
+      ) : (
+        <>
       <Label>{lean ? signalsTitle(lean) : 'Why'}</Label>
       <div style={CARD} className="flex flex-col">
         {lean ? (
@@ -186,17 +176,19 @@ export default function PropChecksView({ e, checks, data = null, loading, top = 
           <p style={NOTE}>{loading ? 'Checking the data…' : 'No data for this player yet.'}</p>
         )}
       </div>
+        </>
+      )}
 
       <Label>{checks?.title ?? 'Checks'}</Label>
-      {checks?.leanSide && <Legend />}
+      {checks && <Legend checks={checks} />}
       {checks && showHint && <Hint onClose={dismissHint} />}
       <section data-checks aria-label={checks?.title ?? 'Checks'} className="flex flex-col" style={{ ...CARD, gap: 6 }}>
         {checks ? (
           checks.groups.map((g) => (
-            <div key={g.title} data-group={g.title} className="flex flex-col" style={{ gap: 6 }}>
+            <div key={g.title} data-group={g.title} className="flex flex-col" style={{ gap: 8 }}>
               <h3 style={{ margin: '4px 2px 0', fontSize: 11, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--gold-bright)' }}>{g.title}</h3>
               {g.rows.map((r) => (
-                <CheckRow key={r.key} label={r.label} value={r.value} state={r.state} onTap={() => open(r.key)} />
+                <CheckRow key={r.key} label={r.label} value={r.value} state={r.state} words={checks.dirWords} onTap={() => open(r.key)} />
               ))}
             </div>
           ))
@@ -214,52 +206,12 @@ export default function PropChecksView({ e, checks, data = null, loading, top = 
     </>
   );
 
-  const oppMax = Math.max(0, ...(checks?.oppBars.map((b) => b.value) ?? []));
-  const recvMax = Math.max(0, ...(checks?.receivers.map((b) => b.value) ?? []));
   const right = (
     <>
-      {checks && checks.oppBars.length > 0 && (
-        <>
-          <Label>{checks.oppBarsTitle}</Label>
-          <div data-opp-bars style={{ ...CARD, padding: '8px 10px' }} className="flex flex-col">
-            <Bars
-              max={oppMax}
-              rows={checks.oppBars.map((b) => ({
-                label: b.label,
-                value: b.value,
-                fill: b.state === 'agrees' ? 'var(--green)' : 'var(--muted)',
-                right: <span style={{ marginLeft: 6 }}>{b.rank}</span>,
-              }))}
-            />
-            <p style={{ ...NOTE, fontSize: 11, marginTop: 4 }}>
-              Line is {prop.line} for {first} alone. Ranks are out of {checks.oppBars[0].n} defenses.
-            </p>
-          </div>
-        </>
-      )}
-      {checks && checks.receivers.length > 0 && (
-        <>
-          <Label>{checks.receiversTitle}</Label>
-          <div data-receivers style={{ ...CARD, padding: '8px 10px' }} className="flex flex-col">
-            <Bars max={recvMax} rows={checks.receivers.map((r) => ({ label: r.label, value: r.value, fill: r.mine ? 'var(--gold)' : 'var(--muted)', strong: r.mine }))} />
-            <p style={{ ...NOTE, fontSize: 11, marginTop: 4 }}>WR / TE bars = one player in that role. RBs = all backs combined ({first}’s group).</p>
-          </div>
-        </>
-      )}
-      {data && (
+      {checks && <ChecksCharts charts={checks.charts} />}
+      {checks && (
         <div style={CARD}>
-          <PropHistory
-            his={data.his}
-            defense={data.defense}
-            topRb={checks?.topRb ?? null}
-            name={prop.playerName}
-            opp={prop.opp}
-            position={prop.position}
-            stat={prop.stat}
-            side={prop.side}
-            role={data.role}
-            bigLabel
-          />
+          <ChecksWeeks checks={checks} name={prop.playerName} opp={prop.opp} />
         </div>
       )}
 
@@ -276,7 +228,7 @@ export default function PropChecksView({ e, checks, data = null, loading, top = 
         <ExpandRow id="more-stats" title="More stats" open={moreOpen} onToggle={() => setMoreOpen((v) => !v)}>
           <div className="flex flex-col" style={{ ...CARD, gap: 6 }}>
             {checks.more.map((r) => (
-              <CheckRow key={r.key} label={r.label} value={r.value} state={r.state} onTap={() => open(r.key)} />
+              <CheckRow key={r.key} label={r.label} value={r.value} state={r.state} words={checks.dirWords} onTap={() => open(r.key)} />
             ))}
           </div>
         </ExpandRow>
@@ -286,7 +238,8 @@ export default function PropChecksView({ e, checks, data = null, loading, top = 
         <p style={{ ...CARD, ...NOTE }}>
           Pare checks the line three ways: his last 4 games, his whole season, and how many points this defense gives up to his position. It shows a lean only
           when all three point the same way — otherwise “No lean”. Fewer than 4 games played: “Not enough games yet”. The rows above are info only: they
-          never change the lean. It’s a read of past data, not a prediction or advice.
+          never change the lean. Data points count one vote per idea, facts don’t count, and the tally is not tested yet.
+          {checks?.howNote ? ` ${checks.howNote}` : ''} It’s a read of past data, not a prediction or advice.
         </p>
       </ExpandRow>
       <LeansFooter />

@@ -1,7 +1,9 @@
 /**
- * Prop checks (Round 03) — rank words, row states, preview lines, split counts, the top-RB pick,
- * the pregame line, and the real Corum W14 fixture (pare.gg bundle fetched 2026-12-13, trimmed:
- * fixtures/corum-w14.json) against the round-4 spec's grouping + 3 agree / 5 watch / 2 fact split.
+ * Prop checks (Round 03, moved into the Round 04 registry) — rank words, row states, preview lines,
+ * split counts, the top-RB pick, the pregame line, and the real Corum W14 fixture (pare.gg bundle
+ * fetched 2026-12-13, trimmed: fixtures/corum-w14.json) against the round-4 spec's grouping +
+ * 3 agree / 5 watch / 2 fact split — same rows, now in the Round 04 look (4 preview lines, charts,
+ * config week columns, ▲ / ▼ + tally with no lean).
  */
 import { describe, expect, it } from 'vitest';
 import { evaluateProp } from '../evaluate';
@@ -170,19 +172,38 @@ describe('Corum W14 receptions (real data) — the round-4 spec', () => {
     expect(c?.split?.title).toBe('Checks split: 3 agree, 5 to watch');
     expect(c?.split?.sentence).toBe('His share of LAR targets went from 6% to 13% the last 3 games.');
   });
-  it('preview: 3 lines — him agrees, matchup always a fact, what changed = watch', () => {
+  it('preview: 4 lines (gallery round 2) — line 1 adds the season, line 4 = his RB target share', () => {
     expect(c?.preview.map((p) => [p.label, p.state])).toEqual([
-      ['Blake averages **1.8** rec, last 4', 'agrees'],
+      ['Blake averages **1.8** rec, last 4 · **1.4** season', 'agrees'],
       ['SF allows **5.5** RB rec / game, 2nd-most · **3.8** last 6', 'fact'],
       ['Snaps **40% → 68%**, last 3', 'watch'],
+      ['**43%** of LAR RB targets, last 3', 'fact'],
     ]);
   });
-  it('SF vs all RBs (season vs last 6) + vs each receiver (RBs = all backs, his group)', () => {
-    expect(c?.oppBars.map((b) => [b.label, b.value.toFixed(1), b.rank, b.state])).toEqual([
+  it('lean prop: arrow + line, the lean pill, no tally, bars green on the under', () => {
+    expect(c?.mode).toBe('lean');
+    expect(c?.lineText).toEqual({ arrow: 'under', text: '2.5' });
+    expect(c?.top).toEqual({ kind: 'lean', side: 'under' });
+    expect(c?.tally).toBeNull();
+    expect(c?.bars.bars.map((b) => [b.week, b.value, b.hit])).toEqual([
+      [7, 1, true],
+      [8, 0, true],
+      [9, 0, true],
+      [10, 3, false],
+      [12, 2, true],
+      [13, 2, true],
+    ]);
+    expect(c?.bars.line).toBe(2.5);
+  });
+  it('charts: SF vs all RBs (season vs last 6, league tick) + vs each receiver (RBs = all backs, his group)', () => {
+    const [opp, recv] = c?.charts ?? [];
+    expect(opp.title).toBe('SF vs all RBs · catches / game');
+    expect(opp.bars.map((b) => [b.label, b.value.toFixed(1), b.rank, b.state])).toEqual([
       ['Season', '5.5', '2nd-most', 'watch'],
       ['Last 6', '3.8', '11th-fewest', 'agrees'],
     ]);
-    expect(c?.receivers.map((r) => [r.label, r.value.toFixed(1), r.mine])).toEqual([
+    expect(opp.tick).toBeCloseTo(4.31, 2);
+    expect(recv.bars.map((r) => [r.label, r.value.toFixed(1), !!r.mine])).toEqual([
       ['WR1s', '5.7', false],
       ['TE1s', '5.0', false],
       ['RBs (all)', '3.8', true],
@@ -190,14 +211,20 @@ describe('Corum W14 receptions (real data) — the round-4 spec', () => {
       ['WR3s', '2.8', false],
     ]);
   });
-  it('SF week by week: top RB each of the last 6 games', () => {
-    expect(c?.topRb.map((w) => [w.week, w.faced, w.allowed, w.top?.value ?? null])).toEqual([
-      [13, 'NYG', 3, 2],
-      [12, 'SEA', 4, 3],
-      [11, 'MIN', 3, 1],
-      [10, 'DAL', 2, 1],
-      [9, 'LV', 5, 5],
-      [7, 'ATL', 6, 5],
+  it('week by week: his Tgt + Snap columns; SF view = top RB each of the last 6 games', () => {
+    expect(c?.his.cols).toEqual(['W', 'Opp', 'Rec', 'Tgt', 'Snap']);
+    expect(c?.his.rows.slice(0, 2).map((w) => [w.week, w.opp, w.value, w.hit, ...w.cells])).toEqual([
+      [13, 'KC', 2, true, '2', '83%'],
+      [12, 'GB', 2, true, '3', '74%'],
+    ]);
+    expect(c?.def?.cols).toEqual(['W', 'Faced', 'RB rec', 'Top RB that game']);
+    expect(c?.def?.rows.map((w) => [w.week, w.faced, w.allowed, w.who && 'value' in w.who ? w.who.value : null])).toEqual([
+      [13, 'NYG', '3', 2],
+      [12, 'SEA', '4', 3],
+      [11, 'MIN', '3', 1],
+      [10, 'DAL', '2', 1],
+      [9, 'LV', '5', 5],
+      [7, 'ATL', '6', 5],
     ]);
   });
   it('more stats (receptions): pass rate + catch rate · drops, facts only', () => {
@@ -214,23 +241,34 @@ describe('Corum W14 receptions (real data) — the round-4 spec', () => {
 });
 
 describe('no lean / other markets', () => {
-  it('no lean (line 1.5 → none): every row a fact, no split', () => {
-    const e = evaluateProp(corumProp({ id: 'c15', line: 1.5 }), CORUM_BUNDLE);
+  it('no lean (line 1.5 → none): claims show ▲ / ▼, facts stay plain, a tally, "O/U", no split', () => {
+    const e = evaluateProp(corumProp({ id: 'c15', line: 1.5, side: 'over' }), CORUM_BUNDLE);
     expect(e.lean?.verdict).toBe('none');
     const c = propChecks(e, CORUM_BUNDLE, null);
-    expect(c?.groups.flatMap((g) => g.rows).every((r) => r.state === 'fact')).toBe(true);
-    expect(c?.preview.every((p) => p.state === 'fact')).toBe(true);
+    expect(c?.groups.map((g) => g.rows.map((r) => r.state))).toEqual([
+      ['up', 'fact', 'fact'], // median 1.5 = the line → no way
+      ['up', 'down', 'up'], // no pregame line → no implied-points row
+      ['up', 'up', 'fact'],
+    ]);
+    expect(c?.preview.map((p) => p.state)).toEqual(['up', 'fact', 'up', 'fact']);
+    expect(c?.tally?.text).toBe('Data points: 5 ▲ · 1 ▼ · not tested');
+    expect(c?.lineText).toEqual({ arrow: null, text: 'O/U 1.5' });
+    expect(c?.top).toEqual({ kind: 'none' });
     expect(c?.split).toBeNull();
+    expect(c?.bars.bars.map((b) => b.hit)).toEqual([false, false, false, true, true, true]); // no lean: green = went over
   });
-  it('lean not loaded yet → all facts too', () => {
+  it('lean not loaded yet → all plain, no tally', () => {
     const e = { ...evaluateProp(corumProp(), CORUM_BUNDLE), lean: null };
-    expect(propChecks(e, CORUM_BUNDLE, null)?.groups.flatMap((g) => g.rows).every((r) => r.state === 'fact')).toBe(true);
+    const c = propChecks(e, CORUM_BUNDLE, null);
+    expect(c?.groups.flatMap((g) => g.rows).every((r) => r.state === 'fact')).toBe(true);
+    expect(c?.tally).toBeNull();
   });
-  it('only rec:RB has a config: rush yds / a WR → null (today’s layout)', () => {
-    const rush = evaluateProp(corumProp({ id: 'r', stat: 'rush_yd', line: 76.5 }), CORUM_BUNDLE);
-    expect(hasChecks(rush)).toBe(false);
-    expect(propChecks(rush, CORUM_BUNDLE, null)).toBeNull();
-    expect(hasChecks({ prop: corumProp({ position: 'WR' }) })).toBe(false);
+  it('a market with no config (QB receptions: no group builds it) → null (today’s layout); every group’s markets have one', () => {
+    const odd = evaluateProp(corumProp({ id: 'q', position: 'QB', stat: 'rec' }), CORUM_BUNDLE);
+    expect(hasChecks(odd)).toBe(false);
+    expect(propChecks(odd, CORUM_BUNDLE, null)).toBeNull();
+    expect(hasChecks({ prop: corumProp({ stat: 'rush_yd' }) })).toBe(true);
+    expect(hasChecks({ prop: corumProp({ position: 'WR' }) })).toBe(true);
     expect(propChecks(evaluateProp(corumProp(), CORUM_BUNDLE), null, null)).toBeNull();
   });
 });

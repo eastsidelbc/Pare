@@ -17,9 +17,9 @@ import { gamesBefore, type EvaluatedProp } from './evaluate';
 import { pct, PROP_STAT_SHORT, rankLabel } from './format';
 import { lineFor } from './gameLean';
 import { defenseWeeks, playerWeeks, type DefenseWeek, type PlayerWeek } from './history';
-import { cellValue, matchupFacts, type Bucket, type LineStat } from './propSignals';
+import { cellValue, isLineStat, matchupFacts, type Bucket, type LineStat } from './propSignals';
 import type { PropTables, TeamWeekVolume, VolumeTotals } from './tables';
-import type { LeansBundle, PlayerGame, PropPosition, PropStat, Role } from './types';
+import type { LeansBundle, PlayerGame, PropPosition, Role } from './types';
 
 /** One fact row (the why-stats box recipe): label, value, rank ("#29" / "—"). */
 export interface DataRow {
@@ -58,7 +58,6 @@ export interface MatchupData {
   vsSimilar: MockRow | null;
 }
 
-const isLineStat = (s: PropStat): s is LineStat => s !== 'anytime_td';
 const first = (name: string) => name.split(/\s+/)[0] ?? name;
 const one = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 

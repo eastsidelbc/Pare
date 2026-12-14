@@ -20,7 +20,7 @@ import { isLean } from '@/lib/leans/autoProps';
 import { isOut } from '@/lib/leans/board';
 import type { GameLeans, LeagueForm } from '@/lib/leans/gameLean';
 import type { GameMarket } from '@/lib/leans/market';
-import type { PreviewLine } from '@/lib/leans/propChecks';
+import type { PropChecks } from '@/lib/leans/propChecks';
 import { formatKickoff, type Matchup } from '@/lib/schedule';
 import { getMatchupPalettes } from '@/lib/teamColors';
 import GameLinesCard, { type LineKind } from './GameLinesCard';
@@ -52,7 +52,7 @@ export interface GameViewProps {
   /** The inline Compare pane (container-built; shown while `statsOpen`). */
   compare: ReactNode;
   /** This game's props from the book feed, leans first (GameScreen sorts). Out / IR players are dropped here. */
-  props: ReadonlyArray<{ e: EvaluatedProp; why: WhyRow[]; preview?: readonly PreviewLine[] | null }>;
+  props: ReadonlyArray<{ e: EvaluatedProp; why: WhyRow[]; checks?: PropChecks | null; book?: number | null }>;
   propsState?: 'loading' | 'ready' | 'error';
   /** Market facts (lib/leans/market.ts); the card hides while null. */
   market?: GameMarket | null;
@@ -135,8 +135,8 @@ export default function GameView({
         <span id="props">Props</span>
       </LeansLabel>
       <div className="flex flex-col" style={{ padding: '0 4px', gap: 8 }}>
-        {shown.map(({ e, why, preview }) => (
-          <PropCard key={e.prop.id} e={e} why={why} preview={preview} />
+        {shown.map(({ e, why, checks, book }) => (
+          <PropCard key={e.prop.id} e={e} why={why} checks={checks} book={book} />
         ))}
         {props.length > 0 && leaning.length === 0 && !showAll && (
           <p data-props-note style={{ ...LIST_CARD, padding: '12px 14px', fontSize: 12, fontWeight: 600, lineHeight: 1.45, color: 'var(--subtext)' }}>

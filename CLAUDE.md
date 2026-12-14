@@ -39,9 +39,20 @@ If anything Kobe asks for goes against standard practice or what an experienced 
 - **Flag format (short):** what's off-standard → why it matters (concrete risk) → recommended alternative → tradeoff → ask "my recommendation or your way?" and wait.
 - **Loudness:** *Blocker* (security, data loss, licensing, breaks features, irreversible) → never proceed without his OK. *Strong* (readability, accessibility, performance, maintainability) → flag + recommend, wait. *Note* (minor judgment call) → one line, continue.
 - **Check every area:** code quality + existing patterns · architecture (no over/under-engineering, one source of truth) · security (no secrets in code, validation, least privilege) · performance (phone battery/CPU, bundle, network) · UI/UX (readability — e.g. outlined text only at 20px+ — contrast, 44pt touch targets, reduced motion, design-system consistency) · licensing (logos, fonts, data APIs) · deploy/ops risk.
-- **If he insists:** do it, and record the decision + reason (comment, dev note, or CHANGELOG) so it reads as deliberate.
+- **Tone:** always blunt, always with the reason. A pushback means there is a better way — offer alternatives with pros and cons.
+- **If he insists:** give the pros and cons once more and double-check he is sure, then do it and record the decision + reason (comment, dev note, or CHANGELOG) so it reads as deliberate.
 - **Own misses:** if you knew and didn't say, say so plainly and fix it. Don't guess — verify (code, docs, tests) before claiming.
 - **Answers:** concise; copy-paste commands (PowerShell 5: one per line, no `&&`); surgical fixes; code changes come with the key snippet + a short micro-learning + a small analogy.
+
+## How Kobe works (standing rules, added 2026-12-12)
+
+- **Caveman mode (always on):** terse, bullets, short sentences, no fluff, no filler or preamble. Answer first, reasons in a few words. Still show the snippet + micro-learning + analogy for code changes, just short.
+- **Autonomy: decide and flag.** Make reasonable calls, list every assumption at the top of the work, keep going. **Always confirm first, even after "go":** adding a dependency · deleting or moving files (beyond staging in `_to-delete/`) · architecture changes. Flag any paid service or recurring cost before using it.
+- **Unverified = say so.** If you can't verify something, say it and name the source. Never state a guess as fact.
+- **Plan before code** for any new feature: `docs/plans/YYYY-MM-DD-<name>.md` + folder `docs/plans/YYYY-MM-DD-<name>/` (`PROMPT.md`, `DECISIONS.md`, mockups). UI work gets mockup rounds first (real iPhone + iPad sizes, scorecard vs standards, recommendation, decision log); Kobe picks, then build.
+- **Close out every feature** with three docs: a handoff (`HANDOFF.md` in the plan's folder: status, next steps, resume prompt for a fresh session), the devnote, and the CHANGELOG bullet.
+- **Definition of done:** works on iPhone + iPad (portrait and landscape) · loading / empty / error states handled, incl. long text · meets standards (44pt targets, 11pt min text, WCAG 4.5:1 text and 3:1 large text/UI) · docs updated · `npm run verify` green (below). Kobe checks the UI visually himself.
+- **Secrets:** before the first commit in any repo, confirm `.gitignore` covers `.env` and key files. Before every commit, scan the staged files and warn Kobe if anything looks like a secret, token, or real personal ID.
 
 ## Data (ESPN + Sleeper — no CSV)
 
@@ -64,12 +75,11 @@ All live from free public APIs — **no** CSV/PFR layer (removed 2026-10-01). En
 |---|---|---|
 | Live score / clock / final | browser polls `/api/live/scoreboard` every **5s** (`LIVE_POLL_MS`, never two requests at once) while a game is live **or** 10 min before → 3h after kickoff (`lib/liveWindow.ts`); server memory cache **10s** live / ≤5 min idle, never past the next live window (`scoreboardTtlMs`); the app sends **plain JSON** (`next start` doesn't compress route handlers, measured 2026-11-26) and **Cloudflare** compresses to the browser (gzip/br/zstd); poll fails 3× in a row → one `console.warn` + the current week re-fetched every 60s via `/api/schedule` until it recovers (`lib/liveHealth.ts`) | ~5–15s (poll down: ≤~5 min) |
 | Standings | `no-store` + `force-dynamic` (ESPN ≈0.19s of a 0.22s TTFB — no cache needed); 5s timeout → last-good copy on ESPN failure; open tab re-fetches on return after 60s (`useRefreshOnReturn`) | instant |
-| Leaders division strip | `getStandingsCached()` = `unstable_cache` 60s over the same no-store fetch (keeps `/leaderboards` ISR). Next takes the shortest timer on a page, so this pulls the **whole Leaders page to a 1-min ISR window** (build route table: `/leaderboards` 1m; Kobe kept it, 2026-10-23) | ≤~2 min (tap → `/standings` is instant) |
 | Home schedule + `/api/schedule` | fetch cache 5 min (`LIVE_REVALIDATE_SECONDS`); a loaded week >5 min old is re-fetched (week ±1) on scroll-into-view / app foreground (`ScheduleProvider.refreshStaleWeeks`) | ≤5 min after you look |
 | Compare offense/defense + W-L on Compare | route ISR + fetch cache 10 min (`REVALIDATE_SECONDS`) | ≤10 min |
 | Final box scores (yards-allowed) | per-game `unstable_cache` 24h | new finals next refresh |
 | Compare **L4** rows (`/api/nfl-2025/last4`) | route ISR 10 min over the 24h per-game box scores; client prefetches on idle, re-fetches on return after 10 min (`Last4StatsProvider`) | ≤10 min after a final |
-| Leaderboards (+ rookies, fantasy) | page ISR **1 min** in practice (`revalidate = 300` in the file, pulled to 60s by the standings strip); board rows / rookie scans / Sleeper stats in `unstable_cache` 30 min over **no-store** fetches with timeouts (5s / 10s / 8s); failed or empty → previous cached copy, then in-memory last-good; Sleeper player map 24h (never caches `{}`); open tab re-fetches on return after 10 min | ≤~40 min worst case |
+| Leaderboards (+ rookies, fantasy) | page ISR **5 min** (`revalidate = 300`); board rows / rookie scans / Sleeper stats in `unstable_cache` 30 min over **no-store** fetches with timeouts (5s / 10s / 8s); failed or empty → previous cached copy, then in-memory last-good; Sleeper player map 24h (never caches `{}`); open tab re-fetches on return after 10 min | ≤~40 min worst case |
 
 - **One timer per data type.** The offense/defense routes' in-memory copy is a *last-good backup* only (served on ESPN failure) — never in front of ISR.
 - **Never nest** `unstable_cache` / cached `fetch` inside `unstable_cache` — Next silently bypasses nested caches.
@@ -129,6 +139,7 @@ Bars grow inward and meet at the exact ratio; elite-vs-poor matchups get up to 3
 - Conventional Commits (`feat:` / `fix:` / `refactor:` / `perf:` / `chore:` / `docs:`).
 - **Every feature or fix** → `CHANGELOG.md` (repo root) `[Unreleased]` bullet + dev note `docs/devnotes/YYYY-MM-DD-<task>.md` (rationale; link, don't duplicate), committed with the work. `docs/plans/` = plans only — never dev notes. (Same rule in `~/.claude/CLAUDE.md` for every project.)
 - Stale or wrong docs get corrected immediately.
+- **This file = current truth only (Kobe's rule, 2026-12-12).** No history, no "was / removed / added on <date>" notes, no changelog lines — that goes in CHANGELOG + devnotes. A line that became false: edit it in place or delete it. **Never add a new line or section unless Kobe asks.**
 - Session start: read the vault brain doc + this file, skim `CHANGELOG.md` `[Unreleased]` and today's dev notes, propose a short plan before coding.
 
 ## Commands
@@ -170,7 +181,7 @@ pm2 logs pare                               # watch for ESPN 429/403
   there would be public.
 - pm2 on this host is shared: name the app (`pm2 reload pare`), never `all` / `resurrect` / `kill` / `update`.
 
-**Claude ships it, not Kobe (Kobe's standing rule, 2026-12-02).** When a feature or fix is done and `npm run verify`
+**Claude ships it, not Kobe (Kobe's standing rule — includes the Mac deploy over SSH, after he says "okay" on a feature he has checked).** When a feature or fix is done and `npm run verify`
 passed, Claude runs the git + deploy commands itself. Don't hand Kobe command boxes for this.
 1. **PC:** commit on the branch (never `.claude/settings.json` or secrets) → `git switch main` →
    `git merge --no-ff --no-edit <branch>` → `git push origin main`.
@@ -214,7 +225,7 @@ above still applies. If the permission check blocks a command, say which one and
 | Data freshness | live ~5–15s · standings instant · schedule 5 min · stats 10 min · leaders ≤~40 min |
 | Logos vs names | `config/teamIdentity.ts` — flip `default` (`'logo'` ⇄ `'name'`); per-surface `overrides`. Must be `'name'` before ads/Pro (trademarks) |
 | In-app detector | `lib/platform.ts` — inline head script sets `<html data-app="ios">` when the UA contains `Pare-iOS` (`AppConfig.uaToken` in `ios/Pare/AppConfig.swift` — keep equal to `IOS_APP_UA_TOKEN`). CSS: `[data-app="ios"] …`; client: `isInIosApp()`. Never `headers()` (keeps pages static/ISR). Hides `.site-footer`; reuse for the logo switch. Page → app messages: `postToApp({ type })` (typed, returns false in a browser); today only `openSettings`, sent by the Home header gear (`components/schedule/SettingsGearButton.tsx`, a /about link on the web) |
-| Privacy policy | Privacy policy at `/privacy` (`app/privacy/page.tsx`) — update it **BEFORE** adding accounts, analytics, ads, or any data collection (and when the browser starts loading a new third-party domain). Today: localStorage `pare:favorites` + `pare:comparisons` + `pare:myteam` (Sleeper username + ids) + `pare:leans-tap-hint:v1` (Leans prop-page tip closed) (the retired `pare:leans-props:v1` is deleted on the next Leans visit); sessionStorage `pare:leans-place:v1:<url>` (Leans Back scroll spots, this tab only); no own cookies; browser contacts only pare.gg for sports data (`/api/live/*`); Sleeper is server-only (username → our API → Sleeper, memory caches only — since 2026-10-23 also the league's matchups, member team names, transactions and the platform trending list) |
+| Privacy policy | Privacy policy at `/privacy` (`app/privacy/page.tsx`) — update it **BEFORE** adding accounts, analytics, ads, or any data collection (and when the browser starts loading a new third-party domain). Today: localStorage `pare:favorites` + `pare:comparisons` + `pare:myteam` (Sleeper username + ids) + `pare:leans-tap-hint:v1` (Leans prop-page tip closed) + `pare:leans-market-tip:v1` (Leans Market explainer closed) (the retired `pare:leans-props:v1` is deleted on the next Leans visit); sessionStorage `pare:leans-place:v1:<url>` (Leans Back scroll spots, this tab only); no own cookies; browser contacts only pare.gg for sports data (`/api/live/*`); Sleeper is server-only (username → our API → Sleeper, memory caches only — since 2026-10-23 also the league's matchups, member team names, transactions and the platform trending list) |
 | TODO before App Store | Live scores + box scores through our own API: **done** 2026-10-12 (`/api/live/*`, ADR `docs/adr/2026-10-12-live-scores-proxy.md`; /privacy updated). In-app privacy link: done — Home gear → native Settings sheet, 2026-10-12. |
 | Service worker | `public/sw.js` = kill switch (clears `pare-*` caches + unregisters old installs, 2026-10-06); `NEXT_PUBLIC_ENABLE_SW` off on pare.gg |
 

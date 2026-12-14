@@ -196,3 +196,72 @@ test.describe('Leans — a finished week shows results', () => {
     await axeClean(page);
   });
 });
+
+/**
+ * Round 04 Part C (docs/plans/leans/prompts/04-all-positions.md): every position's prop page.
+ * Live data, so data-tolerant: the game of this week's #1 board row (else two weeks back), its
+ * prop cards on the game screen, then ONE prop page per market posted for that game (rec, rec yds,
+ * rush yds, carries, passing, anytime TD, …: RB / WR / TE / QB configs). Each page: no sideways
+ * scroll, the week-by-week table (his + the defense's view) has no header or cell spilling out of
+ * its column at this width, axe clean.
+ */
+test.describe('Leans — prop pages for every position fit the screen', () => {
+  async function tableFits(page: Page) {
+    const spill = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-checks-weeks] [role="cell"], [data-checks-weeks] [role="columnheader"]')]
+        .filter((el) => el.scrollWidth > el.clientWidth + 1)
+        .map((el) => `${el.textContent ?? ''} (${el.scrollWidth}>${el.clientWidth})`),
+    );
+    expect(spill).toEqual([]);
+  }
+
+  async function boardRowHref(page: Page): Promise<string | null> {
+    const row = page.locator('[data-tier] a[data-rank]').first();
+    return (await row.count()) > 0 ? row.getAttribute('href') : null;
+  }
+
+  test('a game’s props: cards + one page per market — no sideways scroll, week tables fit, axe clean', async ({ page }) => {
+    test.setTimeout(300_000);
+    await page.goto('/leans?view=props');
+    await propsReady(page);
+    let href = await boardRowHref(page);
+    if (!href) {
+      for (let i = 0; i < 2; i += 1) await page.getByRole('button', { name: 'Previous week' }).click();
+      await expect(page.locator('[data-tier] [data-result], [data-board-note]').first()).toBeVisible();
+      href = await boardRowHref(page);
+    }
+    test.skip(!href, 'no board rows this week or two weeks back');
+    const gameId = decodeURIComponent(href!.split('/leans/prop/')[1] ?? '').split('~')[0];
+    expect(gameId).toBeTruthy();
+
+    await page.goto(`/leans/${encodeURIComponent(gameId!)}`);
+    await expect(page.locator('a[data-prop-card]').first()).toBeVisible();
+    await noHorizontalScroll(page);
+
+    const hrefs = await page.locator('a[data-prop-card]').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
+    const oneEach = new Map<string, string>();
+    for (const h of hrefs) {
+      const stat = decodeURIComponent(h).split('~')[2];
+      if (stat && !oneEach.has(stat)) oneEach.set(stat, h);
+    }
+    expect(oneEach.size).toBeGreaterThan(0);
+
+    for (const [stat, h] of oneEach) {
+      await test.step(stat, async () => {
+        await page.goto(h);
+        await expect(page.locator('[data-prop-checks-view]')).toBeVisible();
+        await expect(page.locator('[data-checks-weeks]')).toBeVisible();
+        await noHorizontalScroll(page);
+        await tableFits(page);
+        const whose = page.getByRole('group', { name: 'Whose weeks' });
+        if ((await whose.count()) > 0) {
+          await whose.getByRole('button').nth(1).click();
+          await expect(page.locator('[data-checks-weeks] [data-view="def"]')).toBeVisible();
+          await noHorizontalScroll(page);
+          await tableFits(page);
+        }
+        await axeClean(page);
+      });
+    }
+  });
+});

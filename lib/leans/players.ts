@@ -3,7 +3,7 @@
  *
  * One entry per QB / RB / WR / TE who has played this season: name + injury from
  * the Sleeper player map, current team (map, else the team of his last game),
- * and his games as the five prop stats — only weeks he actually played (`playedGame`:
+ * and his games as the prop stats (+ QB passing since Round 04) — only weeks he actually played (`playedGame`:
  * Sleeper sends a row for every rostered player every week, inactive ones with no
  * `gp` and empty stats; counting those as 0-yard games pulled every hit rate toward
  * the under). Per team, only the top players by
@@ -62,6 +62,19 @@ export function toPlayerGame(line: PlayerGameLine): PlayerGame {
     rushFd: stat(line, 'rush_fd'),
     drop: stat(line, 'rec_drop'),
     btkl: stat(line, 'rush_btkl'),
+    // QB passing (Round 04 A2): QBs only, so other players' rows stay small.
+    ...(line.position === 'QB'
+      ? {
+          passYd: stat(line, 'pass_yd'),
+          passAtt: stat(line, 'pass_att'),
+          passCmp: stat(line, 'pass_cmp'),
+          passTd: stat(line, 'pass_td'),
+          passInt: stat(line, 'pass_int'),
+          sacks: stat(line, 'pass_sack'),
+          rzPass: stat(line, 'pass_rz_att'),
+          fumLost: stat(line, 'fum_lost'),
+        }
+      : {}),
   };
 }
 

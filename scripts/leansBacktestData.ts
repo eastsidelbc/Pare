@@ -10,7 +10,7 @@ import { mapEspnScoreboard, parseAmericanOdds, parseSpreadDetails, type EspnScor
 import { buildAthleteIndex, matchAthlete, type AthleteIndex } from '@/lib/leans/athleteMatch';
 import { lineupCapSet, pickMainLine, type BacktestGame, type BacktestProp, type PlayerSeason, type PropOffer } from '@/lib/leans/backtest';
 import { playedGame, toPlayerGame } from '@/lib/leans/players';
-import { PROP_TYPES } from '@/lib/leans/propLines';
+import { BACKTEST_PROP_TYPES } from '@/lib/leans/propLines';
 import type { PropPosition, PropStat, TeamGame } from '@/lib/leans/types';
 import { toGameLines, type SleeperComLineRaw } from '@/lib/myteam/sleeper/map';
 import type { PlayerGameLine } from '@/lib/myteam/types';
@@ -240,7 +240,7 @@ export async function loadSeason(SEASON: number, REFRESH = false, opts: LoadOpti
         for (let p = 2; p <= (first?.pageCount ?? 1); p++) pages.push(await getJson<EspnPaged<EspnPropBet>>(`${base}&page=${p}`, `props/${g.eventId}-p${p}`));
         const offers = new Map<string, PropOffer[]>();
         for (const item of pages.flatMap((pg) => pg?.items ?? [])) {
-          const stat = PROP_TYPES[item.type?.id ?? ''];
+          const stat = BACKTEST_PROP_TYPES[item.type?.id ?? ''];
           const athlete = /athletes\/(\d+)/.exec(item.athlete?.$ref ?? '')?.[1];
           const target = item.open?.target?.value;
           if (!stat || !athlete || typeof target !== 'number') continue;

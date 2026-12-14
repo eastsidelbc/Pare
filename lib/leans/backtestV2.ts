@@ -23,7 +23,7 @@ import { kOfNLeans, logitLeans, logitRow, type FrozenParams, type KofNRule, type
 import { LEAN_CONFIG } from './config';
 import { ratingFor } from './evaluate';
 import { propLean, statValue } from './propLean';
-import { computeSignals, SIGNAL_IDS, type LineStat, type PropContext, type SignalId, type SignalValue } from './propSignals';
+import { computeSignals, isLineStat, SIGNAL_IDS, type LineStat, type PropContext, type SignalId, type SignalValue } from './propSignals';
 import { buildRoleBook } from './roles';
 import { buildPropTables } from './tables';
 import type { PropPosition, PropSide, TeamGame } from './types';
@@ -113,7 +113,7 @@ export function buildFeatureRows(input: FeatureInput, opts: FeatureRowOptions = 
     const tables = buildPropTables(input.lines, week, { book });
     const ratings = new Map<string, ReturnType<typeof ratingFor>['rating']>();
     for (const p of input.props) {
-      if (p.week !== week || !p.capped || p.stat === 'anytime_td') continue;
+      if (p.week !== week || !p.capped || !isLineStat(p.stat)) continue;
       const market = `${p.stat}:${p.position}` as MarketKey;
       if (!TESTED_MARKETS.includes(market)) continue;
       const player = input.players.get(p.playerId);

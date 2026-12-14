@@ -28,7 +28,10 @@ const HALF = CFG.half;
 /** The 50th percentile (percentile() takes 0–100). */
 const MEDIAN = 100 * HALF;
 
-export type LineStat = Exclude<PropStat, 'anytime_td'>;
+/** The stats the v2 engine reads (Round 04's new props — carries, QB passing, TDs — are not v2 stats). */
+export type LineStat = 'rush_yd' | 'rec_yd' | 'rec' | 'rush_rec_yd';
+const LINE_STATS: ReadonlySet<PropStat> = new Set<PropStat>(['rush_yd', 'rec_yd', 'rec', 'rush_rec_yd']);
+export const isLineStat = (s: PropStat): s is LineStat => LINE_STATS.has(s);
 
 export const SIGNAL_IDS = [
   'l4Hits',
