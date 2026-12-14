@@ -7,6 +7,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Leans: prop pages for every position** (2026-12-14, branch `feat/all-position-props`) — RB (rush yds, carries, rush + rec, rec yds, anytime TD), WR and TE (receptions, rec yds, anytime TD) and QB (rush yds, pass yds, attempts, completions, pass TDs, INTs, anytime TD) props get their own checks page + card: corner badges (✓ / ⚠ with a lean; ▲ / ▼ for "Data only" and no-lean props, plus a "Data points" tally), last-6 game bars with the line, a Market card (book %, his rate, line move, nearby lines), and week-by-week tables that fit the phone. Anytime TD, QB passing and RB carries are "Data only" (numbers, never a lean) — so anytime-TD props no longer lean on the board. QB "allowed" numbers are the real QB totals. Lean math unchanged.
+  - See: `docs/devnotes/2026-12-14-all-position-props.md`.
 - **Leans: RB receptions prop page + preview** (2026-12-13, branch `feat/rb-rec-prop-page`) — RB receptions props get prop-specific checks grouped Him / Matchup / What changed: rows that agree with the lean get a green outline, rows against it say "watch", facts stay plain (no lean → all facts). Tap a row to see what it means (one-time hint). Split callout ("Checks split: 3 agree, 5 to watch"), SF-vs-all-RBs season vs last 6, SF vs each receiver, week by week with the top RB each game, the fantasy tier folded and tagged "failed Round 02"; 2 columns on iPad. The game-screen card shows 3 lines (him · matchup · what changed). Display only — the lean is unchanged. Ranks read in words ("2nd-most").
   - See: `docs/devnotes/2026-12-13-rb-rec-prop-page.md`.
 

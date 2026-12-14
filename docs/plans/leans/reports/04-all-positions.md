@@ -1,7 +1,7 @@
 # Round 04 — Prop pages for every position (report)
 
 > Prompt: `docs/plans/leans/prompts/04-all-positions.md`. Branch `feat/all-position-props` (local commits only).
-> Part A by CC (Part A agent) 2026-12-13. Parts B / C: `_pending_`.
+> Part A by CC (Part A agent) 2026-12-13. Part B by four CC sub-agents 2026-12-13. Part C by CC (reviewer) 2026-12-14.
 
 ## Part A — plumbing, shared look, architecture
 
@@ -153,8 +153,6 @@ week columns, More stats, `mode`. Render one card: `render(createElement(PropCar
 `propChecks.core.test.ts` "renders on a card").
 
 ## Part B — per group
-
-_pending_
 
 ### B-rb — RB rush yds · rush attempts · rush + rec yds · rec yds · anytime TD
 
@@ -409,4 +407,147 @@ yds 225.5 · att 30.5 · cmp 19.5 · pass TD 1.5 · INT 0.5 · anytime TD (all u
 
 ## Part C — review, docs, verify
 
-_pending_
+**Status:** done 2026-12-14 (CC, reviewer). `npm run check` ✓ · `npm run test:run` ✓ · `npm run verify` — see "Verify"
+below. Local commits only (no push / merge / deploy). Lean math, `LEAN_CONFIG`, `PROP_V2_*` and the props-board ranking
+untouched; the tally is display only.
+
+### Kobe's decisions (2026-12-14), applied
+
+1. **QB "allowed" = the REAL QB numbers** (`QB_ALLOWED`: Sleeper QB lines summed by the defense they faced, the QBs combined)
+   for pass yds, attempts and completions allowed — and, same source, completion % and yds per attempt allowed — season AND
+   last 6, so a season → last-6 move is never net-vs-gross. Plain labels (no "derived"). DERIVED stays only where no real
+   number exists: **red-zone throws faced** (pass TDs page), still labeled "(derived)". GB on Allen's W14 page: pass yds
+   allowed 212 (6th-fewest) season · 216 last 6 (was 195 box-score net · 216 derived); attempts faced 33.6 (10th-most, was
+   31.2 derived, 15th-fewest → the row now points ▲); completions 21.0 · completion % 63% (was catch rate 67%). QB week
+   tables: the allowed column now shows a *different* real number than "QB that game" so they don't repeat — pass yds →
+   Att faced, attempts → Pass yds, completions → Att faced. Tests: `propChecks.qb.test.ts` (+ "QB passing allowed = REAL").
+2. **QB Spread week column: dropped** (as B-qb built it; past spreads aren't in Pare). In the differences table.
+3. **Price log: not scheduled in this round.** `scripts/leans-price-log.ts` stays a manual script; running it weekly is a
+   separate step after ship (Part A's run proposal above is the starting point; needs Kobe's OK, Mac mini / pm2).
+4. **One TD direction rule** for every anytime TD (RB / WR / TE / QB): his last 6 vs his season (core `countLine`). WR changed
+   from rate-vs-50%: card line 1 = `countLine`, "Games with a TD, last 6" points by last 6 − season, "Season TD rate" is
+   now the baseline (a fact). Test: Deebo minus W2 → 3 of 6 vs 4 of 7 → ▼ (the old rule read "no way").
+
+### Shared-change requests, applied in core (with tests)
+
+| Request | What changed |
+|---|---|
+| B-rb 1 / B-wr 1: Part A placeholder tests | `propChecks.test.ts` → "a market with no config (QB receptions) → null; every group's markets have one"; `propChecksRender.test.ts` → the old-layout test checks `hasChecks` on QB receptions |
+| B-rb 2 / B-te 2: more defense columns | `WeeksSpec.def.extra?: WeekCol<DefWeekCtx>[]` after `allowed`; `DefWeekRow.extra: string[]`; `ChecksWeeks` renders them. RB rush yds: "RB car" · "RB yds"; TE rec yds: "TE yds" · "TE YAC" |
+| B-wr 2: `whoLabel` from facts | `whoLabel: string \| ((f) => string)`; WR rec / rec yds read "WR2 that game" ("His-role WR" without a WR role) |
+| B-te 1: ties | `DefFact.tied` (from `rankAll`'s `isTied`) → `defText` / new `defRank` / every config's DefFact rank words read "tied …" (e.g. "LAR allows 0.1 TE TDs / game, tied fewest") |
+| B-qb 1 (optional, done) | `logFact` / `logLeague` / `logWeek` / `tripsOf` moved from qb.ts to core (same rules, tie-aware) |
+| B-qb 2 (optional, done) | `scriptRow` / `scriptLine` (+ `ScriptWords`) moved to core; qb.ts imports them (WR keeps its merged one-row script) |
+| B-wr 3 (optional, done) | `minus` / `signed1` / `signedPct` moved to core; wr.ts imports them |
+| B-wr 4 | "underdog" in qb.ts: already fixed by B-qb before its commit (`leansCopy.test.ts` green) |
+| Width | his tables with 7+ columns go **dense** in `ChecksWeeks` (11px cells, 6px side padding, sentence-case headers with no tracking that wrap at spaces, each extra column weighted 0.8–1.6fr by its longest text). Every column stays `minmax(0, …)` and the table box clips, so the page can't scroll sideways. Horizontal scroll inside a table isn't a pattern Pare uses, so tightened instead |
+
+New tests: `propChecks.core.test.ts` (ties, box-score helpers, extra columns + whoLabel fn, script rows, signed numbers),
+`propChecks.allGroups.test.ts` (new: all 19 markets × card + page on the real fixtures; per group a lean prop shows ✓ / ⚠ and
+no tally, a data / no-lean prop shows ▲ / ▼ + tally, anytime TD shows "O/U 0.5" + count bars + Book % on a priced stand-in
+line and hides it unpriced; dense table weights). **e2e** (`e2e/leans.spec.ts`, new describe): the game of this week's #1 board
+row (else two weeks back) → its prop cards (no sideways scroll) → one prop page per market posted → no sideways scroll, no week
+table header / cell spilling out of its column (his + defense view), axe clean. Data-tolerant: skips only when no board rows.
+
+### Files (Part C)
+
+`lib/leans/propChecks/{core,qb,wr,te,rb}.ts` · `components/leans/ChecksWeeks.tsx` · tests `lib/leans/__tests__/propChecks.{core,qb,wr,te,rb}.test.ts`,
+`propChecks.test.ts`, `propChecksRender.test.ts`, new `propChecks.allGroups.test.ts` · `e2e/leans.spec.ts` · docs `docs/design-system.md`
+§9.5, `DATA_SOURCES.md` §7, `docs/data-catalog.md`, `CHANGELOG.md`, `docs/devnotes/2026-12-14-all-position-props.md`, this report,
+`docs/plans/leans/LEANS_PLAN.md`. Privacy page: nothing new in Part C (Part A added `pare:leans-market-tip:v1`).
+
+**Branch vs main (`git diff --stat main...HEAD`):** Leans lib / components / tests / fixtures, `scripts/leans-price-log.ts` +
+`scripts/leansBacktestData.ts` (backtest pinned to the original five types), `app/privacy/page.tsx`, docs, CHANGELOG — plus,
+outside Leans, **`lib/espnBoxscore.ts`, `lib/myteam/defenseProfile.ts`, `lib/myteam/gameLog.ts` (+ `lib/__tests__/espnBoxscore.test.ts`)**:
+Part A's red-zone TDs from box scores (A3, "red-zone TD % allowed"). `.gitignore` untouched (`/.cache/` already ignored).
+(`git diff main` without `...` also lists main's newer PWA / viewport commits — not this branch.)
+
+### Mockup differences (all rounds, consolidated — prop · what differs · why)
+
+| Prop | What differs from the gallery / DECIDED | Why |
+|---|---|---|
+| All | Sample numbers / names in the gallery; real W14 numbers here | Gallery numbers were stand-ins (only Corum receptions was real) |
+| All TD props (RB / WR / TE / QB) | ▲ / ▼ per claim + tally + green = scored, not "neutral dots, all facts" | Gallery round A7 is the later decision (Part A flag; every B agent followed it) |
+| All anytime TD | Direction = his last 6 vs his season, not vs 50% | Kobe 2026-12-14: one TD rule |
+| All anytime TD | Book % hidden; "2+ TDs: Book X%" hidden | 2026 feed is unpriced (A4); shows once priced (tested on a stand-in price) |
+| All anytime TD | Red-zone TD % allowed reads "—" for now | Box scores cached before Round 04 lack the TD count; fills in over ~24h (A4) |
+| Data-only props (TD, QB passing, RB carries, INTs) | No v1 lean ever, incl. on the props board / carousel | "Data only" DECIDED; v1 TD leans left the board (Part A flag) |
+| Wide his tables (RB rush yds / rush + rec, WR rec / rec yds, TE rec / rec yds) | Dense look: 11px cells, sentence-case headers, columns weighted by text; 6–8 columns (gallery shows 4–5) | DECIDED column lists are longer than the gallery's; tightened to fit 393px (no sideways scroll) |
+| Rank words | "tied 15th-fewest" when defenses share a value | B-te request 1 (honest ranks) |
+| RB rush yds | SF view "RB car" + "RB yds" (gallery: RB yds only) | DECIDED lists both; now two columns (Part C) |
+| RB rush yds / attempts / rush + rec | His table 6–8 columns incl. Result | DECIDED columns |
+| RB rush + rec | Last-4 avg = claim (gallery fact), touches / game = fact | One of v1's 3 checks; touch share carries the usage idea |
+| RB rec yds | Card line 3 = snaps (gallery: target share) | DECIDED "copy receptions" |
+| RB anytime TD | Line 4 = implied points (gallery: goal-line carries "if data exists") | No inside-10 / goal-line data (A4) → DECIDED fallback |
+| WR rec / rec yds | Role row + card line 2 have no ✓ | A4 label check: role rows are facts until tested |
+| WR rec / rec yds | Game script row = "SF +1.5 · 24.0 implied" + "may chase" | One merged game-script row (Claude review) |
+| WR rec / rec yds | Defense header "WR2 that game" | Now matches the mockup (Part C); "His-role WR" only without a WR role |
+| WR rec | His table Tgt · Share · Snap · aDOT (mockup Tgt · Snap) | DECIDED columns |
+| WR rec yds | His table Tgt · Rec · Air · aDOT · YAC (8 columns) | DECIDED columns (dense) |
+| WR rec yds | "SF deep-vs-YAC" = two More rows | Two ranked numbers read clearer than one mixed row |
+| WR anytime TD | Line 4 has no end-zone targets; "Games with a TD, last 6"; target share as season → last 3; His table adds Result | No end-zone data (A4); a count + a trend; DECIDED columns |
+| TE rec | "vs TE1s" row has no ✓ | A4 role-label finding: fact until tested |
+| TE rec | Targets / game + share of team TE targets as season → last N | Trend rows like RB |
+| TE rec | His table Tgt · Share · Snap · Tgt / snap · aDOT | DECIDED columns (dense) |
+| TE rec yds | Defense view "TE yds" + "TE YAC" columns | DECIDED (now its own column, Part C; was one "TE yds · YAC" cell) |
+| TE rec yds | His table Rec · Tgt · aDOT · YAC · Snap (8 columns); YAC allowed = fact | DECIDED columns (dense); DECIDED gives YAC no way |
+| TE anytime TD | Line 4 plain (no ▲); His table adds Result; More stats "red-zone looks" not "red-zone trips" | A level with no baseline has no honest way; "same as RB / WR"; offense trips aren't in the data |
+| QB rush yds | "Carries / game" a fact; red-zone carries season → last 3; GB view QB car · QB that game | No baseline; draft table row; avoids a duplicate column |
+| QB passing (all) | "Snap share, last 3" a fact | QBs play ~100% |
+| QB pass yds / att / cmp | "Allowed" = REAL QB numbers, no "derived" (DECIDED said derived) | Kobe 2026-12-14 |
+| QB pass yds / att / cmp / INT | No Spread column in his table | Kobe 2026-12-14 (past spreads aren't in Pare) |
+| QB pass yds | GB view: Att faced · QB that game (DECIDED: Pass yds allowed · QB that game) | "QB that game" already shows the real pass yds; a second copy would repeat it (Part C) |
+| QB pass att | GB view: Pass yds · QB that game (DECIDED: Attempts faced) | Same reason |
+| QB completions | GB view: Att faced · QB that game (DECIDED: Completions allowed); "completion % allowed" (was "catch rate, derived") | Same reason; real number exists |
+| QB completions | More stats: no team aDOT | `rec_air_yd` reads like air yards on catches (open question) |
+| QB pass TDs | His table Att · RZ trips; counts, not averages | Mockup columns; DECIDED "counts" |
+| QB INTs | Chart "GB INTs made" added; rows ▲ / ▼ | Draft "only if the data exists" — it does; gallery A7 |
+| QB anytime TD | "Games with a TD, season · last 6" in one row | Gives the row a direction (the one TD rule) |
+| QB (all) | Card game-script line without "underdog" / "favorite" | Banned sportsbook word (`leansCopy.test.ts`) |
+
+### Verify
+
+`npm run verify` (2026-12-14, third run):
+
+```
+✓ typecheck                                1.4s
+✓ lint                                     4.5s
+✓ unit tests                               4.0s   (102 files, 1,031 tests)
+✓ production build (.next-verify)          15.4s
+✓ browser tests (prod build on :3100)      79.4s  (125 passed, 47 skipped)
+✓ port 3100 free · ✓ .next-verify deleted
+VERIFY PASSED
+```
+
+Runs 1–2 failed only on the new e2e at iPad 834 (axe `label-content-name-mismatch`, serious), on markup older than this
+round: the prop page header link had `aria-label="{name} vs {opp} — the full matchup"` (hid the visible text), and the
+Market ⓘ button had `aria-label="Market: what these numbers mean"` (dropped the ⓘ). Fix: no aria-label; the visible text
+names both, plus an `sr-only` hint (`PropCard.tsx`, `PropMarketCard.tsx`; render tests updated).
+
+### Open questions for Kobe
+
+1. **QB week tables**: OK that the defense view's allowed column shows a *different* real number (Att faced / Pass yds) instead
+   of repeating the "QB that game" number? (DECIDED named "Pass yds allowed" etc.; with real numbers those are the same thing.)
+2. **Dense week tables**: headers drop the uppercase + letter spacing on 7+ column tables (to fit 393px). OK, or trim columns
+   instead (DECIDED lists them)?
+3. **Price log schedule** (decision 3): separate step after ship — when you want it, OK the run proposal in Part A.
+4. **Privacy page Effective date**: Part A left it as is after adding `pare:leans-market-tip:v1` (Round 03 did the same). Bump?
+5. **QB completions aDOT** (B-qb Q3): left out until Sleeper `rec_air_yd` is checked (it reads like air yards on catches).
+6. **QB rush yds lean** (B-qb Q4): v1 still uses the fantasy tier; "QB rush yds allowed" as the 3rd check is a lean-math change
+   → Round 05 research, not this build.
+7. `allowWeeksFor` (Round 03 bundle helper) is unused since Part A — retire to `_to-delete/` later?
+
+### What Kobe should check on iPhone + iPad (portrait + landscape)
+
+Use a game with lines (this week's, or two weeks back on the Props board). For each: card on the game screen, then the page.
+1. **RB** rush yds (lean or "No lean"): card = 4 lines + bars + line; page = ✓ / ⚠ (or ▲ / ▼ + tally), week table his view
+   (7 columns, dense) + SF view "RB car · RB yds · Lead back".
+2. **WR** receptions: card line 2 by role; page header "WR2 that game" in the defense view; rec yds his table (8 columns) fits.
+3. **TE** rec yds: defense view "TE yds · TE YAC · Top TE that game"; his table 8 columns fits; "tied …" rank words read fine.
+4. **A TD** (any position): "Data only" chip, "O/U 0.5", "Scored in X%" (no Book % today: unpriced), count bars vs 0.5, tally
+   with "(▲ = toward scoring)", ▲ / ▼ follow last 6 vs season.
+5. **A data-only QB prop** (pass yds or completions): "Data only", ▲ / ▼ + tally, GB rows read the real QB numbers (no
+   "derived"); pass TDs page still says "(derived)" on red-zone targets allowed.
+6. **Market card**: MARKET ⓘ reopens the explainer; ✕ closes it for good; ladder on line props, none on TD / INT.
+7. **Back from a prop** → the game screen (or board) at the same scroll spot, "Show all lines" kept.
+8. iPad: 2 columns on the prop page; the week tables don't wrap oddly.

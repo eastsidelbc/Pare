@@ -49,6 +49,7 @@ Honest expectation: game lines are the sharpest betting market. The realistic wi
 | 2026-12-13 | All positions (from `PROP_PROPOSALS.md`): one grey "Data only" chip for one-way + untested props (no outlines / "watch"); WR keeps WR1/2/3 roles; TE = RB rule (all TEs + his share) + one "vs TE1" row; league-average tick on matchup charts; same-player props = separate pages + a "his other props" row; preview card gets a **4th "key" line** per position prop. RB picks: rec = share of team RB targets; rush yds = carries / game trend; rush att = team carries / game; rush + rec = opp last-6 all-RB yds; anytime TD = goal-line carries if the data exists, else team implied points. |
 | 2026-12-13 | Add to every position prop (display only until tested): **book % vs Pare %**, **line movement** (opened → now), **alt-line ladder**. Details in `PROP_PROPOSALS.md`. |
 | 2026-12-13 | Prop design, RB receptions (mockup round 4 = the spec): V1 stacked cards; one checks card grouped HIM / MATCHUP / WHAT CHANGED; signals in dark boxes. Agrees with the lean = solid green outline (hit-dot green), the only outline. Points against = plain box + small grey "watch" word. Fact = plain. No red, dashes or symbols. SF vs each receiver = filled bar chart above the fantasy fold. iPad = 2 columns. Prop preview = today's card format (dark-box signals, 3 lines), fantasy tier bars removed. Shipped look must match today's card styling (design-system tokens, existing components). |
+| 2026-12-14 | Round 04 Part C: QB "allowed" numbers = the **real QB numbers** (season + last 6 from the same source, labeled plainly; "derived" only where no real number exists). QB Spread week column **dropped** (no past spreads). Price-log schedule **not in Round 04** (separate step after ship). **One TD direction rule** for every anytime TD: his last 6 vs his season. |
 
 ## Status board
 
@@ -66,7 +67,7 @@ Honest expectation: game lines are the sharpest betting market. The realistic wi
 | side | Prop overs: record tag in the UI | CC | queued (small, separate prompt) |
 | 02 | **RB prop signals**: does the fantasy tier help? + new backfield signals | CC (PC) | **done 2026-12-13 — `reports/02-rb-signals.md`** (branch `research/rb-signals`, local) → Claude review |
 | 03 | **RB receptions prop page** (preview + full) + back-scroll fix + pregame implied pts | CC (PC) | **built 2026-12-13 — `reports/03-rb-rec-prop-page.md`** (branch `feat/rb-rec-prop-page`, local). Back-scroll: fixed. Odds check: not in-game odds; the page read the moving pregame line, now the opener. → Kobe checks iPhone + iPad, then verify + ship |
-| 04 | **Every position's prop pages** (Part A plumbing + shared look → Part B 4 sub-agents → Part C reviewer) | CC (PC) | **prompt ready — `prompts/04-all-positions.md`**; spec = `PROP_PROPOSALS.md` DECIDED blocks + `mockups/2026-12-13-prop-gallery-all-positions.html` (round 2) |
+| 04 | **Every position's prop pages** (Part A plumbing + shared look → Part B 4 sub-agents → Part C reviewer) | CC (PC) | **built 2026-12-14 — `reports/04-all-positions.md`** (branch `feat/all-position-props`, local; A `2704950`, B-wr / te / qb / rb, C). 19 markets, `npm run verify` ✓ → Kobe checks iPhone + iPad, then ship |
 | 05 | Research after 04: TD + rush-attempts sandbox tests, WR / TE / QB signal tests (Round 02 style), tally test, price-log analysis | Claude → CC | after 04 ships |
 | side | Ship Round 03 (`f885652`) | CC | **done 2026-12-13**: `npm run verify` passed, deployed, pare.gg health = `f885652` |
 
@@ -179,7 +180,16 @@ variants are within noise of each other, the simpler one wins. A grade alone nev
 ### Round 04 — Every position's prop pages (2026-12-13)
 - **Prompt:** `prompts/04-all-positions.md` (Claude, 2026-12-13). Kobe said he's done giving input. Feed check 2026-12-13 (PIT @ JAX):
   types 8–16 posted, plus **32 "2+ TDs"** and **33 "3+ TDs"** (one-way) and milestone alt-line markets 194–207 (not in this build).
-- **CC report:** _pending_
+- **CC report (2026-12-14, CC):** Parts A, B (4 sub-agents), C done; `reports/04-all-positions.md` (files, A4 answers, fixtures, diffs, checklist).
+  - 19 markets (RB 6 · WR 3 · TE 3 · QB 7), each on a real W14 fixture; every one renders card + page in tests. Lean math untouched.
+  - Shared look: corner badges ✓ / ⚠ (lean) or ▲ / ▼ + "Data points" tally (no lean / Data only), last-6 bars + line, Market card.
+  - Kobe 2026-12-14 applied: real QB "allowed" numbers (GB pass yds 212, not 195 net / derived), no Spread column, price log unscheduled, one TD rule (last 6 vs season; WR changed).
+  - Core: ties read "tied fewest"; extra defense columns (RB car · RB yds, TE yds · TE YAC); "WR2 that game"; B-qb / B-wr helpers moved to core.
+  - Wide week tables (6–8 columns) go dense to fit 393px; a new e2e opens one prop page per market on a live game (no sideways scroll, no spilling cells).
+  - Anytime-TD v1 leans left the board (Data only). Red-zone TD % reads "—" until box scores refresh (~24h). 2026 feed unpriced → Book % hidden.
+  - Outside Leans: `lib/espnBoxscore.ts` + `lib/myteam/{defenseProfile,gameLog}.ts` (red-zone TDs, Part A).
+  - `npm run verify` ✓ (1,031 unit · 125 Playwright, 47 skipped); fixed 2 axe name/label misses on the prop page (header link, Market ⓘ).
+  - Open for Kobe: QB week-table allowed columns, dense headers, price-log schedule, privacy date (report "Open questions").
 - **Claude review:** _pending_
 
 ### Round 03 — RB receptions prop page (2026-12-13)

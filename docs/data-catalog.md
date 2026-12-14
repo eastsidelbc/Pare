@@ -1490,7 +1490,7 @@ Base: `https://sports.core.api.espn.com/v2/sports/football/leagues/nfl`
 ✅ **Used by Pare**
 
 - **URL:** `https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events/{id}/competitions/{id}/odds/{providerId}/propBets?limit=1000&page={n}`
-- **Pare uses it for:** Leans props, auto-filled (types 12/13/14/20/31) — list PROP LEANS, game Props, prop screen
+- **Pare uses it for:** Leans props, auto-filled (types 12/13/14/20/31; since Round 04, 2026-12-14, also 8/9/10/11/15/16 + 32/33) — list PROP LEANS, game Props, prop screen + its Market card
 - **Code:** `lib/leans/propLines.ts`, `lib/leans/propLinesServer.ts`, `lib/leans/autoProps.ts`, `app/api/leans/props/route.ts`; backtest `scripts/leans-backtest.ts`
 - **Cache:** 10 min per game (shared)
 - **Notes:** Player, team and game prop lines from one book. ~1,044 items (upcoming 2026 game, DraftKings 100) and ~1,105 (2025 final, ESPN BET 58), 2 pages each. Still served for finished 2025 games, with the last pregame line in `current` — enough history for a backtest. Player name/position = follow the `athlete` `$ref`. Traps: see [Traps](#traps-found-while-probing) (provider per game, paging, alternate lines, partial prices).
@@ -1518,9 +1518,9 @@ Base: `https://sports.core.api.espn.com/v2/sports/football/leagues/nfl`
 
 | Field | Status |
 |---|---|
-| `8–24` player totals: pass yds/cmp/att/TD/INT, carries, rush yds, rec yds, receptions, longest pass/rush/rec, pass+rush, rush+rec, kicking pts, XP, FG | ✅ Used (12, 13, 14, 20 → Leans props) |
+| `8–24` player totals: pass yds/cmp/att/TD/INT, carries, rush yds, rec yds, receptions, longest pass/rush/rec, pass+rush, rush+rec, kicking pts, XP, FG | ✅ Used (8 pass yds, 9 cmp, 10 pass TD, 11 carries (RBs), 12, 13, 14, 15 INT, 16 pass att, 20 → Leans props; 17 / 19 / 21 longest + kicking not read) |
 | `26–28`, `71` defensive player: tackles, tackles+assists, sacks, INTs (2025 only) | ⬜ Not used |
-| `29–33`, `66`, `67`, `181` TD scorer: first, last, anytime, 2+, 3+, 1st half, 1st quarter, first team TD | ✅ Used (31 anytime TD, when posted) |
+| `29–33`, `66`, `67`, `181` TD scorer: first, last, anytime, 2+, 3+, 1st half, 1st quarter, first team TD | ✅ Used (31 anytime TD — empty 2026 bodies get target 0.5; 32 "2+ TDs" → the anytime-TD Market card's Book %; 33 parsed, not shown) |
 | `72–86` halves + quarters: total, moneyline, spread | ⬜ Not used |
 | `98`, `99`, `104` team: total points, 1st-half points, total TDs | ⬜ Not used |
 | `153` overtime yes/no | ⬜ Not used |
@@ -2417,17 +2417,17 @@ Base: `https://api.sleeper.app/v1`
 | `gs` | ⬜ Not used |
 | `gms_active` | ⬜ Not used |
 
-#### passing (27) — 27 fields, 3 used
+#### passing (27) — 27 fields, 8 used
 
 | Field | Status |
 |---|---|
 | `pass_att` | ✅ Used |
-| `pass_cmp` | ⬜ Not used |
+| `pass_cmp` | ✅ Used |
 | `pass_inc` | ⬜ Not used |
 | `cmp_pct` | ⬜ Not used |
-| `pass_yd` | ⬜ Not used |
-| `pass_td` | ⬜ Not used |
-| `pass_int` | ⬜ Not used |
+| `pass_yd` | ✅ Used |
+| `pass_td` | ✅ Used |
+| `pass_int` | ✅ Used |
 | `pass_int_td` | ⬜ Not used |
 | `pass_2pt` | ⬜ Not used |
 | `pass_fd` | ⬜ Not used |
@@ -2437,8 +2437,8 @@ Base: `https://api.sleeper.app/v1`
 | `pass_ypa` | ⬜ Not used |
 | `pass_ypc` | ⬜ Not used |
 | `pass_rtg` | ⬜ Not used |
-| `pass_rz_att` | ⬜ Not used |
-| `pass_sack` | ⬜ Not used |
+| `pass_rz_att` | ✅ Used |
+| `pass_sack` | ✅ Used |
 | `pass_sack_yds` | ⬜ Not used |
 | `pass_cmp_40p` | ⬜ Not used |
 | `pass_td_40p` | ⬜ Not used |
@@ -2718,7 +2718,7 @@ Base: `https://api.sleeper.app/v1`
 | `anytime_tds` | ⬜ Not used |
 | `first_td` | ⬜ Not used |
 | `fum` | ⬜ Not used |
-| `fum_lost` | ⬜ Not used |
+| `fum_lost` | ✅ Used |
 | `penalty` | ⬜ Not used |
 | `penalty_yd` | ⬜ Not used |
 
