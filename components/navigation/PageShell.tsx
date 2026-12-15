@@ -13,7 +13,7 @@
  *
  * Spot: `usePlace` keeps the window's scroll spot per URL — restored on Back and on a tab return,
  * once `ready` (pass `ready={false}` while a screen's data is still loading; static pages are
- * ready at once).
+ * ready at once). `place` passes extra state saved with the spot (Leans' "Show all lines").
  *
  * Compare's fit-screen mode joins this file when Compare moves (plan phase 7).
  */
@@ -22,13 +22,14 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import SiteFooter from '@/components/SiteFooter';
-import { usePlace } from '@/lib/navigation/usePlace';
+import { usePlace, type PlaceOptions } from '@/lib/navigation/usePlace';
 
 export default function PageShell({
   header,
   children,
   bordered = false,
   ready = true,
+  place,
 }: {
   /** The header's inner row; PageShell supplies the sticky bar, background and safe-area pad. */
   header: ReactNode;
@@ -37,9 +38,11 @@ export default function PageShell({
   bordered?: boolean;
   /** The screen's content has rendered (a returning visit restores its spot after this). */
   ready?: boolean;
+  /** Extra state kept with the spot (`usePlace` options). */
+  place?: PlaceOptions;
 }) {
   const headerRef = useRef<HTMLElement>(null);
-  usePlace(ready);
+  usePlace(ready, place);
 
   useLayoutEffect(() => {
     const el = headerRef.current;

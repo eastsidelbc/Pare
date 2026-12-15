@@ -9,6 +9,8 @@
  * tab; tab memory + tab-tap rules; spot and view kept on return; one scroll lock; glass pill.
  * Phase 3: Leaders (jump capsule on the window, fantasy mode + open cards kept).
  * Phase 4: My Team (sticky filter row + PINNED panel under the header; filter, open rows kept).
+ * Phase 5: Leans list + game / prop / player (spot + carousel spot on Back and tab return, the tab
+ * remembers a pushed screen, tap Leans → top). Live data: skips when ESPN gives too little.
  */
 import { expect, test, type Page } from '@playwright/test';
 import { mockApi, seedLinked } from './fixtures/myteam';
@@ -391,5 +393,129 @@ test.describe('My Team on document scroll (phase 4)', () => {
     await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden');
     const h = await sheet.evaluate((el) => el.getBoundingClientRect().height);
     expect(h).toBeLessThanOrEqual((page.viewportSize()?.height ?? 0) * 0.8 + 1);
+  });
+});
+
+test.describe('Leans on document scroll (phase 5)', () => {
+  const toggle = (page: Page, name: 'Games' | 'Props') => page.getByRole('group', { name: 'Leans view' }).getByRole('button', { name, exact: true });
+  const cards = (page: Page) => page.locator('.leans-frame-card');
+  const leansTab = (page: Page) => nav(page).getByRole('link', { name: 'Leans' });
+
+  /** Opens a Leans list URL and waits until games, prop lines and the bundle are in. */
+  async function openLeans(page: Page, path = '/leans') {
+    await page.goto(path);
+    await expect(page.locator('.leans-frame-card, [data-tier], [data-board-note], :text("No games this week")').first()).toBeVisible();
+    await expect(page.locator('[data-carousel-skeleton]')).toHaveCount(0);
+  }
+
+  /** Away to Compare and back through the Leans tab. */
+  async function viaCompare(page: Page, expected: RegExp) {
+    await nav(page).getByRole('link', { name: 'Compare' }).click();
+    await expect(page).toHaveURL(/\/compare/);
+    await leansTab(page).click();
+    await expect(page).toHaveURL(expected);
+  }
+
+  test('the list scrolls the window, the header stays on screen, the list clears the nav, Leans lit', async ({ page }) => {
+    await shortScreen(page);
+    await openLeans(page);
+    test.skip((await cards(page).count()) < 2, 'no games this week');
+    const overflowY = await page.locator('main').evaluate((el) => getComputedStyle(el).overflowY);
+    expect(overflowY).toBe('visible');
+    expect(await atBottom(page)).toBeGreaterThan(0);
+    expect(await page.locator('header').first().evaluate((el) => el.getBoundingClientRect().top)).toBe(0);
+    const navTop = await nav(page).evaluate((el) => el.getBoundingClientRect().top);
+    const listBottom = await page.locator('main > div').first().evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(listBottom).toBeLessThanOrEqual(navTop);
+    await expect(leansTab(page)).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('Back from a game lands on the list at its spot, carousel spot too', async ({ page }) => {
+    await shortScreen(page);
+    await openLeans(page);
+    test.skip((await cards(page).count()) < 3, 'too few games this week');
+    const carousel = page.locator('[data-carousel-scroller]');
+    const slides = (await carousel.count()) > 0 && (await carousel.evaluate((el) => el.scrollWidth > el.clientWidth + 100));
+    if (slides) {
+      await carousel.evaluate((el) => { el.scrollLeft = 100; });
+      await expect.poll(() => carousel.evaluate((el) => el.scrollLeft)).toBeGreaterThan(50);
+    }
+    const left = slides ? await carousel.evaluate((el) => el.scrollLeft) : 0;
+    const card = cards(page).nth(2);
+    await card.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(0);
+    const y = await scrollY(page);
+
+    await card.click();
+    await expect(page).toHaveURL(/\/leans\/\d{4}-w/);
+    await expect(leansTab(page)).toHaveAttribute('aria-current', 'page');
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page).toHaveURL(/\/leans$/);
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(y - 5);
+    expect(await scrollY(page)).toBeLessThan(y + 5);
+    if (slides) await expect.poll(() => carousel.evaluate((el) => el.scrollLeft)).toBeGreaterThan(left - 5);
+  });
+
+  test('another tab and back → the Props view, same spot', async ({ page }) => {
+    await shortScreen(page);
+    await openLeans(page, '/leans?view=props');
+    await expect(toggle(page, 'Props')).toHaveAttribute('aria-pressed', 'true');
+    const bottom = await atBottom(page);
+    test.skip(bottom < 150, 'the Props board is too short to scroll');
+    await page.evaluate(() => window.scrollTo({ top: 120, behavior: 'instant' }));
+    await expect.poll(() => scrollY(page)).toBe(120);
+
+    await nav(page).getByRole('link', { name: 'Compare' }).click();
+    await expect(page).toHaveURL(/\/compare/);
+    await expect(leansTab(page)).toHaveAttribute('href', '/leans?view=props');
+    await leansTab(page).click();
+    await expect(page).toHaveURL(/\/leans\?view=props$/);
+    await expect(toggle(page, 'Props')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(115);
+    expect(await scrollY(page)).toBeLessThan(125);
+  });
+
+  test('the tab remembers a game screen at its spot; tapping Leans there → the list; again → top', async ({ page }) => {
+    await shortScreen(page);
+    await openLeans(page);
+    test.skip((await cards(page).count()) < 1, 'no games this week');
+    await cards(page).first().click();
+    await expect(page).toHaveURL(/\/leans\/\d{4}-w/);
+    const gamePath = new URL(page.url()).pathname;
+    await expect(page.getByRole('button', { name: 'Back' })).toBeVisible();
+    // The game screen is long once its lines are in: wait for the page to grow, then scroll.
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeGreaterThan(200);
+    await page.evaluate(() => window.scrollTo({ top: 200, behavior: 'instant' }));
+    await expect.poll(() => scrollY(page)).toBe(200);
+    expect(await page.locator('header').first().evaluate((el) => el.getBoundingClientRect().top)).toBe(0);
+
+    await viaCompare(page, new RegExp(`${gamePath}$`));
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(195);
+    expect(await scrollY(page)).toBeLessThan(205);
+
+    // The tab you're on, from a pushed screen → its first screen; on it → the top.
+    await leansTab(page).click();
+    await expect(page).toHaveURL(/\/leans$/);
+    await expect(cards(page).first()).toBeVisible();
+    expect(await atBottom(page)).toBeGreaterThan(100);
+    await leansTab(page).click();
+    await expect.poll(() => scrollY(page)).toBe(0);
+    await expect(page).toHaveURL(/\/leans$/);
+  });
+
+  test('a prop screen scrolls the window with a sticky Back header, Leans lit', async ({ page }) => {
+    await page.setViewportSize({ width: page.viewportSize()?.width ?? 393, height: 480 });
+    await openLeans(page, '/leans?view=props');
+    const row = page.locator('[data-tier] a[data-rank]').first();
+    test.skip((await row.count()) === 0, 'no leaning props this week');
+    await row.click();
+    await expect(page).toHaveURL(/\/leans\/prop\//);
+    await expect(page.getByRole('button', { name: 'Back' })).toBeVisible();
+    await expect(leansTab(page)).toHaveAttribute('aria-current', 'page');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeGreaterThan(100);
+    expect(await atBottom(page)).toBeGreaterThan(0);
+    expect(await page.locator('header').first().evaluate((el) => el.getBoundingClientRect().top)).toBe(0);
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page).toHaveURL(/\/leans\?view=props$/);
   });
 });

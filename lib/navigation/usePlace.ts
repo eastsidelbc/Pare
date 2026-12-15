@@ -47,8 +47,8 @@ export function usePlace(ready: boolean, opts: PlaceOptions = {}): void {
     }
 
     // Only this screen's own scrolls count: once the next screen's URL is live, scroll events
-    // (the old page clamping, Next's jump) belong to it. A query change (a view switch with
-    // router.replace) is still this screen, saved under the new URL.
+    // (the old page clamping, Next's jump) belong to it. A query change (Leans' Games ⇄ Props
+    // with history.replaceState) is still this screen, saved under the new URL.
     const ownPath = window.location.pathname;
     let latest: { url: string; entry: PlaceEntry } | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;

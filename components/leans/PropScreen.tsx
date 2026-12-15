@@ -89,7 +89,7 @@ export default function PropScreen({ propId }: { propId: string }) {
 
   if (!prop || !e) {
     return (
-      <LeansShell header={header}>
+      <LeansShell header={header} ready={!loading}>
         <div className="flex flex-col px-3" style={{ gap: 8, paddingTop: 8 }}>
           <div className="text-center" style={{ padding: '40px 16px', fontSize: 13, color: 'var(--subtext)' }}>
             {loading ? (
@@ -158,7 +158,7 @@ export default function PropScreen({ propId }: { propId: string }) {
   const top = result && <PropResultBar result={result} leaned={leaned} side={e.prop.side} line={e.prop.line} stat={e.prop.stat} />;
 
   return (
-    <LeansShell header={header} twoColumn={checksLayout}>
+    <LeansShell header={header} twoColumn={checksLayout} ready={!loading}>
       {checksLayout ? (
         <PropChecksView e={e} checks={checks} market={marketData} weather={weather} loading={state === 'loading'} top={top} below={below} />
       ) : (

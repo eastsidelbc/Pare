@@ -32,6 +32,14 @@ describe('place storage', () => {
     expect(readPlace(s, '/leans/2026-w14-LAR-SF')).toEqual({ top: 1200, left: 312, showAll: true });
     expect(readPlace(s, '/about')).toBeNull();
   });
+  it('Leans Games and Props keep separate spots (one entry per view URL, phase 5)', () => {
+    const s = memory();
+    savePlace(s, '/leans', { top: 900, left: 168 });
+    savePlace(s, '/leans?view=props&side=under', { top: 240, left: 0 });
+    expect(readPlace(s, '/leans')).toEqual({ top: 900, left: 168 });
+    expect(readPlace(s, '/leans?view=props&side=under')).toEqual({ top: 240, left: 0 });
+    expect(readPlace(s, '/leans?view=props')).toBeNull(); // another filter = another screen URL
+  });
   it('junk in storage / bad numbers → safe values', () => {
     const s = memory();
     s.setItem(placeKey('/a'), '{not json');
