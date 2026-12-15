@@ -31,7 +31,7 @@ export interface GameMarket {
   keyTotal: KeyNumberHit;
   weather: { tempF: number | null; gustMph: number | null; precipPct: number | null } | null;
   /** `indoor` from ESPN Core `/venues/{id}` (the summary doesn't carry it); null = unknown. */
-  venue: { name: string; turf: boolean | null; indoor?: boolean | null } | null;
+  venue: { name: string; turf: boolean | null; indoor?: boolean | null; id?: string | null } | null;
   /** ESPN's own model (matchup predictor / FPI): win chance 0–1 + projected home margin. ESPN's, not Pare's. */
   model?: { away: number; home: number; homeMargin: number | null } | null;
 }
@@ -77,7 +77,7 @@ export function parseMarket(odds: EspnCoreOdds | null | undefined, info: EspnGam
   const book = pregameBook(odds);
   const v = info?.gameInfo?.venue;
   const w = info?.gameInfo?.weather;
-  const venue = v?.fullName ? { name: v.fullName, turf: typeof v.grass === 'boolean' ? !v.grass : null, indoor } : null;
+  const venue = v?.fullName ? { name: v.fullName, turf: typeof v.grass === 'boolean' ? !v.grass : null, indoor, id: v.id ?? null } : null;
   const weather = w ? { tempF: finite(w.temperature), gustMph: finite(w.gust), precipPct: finite(w.precipitation) } : null;
   if (!book) return venue || weather ? emptyMarket(venue, weather) : null;
 
