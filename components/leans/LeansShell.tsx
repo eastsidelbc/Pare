@@ -10,15 +10,9 @@
 
 'use client';
 
-import { useEffect, type ReactNode, type Ref } from 'react';
-import { useRouter } from 'next/navigation';
-import { ChevronLeft } from 'lucide-react';
+import type { ReactNode, Ref } from 'react';
 import SiteFooter from '@/components/SiteFooter';
-import { titleBarBack } from '@/lib/leans/url';
-
-/** The first Leans URL this visit opened on (see `titleBarBack`). Set once per page load. */
-let entryUrl: string | null = null;
-const currentUrl = () => window.location.pathname + window.location.search;
+import BackButton from '@/components/navigation/BackButton';
 
 /**
  * `wide` = the Leans list (2 game cards / 2 tiers across on iPad, up to 1040px); pushed
@@ -38,9 +32,6 @@ export function LeansShell({
   twoColumn?: boolean;
   mainRef?: Ref<HTMLElement>;
 }) {
-  useEffect(() => {
-    entryUrl ??= currentUrl();
-  }, []);
   return (
     <div className="flex flex-col overflow-hidden" style={{ height: 'var(--app-h, 100dvh)', background: 'var(--bg-deep)' }}>
       {header}
@@ -62,25 +53,12 @@ export function LeansShell({
 
 /** Pushed-screen title row: ‹ back · "{title} · {sub}" centred. */
 export function LeansTitleBar({ title, sub, backHref = '/leans' }: { title: string; sub?: string; backHref?: string }) {
-  const router = useRouter();
-  const back = () => {
-    // Came from inside the app → real back (keeps the list's scroll + filter); straight from a
-    // shared link → the list, never out of Pare.
-    if (titleBarBack(entryUrl, currentUrl()) === 'back') router.back();
-    else router.push(backHref);
-  };
   return (
     <header className="flex-none" style={{ background: 'var(--bg-deep)', paddingTop: 'env(safe-area-inset-top)' }}>
       <div className="mx-auto grid h-11 w-full max-w-[600px] items-center" style={{ gridTemplateColumns: '44px 1fr 44px', padding: '0 6px' }}>
-        <button
-          type="button"
-          onClick={back}
-          aria-label="Back"
-          className="flex h-11 w-11 items-center justify-center touch-optimized active:opacity-60"
-          style={{ color: 'var(--text)' }}
-        >
-          <ChevronLeft size={22} strokeWidth={2.2} aria-hidden />
-        </button>
+        {/* Came from inside the app → real Back (keeps the list's scroll + filter); straight from
+            a shared link → the list, never out of Pare. */}
+        <BackButton fallbackHref={backHref} />
         <h1 className="truncate text-center" style={{ fontSize: 13, fontWeight: 800, letterSpacing: '0.02em', color: 'var(--text)' }}>
           {title}
           {sub && <span style={{ color: 'var(--subtext)', fontWeight: 700 }}> · {sub}</span>}

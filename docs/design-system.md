@@ -489,7 +489,7 @@ Components: `components/standings/` — `StandingsScreen` (header + view state),
 
 | Part | Recipe |
 |---|---|
-| Header | H1 Inline (52px) + glass toggle **Division / Conf / Playoffs** (`--nav-bg` + `--glass-edge` capsule, 36px; buttons 30px drawn, **44px hit area** via `.pare-hit44`; glass toggle recipe §9 rule 7 — sliding gold pill `'standings-view'`, 11.5px, `--glass-off` 500 → gold-bright 700) |
+| Header | Sticky on `PageShell` (§10): ‹ `BackButton` (pushed screen of Home) + H1 Inline (52px) + glass toggle **Division / Conf / Playoffs** (`--nav-bg` + `--glass-edge` capsule, 36px; buttons 30px drawn, **44px hit area** via `.pare-hit44`; glass toggle recipe §9 rule 7 — sliding gold pill `'standings-view'`, 11.5px, `--glass-off` 500 → gold-bright 700) |
 | Card | deep gradient, 1px `--hairline` border, radius `--radius-lg`; title 10px/800 uppercase .18em, white, conference prefix `--subtext` (no gold on card titles — gold stays on the D1 labels) |
 | Columns | TEAM · W · L · (T) · PCT · PF · PA · STRK (ESPN / NFL.com set). Grid `minmax(64px,1.25fr) .5fr .5fr (.42fr) minmax(38px,1.1fr) .85fr .85fr .9fr`, 4px gap, 8px side padding — PCT's 38px floor keeps "1.000" whole at the 281px iPad card |
 | Column headers | 24px row, 10px/700, .06em, `--subtext` |

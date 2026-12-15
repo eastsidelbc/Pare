@@ -1,8 +1,8 @@
 /**
  * StandingsScreen — client shell for the Standings tab (design-system §9.2).
  *
- * Fixed "H1 · Inline" header (Pare + NFL, and a Division / Conf / Playoffs / Splits glass
- * toggle) + the single scroll region. The page (server component) fetches once and
+ * Sticky "H1 · Inline" header (Back, Pare + NFL, and a Division / Conf / Playoffs / Splits
+ * glass toggle) on `PageShell`: the document scrolls (navigation contract, design-system §10). The page (server component) fetches once and
  * hands the data down; switching views is pure client state over the same data — no
  * refetch. The T column follows the league-wide rule (`leagueHasTies`).
  *
@@ -13,13 +13,14 @@
 
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { LayoutGroup } from 'framer-motion';
 import type { ConferenceStandings } from '@/lib/standings';
 import { leagueHasTies } from '@/lib/standingsViews';
 import { useRefreshOnReturn } from '@/lib/hooks/useRefreshOnReturn';
 import CardGrid from '@/components/ui/CardGrid';
-import SiteFooter from '@/components/SiteFooter';
+import PageShell from '@/components/navigation/PageShell';
+import BackButton from '@/components/navigation/BackButton';
 import ActivePill from '@/components/ui/ActivePill';
 import { GlassLabel, glassCapsule } from '@/components/ui/glassControl';
 import DivisionTable from './DivisionTable';
@@ -73,23 +74,21 @@ function ViewToggle({ view, onChange }: { view: View; onChange: (v: View) => voi
 
 export default function StandingsScreen({ conferences }: { conferences: ConferenceStandings[] }) {
   const [view, setView] = useState<View>('division');
-  const mainRef = useRef<HTMLElement>(null);
   const showTies = useMemo(() => leagueHasTies(conferences), [conferences]);
   useRefreshOnReturn(conferences, REFRESH_ON_RETURN_AFTER_MS);
 
   const changeView = (v: View) => {
     setView(v);
-    mainRef.current?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
   };
 
   return (
-    <div className="flex flex-col overflow-hidden" style={{ height: 'var(--app-h, 100dvh)', background: 'var(--bg-deep)' }}>
-      {/* Fixed top bar — §9 "H1 · Inline". */}
-      <header
-        className="flex-none border-b"
-        style={{ background: 'var(--bg-deep)', borderColor: 'var(--hairline)', paddingTop: 'env(safe-area-inset-top)' }}
-      >
-        <div className="mx-auto flex h-[52px] w-full max-w-[1440px] items-center justify-between gap-2 px-4">
+    <PageShell
+      bordered
+      header={
+        // §9 "H1 · Inline", plus Back: Standings is a pushed screen of Home (contract rule 4).
+        <div className="mx-auto flex h-[52px] w-full max-w-[1440px] items-center gap-1 pl-1.5 pr-4">
+          <BackButton fallbackHref="/" />
           <h1 className="whitespace-nowrap font-black tracking-tight" style={{ fontSize: '20px', color: 'var(--text)' }}>
             Pare
             <span
@@ -99,20 +98,12 @@ export default function StandingsScreen({ conferences }: { conferences: Conferen
               NFL
             </span>
           </h1>
-          <ViewToggle view={view} onChange={changeView} />
+          <div className="ml-auto">
+            <ViewToggle view={view} onChange={changeView} />
+          </div>
         </div>
-      </header>
-
-      {/* The only scroll region. */}
-      <main
-        ref={mainRef}
-        className="flex-1 min-h-0 overflow-y-auto"
-        style={{
-          touchAction: 'pan-y',
-          overscrollBehavior: 'contain',
-          paddingBottom: 'calc(var(--nav-reserve) + 16px)',
-        }}
-      >
+      }
+    >
         <div className="mx-auto w-full max-w-[1440px] px-4 pt-1">
           {view === 'division' &&
             conferences.map((conf) => (
@@ -168,8 +159,6 @@ export default function StandingsScreen({ conferences }: { conferences: Conferen
             </section>
           )}
         </div>
-        <SiteFooter />
-      </main>
-    </div>
+    </PageShell>
   );
 }

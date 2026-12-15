@@ -22,10 +22,12 @@
 
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CalendarDays, GitCompareArrows, ListOrdered, Scale, Shirt, Trophy, type LucideIcon } from 'lucide-react';
 import ActivePill from '@/components/ui/ActivePill';
+import { recordEntryUrl } from '@/lib/navigation/back';
 import { GlassLabel, glassColor, GLASS_COLOR_TRANSITION } from '@/components/ui/glassControl';
 
 export interface NavItem {
@@ -52,6 +54,8 @@ const ITEMS: NavItem[] = [
 
 export default function BottomNav() {
   const pathname = usePathname() ?? '/';
+  // Mounted once in the root layout: the first URL of this visit, for every BackButton.
+  useEffect(recordEntryUrl, []);
 
   return (
     // Full-width, click-through wrapper — only the capsule inside captures taps.

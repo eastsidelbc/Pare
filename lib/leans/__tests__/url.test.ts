@@ -3,18 +3,7 @@
  * prop (or a refresh, or a shared link) lands where the user was — review follow-up 2026-11-24.
  */
 import { describe, expect, it } from 'vitest';
-import { leansHref, leansQuery, titleBarBack } from '../url';
-
-describe('titleBarBack', () => {
-  it('opened straight from a link (we are on the page the visit started on) → go to the list', () => {
-    expect(titleBarBack('/leans/prop/p1', '/leans/prop/p1')).toBe('push');
-    expect(titleBarBack(null, '/leans/prop/p1')).toBe('push');
-  });
-  it('reached from inside the app → real Back (keeps the list’s scroll and filter)', () => {
-    expect(titleBarBack('/leans?view=props&side=under', '/leans/prop/p1')).toBe('back');
-    expect(titleBarBack('/leans/prop/p1', '/leans/player/9')).toBe('back');
-  });
-});
+import { leansHref, leansQuery } from '../url';
 
 const q = (s: string) => leansQuery(new URLSearchParams(s));
 
