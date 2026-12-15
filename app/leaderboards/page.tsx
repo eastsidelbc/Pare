@@ -1,14 +1,16 @@
 /**
  * Leaderboards — the fourth tab (design-system §9.3 "Standings match").
  *
- * Server component: fetches every board once via `getAllLeaderboards()` and renders
- * the fixed-header + single-scroll shell used across the app.
+ * Server component: fetches every board once via `getAllLeaderboards()` and renders them on
+ * `PageShell` (navigation contract, design-system §10): the document scrolls, the header is
+ * sticky, and the tab keeps its spot when you leave and come back.
  * Order: Fantasy (PPR) → Offense → Defense → Special Teams → ROOKIES divider →
  * Rookie Offense → Rookie Defense → Rookie Special Teams. Rookie boards are the same
  * stat boards filtered to first-year players; an empty rookie board is hidden, and
  * the whole Rookies block hides if none have data.
  * Header: "H1 · Inline" + a glass jump capsule (FAN · OFF · DEF · ST · R) — in-page
- * anchors into the one scroll region; the current section wears the gold ring (JumpNav).
+ * anchors (they clear the sticky header via `scroll-padding-top`); the current section wears
+ * the gold ring (JumpNav).
  */
 
 import { getAllLeaderboards, type LeaderBoard, type LeaderSection } from '@/lib/leaders';
@@ -17,7 +19,8 @@ import LeaderCard from '@/components/leaderboards/LeaderCard';
 import FantasyBoards from '@/components/leaderboards/FantasyBoards';
 import { LEADER_GRID } from '@/components/leaderboards/grid';
 import CardGrid from '@/components/ui/CardGrid';
-import SiteFooter from '@/components/SiteFooter';
+import PageShell from '@/components/navigation/PageShell';
+import PageTitle from '@/components/navigation/PageTitle';
 import RefreshOnReturn from '@/components/leaderboards/RefreshOnReturn';
 import JumpNav, { type JumpLink } from '@/components/leaderboards/JumpNav';
 import { SectionLabel } from '@/components/standings/StandingsRow';
@@ -64,58 +67,36 @@ export default async function LeaderboardsPage() {
   const renderedAt = Date.now();
 
   return (
-    <div className="flex flex-col overflow-hidden" style={{ height: 'var(--app-h, 100dvh)', background: 'var(--bg-deep)' }}>
-      <RefreshOnReturn renderedAt={renderedAt} />
-      {/* Fixed top bar — §9 "H1 · Inline". */}
-      <header
-        className="flex-none border-b"
-        style={{ background: 'var(--bg-deep)', borderColor: 'var(--hairline)', paddingTop: 'env(safe-area-inset-top)' }}
-      >
-        <div className="mx-auto flex h-[52px] w-full max-w-[1440px] items-center justify-between gap-2 px-3">
-          <h1 className="whitespace-nowrap font-black tracking-tight" style={{ fontSize: '20px', color: 'var(--text)' }}>
-            Pare
-            <span
-              className="ml-1.5 font-bold"
-              style={{ fontSize: '9.5px', letterSpacing: '0.26em', textTransform: 'uppercase', color: 'var(--gold-bright)' }}
-            >
-              Leaders
-            </span>
-          </h1>
+    <PageShell
+      bordered
+      header={
+        // §9 "H1 · Inline" — Leaders is a tab's first screen, so no Back.
+        <PageTitle label="Leaders" gutter="tight">
           <JumpNav
             links={JUMPS.filter((j) => (j.id === 'lb-fan' ? fantasy.length > 0 : j.id === 'lb-rookies' ? rookieGroups.length > 0 : true))}
           />
-        </div>
-      </header>
+        </PageTitle>
+      }
+    >
+      <RefreshOnReturn renderedAt={renderedAt} />
+      <div className="mx-auto w-full max-w-[1440px] px-3 pt-1">
+        {fantasy.length > 0 && <FantasyBoards id="lb-fan" boards={fantasy} label="Fantasy" />}
 
-      {/* The only scroll region. */}
-      <main
-        className="flex-1 min-h-0 overflow-y-auto"
-        style={{
-          touchAction: 'pan-y',
-          overscrollBehavior: 'contain',
-          paddingBottom: 'calc(var(--nav-reserve) + 16px)',
-        }}
-      >
-        <div className="mx-auto w-full max-w-[1440px] px-3 pt-1">
-          {fantasy.length > 0 && <FantasyBoards id="lb-fan" boards={fantasy} label="Fantasy" />}
+        {SECTIONS.map(({ key, label, id }) => (
+          <BoardSection key={key} id={id} label={label} boards={boards.filter((b) => b.section === key)} />
+        ))}
 
-          {SECTIONS.map(({ key, label, id }) => (
-            <BoardSection key={key} id={id} label={label} boards={boards.filter((b) => b.section === key)} />
-          ))}
-
-          {rookieGroups.length > 0 && (
-            // One wrapper = one jump target, so "R" stays lit through all rookie sections.
-            <div id="lb-rookies" style={{ scrollMarginTop: 8 }}>
-              <RookiesDivider season={season} />
-              {rookieGroups.map(({ key, label, boards: rb }) => (
-                <BoardSection key={key} label={label} boards={rb} />
-              ))}
-            </div>
-          )}
-        </div>
-        <SiteFooter />
-      </main>
-    </div>
+        {rookieGroups.length > 0 && (
+          // One wrapper = one jump target, so "R" stays lit through all rookie sections.
+          <div id="lb-rookies" style={{ scrollMarginTop: 8 }}>
+            <RookiesDivider season={season} />
+            {rookieGroups.map(({ key, label, boards: rb }) => (
+              <BoardSection key={key} label={label} boards={rb} />
+            ))}
+          </div>
+        )}
+      </div>
+    </PageShell>
   );
 }
 
