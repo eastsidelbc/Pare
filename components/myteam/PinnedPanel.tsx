@@ -5,6 +5,9 @@
  * gold edge and starts short (circle, name, line 2, meter, ✕, next-5 cells with
  * the week inside); a tap anywhere opens pts/g, why-stats and Open in Compare
  * (chevron hint at the bottom).
+ *
+ * The panel sticks under the page header + the sticky filter row (`--header-h` from `PageShell`
+ * + 56px); its card list scrolls inside the rest of the screen (`dvh`, above the bottom nav).
  */
 
 'use client';
@@ -32,7 +35,7 @@ interface Props {
 export default function PinnedPanel({ rows, open, onToggle, onUnpin, onClear, ctx, onOpenCompare }: Props) {
   return (
     <aside aria-label="Pinned players" data-state="pinned" className="hidden md:block" style={{ paddingTop: 12 }}>
-      <div className="sticky top-14">
+      <div className="sticky" style={{ top: 'calc(var(--header-h, 0px) + 56px)' }}>
         <div className="flex items-center" style={{ gap: 10, paddingBottom: 8, minHeight: 44 }}>
           <Pin size={16} aria-hidden style={{ color: 'var(--gold-bright)' }} />
           <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.18em', color: 'var(--gold-bright)' }}>PINNED</span>
@@ -63,7 +66,7 @@ export default function PinnedPanel({ rows, open, onToggle, onUnpin, onClear, ct
             <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--subtext)' }}>Open a player, then Pin to side. Tap a pinned card to open it.</span>
           </div>
         ) : (
-          <ul className="flex flex-col overflow-y-auto" style={{ gap: 10, maxHeight: 'calc(var(--app-h, 100dvh) - 52px - var(--nav-reserve) - 120px)' }}>
+          <ul className="flex flex-col overflow-y-auto" style={{ gap: 10, maxHeight: 'calc(100dvh - var(--header-h, 0px) - var(--nav-reserve) - 120px)' }}>
             {rows.map((row) => {
               const { player, thisWeek } = row;
               const isOpen = open.has(player.playerId);

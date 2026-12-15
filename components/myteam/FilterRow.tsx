@@ -12,6 +12,9 @@
  * clipped pill reads as "more this way". No fade when everything fits.
  * `.pare-hit44` keeps 44px taps; the scroller's 7px block padding gives that
  * tap zone room inside the overflow box.
+ *
+ * The window scrolls (navigation contract, design-system §10), so the row sticks just under the
+ * page's sticky header (`--header-h`, published by `PageShell`).
  */
 
 'use client';
@@ -71,8 +74,8 @@ export default function FilterRow({ counts, value, onChange, window, onWindowCha
   return (
     <div
       data-filter-row
-      className="sticky top-0 z-10 -mx-4 flex items-center px-4"
-      style={{ gap: 6, padding: '1px 16px', marginTop: 2, background: 'var(--bg-deep)', borderBottom: '1px solid var(--hairline)' }}
+      className="sticky z-10 -mx-4 flex items-center px-4"
+      style={{ top: 'var(--header-h, 0px)', gap: 6, padding: '1px 16px', marginTop: 2, background: 'var(--bg-deep)', borderBottom: '1px solid var(--hairline)' }}
     >
       <div
         ref={scrollerRef}

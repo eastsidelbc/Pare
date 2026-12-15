@@ -3,18 +3,23 @@
  * (design-system §9.4): the week bar stays, the setup card sits where the
  * roster goes, ghost rows below. Ready → MyTeamScreen. The header's league
  * capsule opens the "Your leagues" sheet.
+ *
+ * On `PageShell` (navigation contract, design-system §10): the document scrolls, the header is
+ * sticky, and the spot comes back on a tab return once the roster (or the onboarding card) has
+ * rendered. Content is phone-width, widening on iPad for the PINNED side panel.
  */
 
 'use client';
 
 import { useMemo, useState } from 'react';
+import PageShell from '@/components/navigation/PageShell';
+import PageTitle from '@/components/navigation/PageTitle';
 import { useSchedule } from '@/components/schedule/ScheduleProvider';
 import { useMyTeamLive } from '@/lib/hooks/useMyTeamLive';
 import type { FantasyLeague } from '@/lib/myteam/types';
 import { LeagueCapsule, LeagueSheet } from './LeagueSwitcher';
 import type { LiveView } from './LivePoints';
 import MyTeamScreen from './MyTeamScreen';
-import MyTeamShell from './MyTeamShell';
 import Onboarding, { GhostRows, type OnboardingState } from './Onboarding';
 import { useMyTeam } from './MyTeamProvider';
 import { leagueFormatLine, leagueListLine } from './style';
@@ -61,43 +66,50 @@ export default function MyTeamApp() {
                 : null;
 
   return (
-    <MyTeamShell
-      headerRight={
-        t.leagues.length > 0 && activeLeague && t.phase !== 'pickleague' ? (
-          <LeagueCapsule name={activeLeague.name} onOpen={() => setSheetOpen(true)} />
-        ) : null
+    <PageShell
+      bordered
+      // Still reading the device's link or loading the league: the spot waits for the rows.
+      ready={t.phase !== 'boot' && t.phase !== 'loading'}
+      header={
+        <PageTitle label="Fantasy">
+          {t.leagues.length > 0 && activeLeague && t.phase !== 'pickleague' ? (
+            <LeagueCapsule name={activeLeague.name} onOpen={() => setSheetOpen(true)} />
+          ) : null}
+        </PageTitle>
       }
     >
-      {ready && t.bundle ? (
-        <MyTeamScreen
-          bundle={t.bundle}
-          window={t.prefs.window}
-          onWindowChange={t.setWindow}
-          switchingName={switchingName}
-          onRetry={t.retry}
-          live={live}
-        />
-      ) : (
-        <>
-          <WeekBar week={currentNflWeek || null} dateRange={null} />
-          {onboarding && (
-            <Onboarding
-              key={onboarding === 'notfound' ? `notfound-${t.lookedUp ?? ''}` : onboarding}
-              state={onboarding}
-              username={t.lookedUp}
-              season={t.season}
-              leagues={t.leagues}
-              onPickLeague={t.selectLeague}
-              message={t.error}
-              busy={t.phase === 'lookup'}
-              onSubmit={t.submitUsername}
-              onRetry={t.retry}
-              onReset={t.unlink}
-            />
-          )}
-          <GhostRows />
-        </>
-      )}
+      <div className="mx-auto w-full max-w-[1180px] px-4 pb-2">
+        {ready && t.bundle ? (
+          <MyTeamScreen
+            bundle={t.bundle}
+            window={t.prefs.window}
+            onWindowChange={t.setWindow}
+            switchingName={switchingName}
+            onRetry={t.retry}
+            live={live}
+          />
+        ) : (
+          <>
+            <WeekBar week={currentNflWeek || null} dateRange={null} />
+            {onboarding && (
+              <Onboarding
+                key={onboarding === 'notfound' ? `notfound-${t.lookedUp ?? ''}` : onboarding}
+                state={onboarding}
+                username={t.lookedUp}
+                season={t.season}
+                leagues={t.leagues}
+                onPickLeague={t.selectLeague}
+                message={t.error}
+                busy={t.phase === 'lookup'}
+                onSubmit={t.submitUsername}
+                onRetry={t.retry}
+                onReset={t.unlink}
+              />
+            )}
+            <GhostRows />
+          </>
+        )}
+      </div>
 
       <LeagueSheet
         open={sheetOpen}
@@ -109,6 +121,6 @@ export default function MyTeamApp() {
         onSelect={t.selectLeague}
         onChangeUsername={t.unlink}
       />
-    </MyTeamShell>
+    </PageShell>
   );
 }
