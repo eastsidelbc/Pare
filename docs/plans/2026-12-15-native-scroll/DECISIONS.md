@@ -11,6 +11,8 @@
 - **2026-12-15 · Which bar shrinks:** Safari's toolbar only, for now. **Later:** experiment with Pare's nav pill shrinking on scroll like the iOS 26 Swift tab bar (plan "Later").
 - **2026-12-15 · Home return:** land **exactly where you left** (same week, spot, open game), instantly, no reload look. Kobe sees cards animate in again and a dark "has to load" area on fast scrolls: "everything should be seamless, load fast" → AUDIT C5, C6, plan phase 1b.
 
+- **2026-12-15 · Platforms + WebKit tests:** native and smooth on the iOS app, iOS Safari, the PWA and other browsers (Kobe rejected the wording "browser first"). Kobe OK'd Playwright WebKit: downloaded on the Windows box (WebKit 27.2, Playwright 1.64.0, launch checked). A `webkit` project for `e2e/navigation.spec.ts` is added in phase 1.
+
 ## Approved 2026-12-15 (kept for the record; Claude's recommendation shown)
 
 1. **Rule change + ADR.** Replace "only the content region scrolls, no full-page scroll, no bounce" (`CLAUDE.md:27`, `design-system.md:450`) with the navigation contract; ADR `docs/adr/2026-12-15-native-navigation.md`. **Rec: yes.** Blocker: architecture change.

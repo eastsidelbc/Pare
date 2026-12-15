@@ -90,7 +90,7 @@ This becomes a new section in `docs/design-system.md` (the single source) and is
   - pushed screen → back button → previous screen at its spot;
   - sheet open → the window doesn't scroll.
   - Unit tests: route → tab map, tab memory, `titleBarBack`, `usePlace` restore rules.
-- **Engines:** Playwright runs **Chromium only** today (`playwright.config.ts:31`), at iPhone/iPad sizes; that is not Safari's engine. Proposal: add a WebKit project for `e2e/navigation.spec.ts` (needs `npx playwright install webkit`, a browser download, no new npm dependency; Kobe's OK first). Playwright's WebKit is close to Safari, not identical, so the device check stays the final word.
+- **Engines:** Playwright runs **Chromium only** today (`playwright.config.ts:31`), at iPhone/iPad sizes; that is not Safari's engine. Approved 2026-12-15: a WebKit project for `e2e/navigation.spec.ts`, added in phase 1 (WebKit already downloaded on the Windows box; no new npm dependency). Playwright's WebKit is close to Safari, not identical, so the device check stays the final word.
 - **Device (Kobe):** iPhone Safari, PWA cold launches, iOS app, iPad portrait + landscape; one pass in Chrome (Android phone if available, else desktop Chrome with a phone-sized window).
 - **Smooth:** no layout jump on return, no replayed animations, no empty area on fast scroll, 60fps scroll on iPhone (Safari Web Inspector timeline if something feels heavy).
 - **Docs:** CHANGELOG bullet + dev note per phase; `HANDOFF.md` updated.
