@@ -251,7 +251,7 @@ describe('no lean / other markets', () => {
       ['up', 'up', 'fact'],
     ]);
     expect(c?.preview.map((p) => p.state)).toEqual(['up', 'fact', 'up', 'fact']);
-    expect(c?.tally?.text).toBe('Data points: 5 ▲ · 1 ▼ · not tested');
+    expect(c?.tally?.text).toBe('5 of 6 data points point over · not tested');
     expect(c?.lineText).toEqual({ arrow: null, text: 'O/U 1.5' });
     expect(c?.top).toEqual({ kind: 'none' });
     expect(c?.split).toBeNull();

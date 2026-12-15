@@ -3,7 +3,8 @@
  * `MARKET_TTL_MS` (lines move slowly pregame; the list page reads many games at once),
  * last good copy on an ESPN failure (`createKeyedCache`). Three ESPN calls per game:
  * Core odds + site summary (`gameInfo` weather / venue) + Core predictor (ESPN's model). Never nested in
- * another cache.
+ * another cache. Plus, once per stadium per process, Core `/venues/{id}` for the `indoor` flag (the
+ * prop card's weather strip says "Indoors"; a roof doesn't change, so successes stay in memory).
  */
 import 'server-only';
 import { createKeyedCache } from '@/lib/apiCache';
@@ -15,6 +16,20 @@ export const MARKET_TTL_MS = 5 * 60_000;
 const TIMEOUT_MS = 5_000;
 
 const markets = createKeyedCache<GameMarket | null>({ ttlMs: MARKET_TTL_MS, max: 400 });
+/** Venue id → indoor. Successes only; ~32 stadiums + international sites. */
+const indoorByVenue = new Map<string, boolean>();
+const INDOOR_MAX = 64;
+
+async function venueIndoor(id: string | undefined): Promise<boolean | null> {
+  if (!id || !/^\d+$/.test(id)) return null;
+  const known = indoorByVenue.get(id);
+  if (known !== undefined) return known;
+  const v = await json<{ indoor?: boolean }>(`${CORE}/venues/${id}`).catch(() => null);
+  if (typeof v?.indoor !== 'boolean') return null;
+  if (indoorByVenue.size >= INDOOR_MAX) indoorByVenue.clear();
+  indoorByVenue.set(id, v.indoor);
+  return v.indoor;
+}
 
 async function json<T>(url: string): Promise<T | null> {
   const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS) });
@@ -33,7 +48,7 @@ export function getGameMarket(eventId: string): Promise<GameMarket | null> {
         json<EspnGameInfo>(`${SITE}/summary?event=${eventId}`).catch(() => null),
         json<EspnPredictor>(`${CORE}/events/${eventId}/competitions/${eventId}/predictor`).catch(() => null),
       ]);
-      const market = parseMarket(odds, info);
+      const market = parseMarket(odds, info, await venueIndoor(info?.gameInfo?.venue?.id));
       const model = parseModel(predictor);
       return market && model ? { ...market, model } : market;
     },

@@ -7,6 +7,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Leans: weather on every prop card** (2026-12-15, branch `ui/prop-row-arrows`) — a strip at the top of each prop card (game screen + prop page) shows the stadium and the pregame forecast ("Lincoln Financial Field · Gusts 14 mph · 51° · 49% rain") or "Indoors · Ford Field". A fact only: no arrow, never moves a lean, gone once the game starts. **Prop price log runs on a schedule** (pm2 `leans-price-log`, Mac mini): this week + next, Sat / Sun / Mon / Tue / Thu at 11:00 · 14:00 · 18:00 Central.
+  - See: `docs/devnotes/2026-12-15-prop-row-arrows.md`.
 - **Leans: prop pages for every position** (2026-12-14, branch `feat/all-position-props`) — RB (rush yds, carries, rush + rec, rec yds, anytime TD), WR and TE (receptions, rec yds, anytime TD) and QB (rush yds, pass yds, attempts, completions, pass TDs, INTs, anytime TD) props get their own checks page + card: corner badges (✓ / ⚠ with a lean; ▲ / ▼ for "Data only" and no-lean props, plus a "Data points" tally), last-6 game bars with the line, a Market card (book %, his rate, line move, nearby lines), and week-by-week tables that fit the phone. Anytime TD, QB passing and RB carries are "Data only" (numbers, never a lean) — so anytime-TD props no longer lean on the board. QB "allowed" numbers are the real QB totals. Lean math unchanged.
   - See: `docs/devnotes/2026-12-14-all-position-props.md`.
 - **Temporary screen-fit test page** (2026-12-13, branch `debug/viewport-test`): `/debug/viewport` (linked from About, not indexed) shows 8 full-height bars, one per height rule, over a gold page, plus the raw height numbers iOS reports and 2 candidate-fix toggles (`100lvh`, `100% + top safe area`). It's for finding the black bar at the bottom of the home-screen app before any fix. Remove after the fix ships.
@@ -15,6 +17,10 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   - See: `docs/devnotes/2026-12-13-rb-rec-prop-page.md`.
 
 ### Changed
+- **Leans: weather shows once per game, SoFi counts as indoors** (2026-12-15, branch `ui/game-weather-strip`) — the weather strip moved off the game screen's prop cards to one strip at the top, above the lines (the Market card's Weather row is gone); the prop page keeps it. SoFi Stadium shows "Indoors" (ESPN lists it as outdoor with a forecast, but its roof covers the field).
+  - See: `docs/devnotes/2026-12-15-game-weather-strip.md`.
+- **Leans: prop rows show their arrow on the right, in color; no-lean props show an over / under split** (2026-12-15, branch `ui/prop-row-arrows`) — each check row's icon moved from the top corner to the row's right end (small; green ▲ over, red ▼ under, green ✓ agrees, grey ⚠ watch), and rows sit tight in one box with thin dividers again. No-lean and "Data only" props (e.g. receptions with no lean, anytime TDs) show "▲ Over 71% · Under 29% ▼" with a bar and "5 of 7 data points point over · not tested" right under the header, in place of the "Data points: 5 ▲ · 2 ▼" line. Same count as before; still never a lean.
+  - See: `docs/devnotes/2026-12-15-prop-row-arrows.md`.
 - **Leans: fantasy tier bars removed from every prop card** (2026-12-13, branch `feat/rb-rec-prop-page`) — they stay on other markets' prop pages and in the RB page's tier fold.
   - See: `docs/devnotes/2026-12-13-rb-rec-prop-page.md`.
 - **Leaders: division standings strip removed** (2026-12-12, branch `ui/leaders-drop-division-strip`) — the page opens straight on Fantasy; standings stay one tap away on Home (Standings pill). Side effect: Leaders' ISR window goes back from 60s to 5 min (the strip's 60s standings cache was the shortest timer on the page); board data was already cached 30 min.

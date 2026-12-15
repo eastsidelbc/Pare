@@ -578,6 +578,7 @@ Base: `https://site.api.espn.com/apis/site/v2/sports/football/nfl`
 | `gameInfo.venue.fullName` | ✅ Used |
 | `gameInfo.venue.address` | ✅ Used |
 | `gameInfo.venue.grass` | ✅ Used |
+| `gameInfo.venue.id` | ✅ Used (→ Core `venues/{id}` indoor) |
 | `gameInfo.attendance` | ⬜ Not used |
 | `gameInfo.officials.fullName` | ⬜ Not used |
 | `gameInfo.officials.position` | ⬜ Not used |
@@ -1833,6 +1834,7 @@ Base: `https://sports.core.api.espn.com/v2/sports/football/leagues/nfl`
 ⬜ **Available, not used**
 
 - **URL:** `https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/seasons/{yr}/draft | draft/rounds | draft/athletes  ·  /seasons/{yr}/transactions | awards  ·  talentpicks  ·  franchises/{id}  ·  venues/{id}  ·  positions`
+- **Used:** `venues/{id}` → `indoor` only (Leans prop card weather strip "Indoors", `lib/leans/marketServer.ts`, once per stadium per process; the site summary's `gameInfo.venue` has no roof flag, and dome games have no `gameInfo.weather`).
 
 ### Empty or dead (core)
 

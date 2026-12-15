@@ -20,6 +20,7 @@ import { isLean } from '@/lib/leans/autoProps';
 import { isOut } from '@/lib/leans/board';
 import type { GameLeans, LeagueForm } from '@/lib/leans/gameLean';
 import type { GameMarket } from '@/lib/leans/market';
+import { weatherFact } from '@/lib/leans/weather';
 import type { PropChecks } from '@/lib/leans/propChecks';
 import { formatKickoff, type Matchup } from '@/lib/schedule';
 import { getMatchupPalettes } from '@/lib/teamColors';
@@ -27,6 +28,7 @@ import GameLinesCard, { type LineKind } from './GameLinesCard';
 import LeansFooter from './LeansFooter';
 import MarketCard from './MarketCard';
 import PropCard from './PropCard';
+import WeatherStrip from './WeatherStrip';
 import { LeansLabel } from './ui';
 
 const noop = () => {};
@@ -76,6 +78,7 @@ export default function GameView({
   showAll: showAllProp,
   onShowAll,
 }: GameViewProps) {
+  const weather = weatherFact(market, matchup.state !== 'pre');
   const { a, b } = getMatchupPalettes(matchup.away.name, matchup.home.name);
   const [ownShowAll, setOwnShowAll] = useState(false);
   const showAll = showAllProp ?? ownShowAll;
@@ -128,6 +131,7 @@ export default function GameView({
 
       {statsOpen && <div data-team-stats style={{ margin: '0 -12px' }}>{compare}</div>}
 
+      {weather && <WeatherStrip fact={weather} framed />}
       <GameLinesCard matchup={matchup} leans={leans} league={league} open={openLine} onToggle={onToggleLine} />
       <MarketCard market={market} matchup={matchup} />
 

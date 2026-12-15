@@ -69,12 +69,7 @@ export function marketRows(m: GameMarket, away: string, home: string): Row[] {
     (t): t is string => t !== null,
   );
   if (keys.length > 0) rows.push({ key: 'keys', label: 'Key numbers', value: keys, sub: 'Games often land on these margins / totals' });
-  if (m.weather && m.weather.tempF !== null) {
-    const parts = [`${m.weather.tempF}°`];
-    if (m.weather.gustMph !== null) parts.push(`gusts ${m.weather.gustMph} mph`);
-    if (m.weather.precipPct !== null) parts.push(`${m.weather.precipPct}% rain`);
-    rows.push({ key: 'weather', label: 'Weather', value: parts.join(' · '), sub: 'Forecast at kickoff' });
-  }
+  // Weather: the strip at the top of the game screen (WeatherStrip), not a row here.
   if (m.model) {
     const fav = m.model.homeMargin === null ? null : m.model.homeMargin >= 0 ? home : away;
     rows.push({

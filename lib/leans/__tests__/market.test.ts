@@ -38,7 +38,7 @@ describe('parseMarket — upcoming DAL @ PHI', () => {
     expect(m?.keySpread).toBe('none');
     expect(m?.keyTotal).toBe('near');
     expect(m?.weather).toEqual({ tempF: 59, gustMph: 12, precipPct: 0 });
-    expect(m?.venue).toEqual({ name: 'Lincoln Financial Field', turf: false });
+    expect(m?.venue).toEqual({ name: 'Lincoln Financial Field', turf: false, indoor: null, id: null });
   });
 });
 
@@ -71,7 +71,7 @@ describe('MarketCard rows (copy)', async () => {
     expect(byKey('total')).toMatchObject({ value: '48.5 → 44.5', sub: 'Down 4 since it opened' });
     expect(byKey('win')?.value).toBe('DAL 66% · PHI 34%');
     expect(byKey('keys')?.value).toEqual(['Total is half a point from 44']);
-    expect(byKey('weather')?.value).toBe('59° · gusts 12 mph · 0% rain');
+    expect(byKey('weather')).toBeUndefined(); // moved to the game screen's weather strip
     expect(byKey('venue')).toMatchObject({ value: 'Lincoln Financial Field', sub: 'Grass' });
   });
 });

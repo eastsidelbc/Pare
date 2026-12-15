@@ -25,9 +25,10 @@ import { allowsText } from '@/lib/leans/copy';
 import type { EvaluatedProp } from '@/lib/leans/evaluate';
 import { browserStore, HINT_KEY, readFlag, writeFlag } from '@/lib/leans/placeMemory';
 import type { InfoText, MarketCardData, PropChecks } from '@/lib/leans/propChecks';
+import type { WeatherFact } from '@/lib/leans/weather';
 import ChecksCharts from './ChecksCharts';
 import ChecksWeeks from './ChecksWeeks';
-import { CheckRow } from './CheckRows';
+import { CheckRow, CheckStack } from './CheckRows';
 import ExpandRow from './ExpandRow';
 import LeansFooter from './LeansFooter';
 import { PROP_CARD_STYLE, PropBody } from './PropCard';
@@ -67,8 +68,8 @@ function Legend({ checks }: { checks: PropChecks }) {
         </>
       ) : (
         <>
-          <span>{mark('▲', 'var(--text)')}{checks.dirWords.up}</span>
-          <span>{mark('▼', 'var(--text)')}{checks.dirWords.down}</span>
+          <span>{mark('▲', 'var(--green)')}{checks.dirWords.up}</span>
+          <span>{mark('▼', 'var(--red)')}{checks.dirWords.down}</span>
         </>
       )}
       <span>plain = fact</span>
@@ -121,6 +122,8 @@ export interface PropChecksViewProps {
   checks: PropChecks | null;
   /** Market card numbers (null = his line isn't in the feed → hidden). */
   market?: MarketCardData | null;
+  /** Pregame weather / "Indoors" strip on top of the card (null = hidden). */
+  weather?: WeatherFact | null;
   loading: boolean;
   /** Above the card: the result bar on a graded week. */
   top?: ReactNode;
@@ -130,7 +133,7 @@ export interface PropChecksViewProps {
   hint?: boolean;
 }
 
-export default function PropChecksView({ e, checks, market = null, loading, top = null, below = null, hint }: PropChecksViewProps) {
+export default function PropChecksView({ e, checks, market = null, weather = null, loading, top = null, below = null, hint }: PropChecksViewProps) {
   const [info, setInfo] = useState<InfoText | null>(null);
   const [tierOpen, setTierOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -147,7 +150,7 @@ export default function PropChecksView({ e, checks, market = null, loading, top 
     <>
       {top}
       <div data-prop-detail className="flex flex-col" style={PROP_CARD_STYLE}>
-        <PropBody e={e} why={[]} nameHref={playerHref(prop.playerId, prop.gameId)} checks={checks} book={market?.book ?? null} />
+        <PropBody e={e} why={[]} nameHref={playerHref(prop.playerId, prop.gameId)} checks={checks} book={market?.book ?? null} weather={weather} />
       </div>
 
       {market && <PropMarketCard data={market} sideWord={sideWord} />}
@@ -187,9 +190,11 @@ export default function PropChecksView({ e, checks, market = null, loading, top 
           checks.groups.map((g) => (
             <div key={g.title} data-group={g.title} className="flex flex-col" style={{ gap: 8 }}>
               <h3 style={{ margin: '4px 2px 0', fontSize: 11, fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--gold-bright)' }}>{g.title}</h3>
-              {g.rows.map((r) => (
-                <CheckRow key={r.key} label={r.label} value={r.value} state={r.state} words={checks.dirWords} onTap={() => open(r.key)} />
-              ))}
+              <CheckStack>
+                {g.rows.map((r, i) => (
+                  <CheckRow key={r.key} label={r.label} value={r.value} state={r.state} words={checks.dirWords} onTap={() => open(r.key)} first={i === 0} />
+                ))}
+              </CheckStack>
             </div>
           ))
         ) : (
@@ -226,10 +231,12 @@ export default function PropChecksView({ e, checks, market = null, loading, top 
       </ExpandRow>
       {checks && checks.more.length > 0 && (
         <ExpandRow id="more-stats" title="More stats" open={moreOpen} onToggle={() => setMoreOpen((v) => !v)}>
-          <div className="flex flex-col" style={{ ...CARD, gap: 6 }}>
-            {checks.more.map((r) => (
-              <CheckRow key={r.key} label={r.label} value={r.value} state={r.state} words={checks.dirWords} onTap={() => open(r.key)} />
-            ))}
+          <div className="flex flex-col" style={CARD}>
+            <CheckStack>
+              {checks.more.map((r, i) => (
+                <CheckRow key={r.key} label={r.label} value={r.value} state={r.state} words={checks.dirWords} onTap={() => open(r.key)} first={i === 0} />
+              ))}
+            </CheckStack>
           </div>
         </ExpandRow>
       )}
