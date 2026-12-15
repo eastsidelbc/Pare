@@ -117,7 +117,7 @@ describe('QB rush yds (lean mode) — Allen 30.5', () => {
     expect(c.mode).toBe('lean');
     expect(c.top).toEqual({ kind: 'none' });
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 30.5' });
-    expect(c.tally?.text).toBe('Data points: 1 ▲ · 3 ▼ · not tested');
+    expect(c.tally?.text).toBe('3 of 4 data points point under · not tested');
   });
   it('preview: season on line 1, GB vs QBs, his carries, yds per QB carry', () => {
     expect(preview(c)).toEqual([
@@ -216,7 +216,7 @@ describe('QB pass yds (data) — Allen 225.5', () => {
     expect(c.mode).toBe('data');
     expect(c.top).toEqual({ kind: 'data', yes: null });
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 225.5' });
-    expect(c.tally?.text).toBe('Data points: 2 ▲ · 4 ▼ · not tested');
+    expect(c.tally?.text).toBe('4 of 6 data points point under · not tested');
     expect(c.dataNote).toBe('Not tested yet: sandbox test planned.');
     expect(c.howNote).toBe('No pressure or weather data in these checks.');
   });
@@ -302,7 +302,7 @@ describe('QB pass attempts (data) — Allen 30.5', () => {
       ],
       ['What changed', [['Team pass rate, season → last 3', '48% → 50%', 'up'], ['Team plays / game, season → last 3', '63.8 → 66.0', 'up'], ['His snap share, last 3', '100%', 'fact']]],
     ]);
-    expect(c.tally?.text).toBe('Data points: 4 ▲ · 1 ▼ · not tested');
+    expect(c.tally?.text).toBe('4 of 5 data points point over · not tested');
   });
   it('chart, weeks (Pass % + Result), More stats', () => {
     expect(chart(c, 0)).toEqual(['GB pass attempts faced / game', [['Season', '33.6', '10th-most', 'up', false], ['Last 6', '32.0', '13th-most', 'up', false]]]);
@@ -345,7 +345,7 @@ describe('QB completions (data) — Allen 19.5', () => {
       ],
       ['What changed', [['Team pass attempts, season → last 3', '29.5 → 32.3', 'up'], ['Short-area target share (RB + TE), season → last 3', '44% → 43%', 'fact'], ['His snap share, last 3', '100%', 'fact']]],
     ]);
-    expect(c.tally?.text).toBe('Data points: 3 ▲ · 3 ▼ · not tested');
+    expect(c.tally?.text).toBe('Split evenly: 3 over · 3 under · not tested');
   });
   it('charts, weeks, More stats', () => {
     expect(chart(c, 0)).toEqual(['GB completions allowed / game', [['Season', '21.0', '10th-most', 'up', false], ['Last 6', '19.3', 'tied 11th-fewest', 'down', false]]]);
@@ -403,7 +403,7 @@ describe('QB pass TDs (data; counts) — Allen 1.5', () => {
       ],
       ['What changed', [['Team red-zone pass share, season → last 3', '37% → 36%', 'down'], ['Team red-zone trips / game, season → last 3', '3.9 → 3.7', 'down'], ['His snap share, last 3', '100%', 'fact']]],
     ]);
-    expect(c.tally?.text).toBe('Data points: 0 ▲ · 6 ▼ · not tested');
+    expect(c.tally?.text).toBe('6 of 6 data points point under · not tested');
   });
   it('count bars vs 1.5, chart, weeks (Att + RZ trips; QB that game), More stats', () => {
     expect(c.bars.line).toBe(1.5);
@@ -430,7 +430,7 @@ describe('QB interceptions (data, yes / no style, never a lean) — Allen 0.5', 
     expect(c.yes).toBe('int');
     expect(c.top).toEqual({ kind: 'data', yes: { rate: 'Threw an INT in 75%' } });
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 0.5' });
-    expect(c.tally?.text).toBe('Data points: 4 ▲ · 0 ▼ (▲ = toward an INT) · not tested');
+    expect(c.tally?.text).toBe('4 of 4 data points point toward an INT · not tested');
     expect(c.dataNote).toBe('No lean ever: the price is the signal.');
   });
   it('preview + 6 checks', () => {
@@ -478,7 +478,7 @@ describe('QB anytime TD (data, yes / no; his own TDs) — Allen 0.5', () => {
     expect(c.yes).toBe('td');
     expect(c.top).toEqual({ kind: 'data', yes: { rate: 'Scored in 58%' } });
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 0.5' });
-    expect(c.tally?.text).toBe('Data points: 0 ▲ · 5 ▼ (▲ = toward scoring) · not tested');
+    expect(c.tally?.text).toBe('5 of 5 data points point against · not tested');
     expect(c.dataNote).toBe('One-way price: no over / under.');
   });
   it('preview: key line 4 = red-zone carries · share of the team’s', () => {

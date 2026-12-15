@@ -4,14 +4,18 @@
  * Every type in `PROP_TYPES` (incl. one-way 31 / 32 / 33: the "yes" price). Rows: lib/leans/priceLog.ts.
  *
  *   npx vite-node --config vitest.config.ts scripts/leans-price-log.ts <season> <week> [--dry-run]
+ *   npx vite-node --config vitest.config.ts scripts/leans-price-log.ts --current [--dry-run]
+ *
+ * `--current` = ESPN's current regular-season week + the next one (next week's openers post early);
+ * outside the regular season it logs nothing and exits 0. That's the scheduled run (pm2
+ * `leans-price-log` in ecosystem.config.cjs, Mac mini).
  *
  * - Idempotent: a row is appended only when a line / price changed since the last row for that
  *   game · player · stat, so running it twice in a row adds nothing.
  * - Stops reading `current` at kickoff (time passed, or the scoreboard says the game isn't pregame):
  *   after that only a changed opener is logged.
  * - ESPN only (the same Core odds → propBets feed the app reads), 4 games at a time, timeouts.
- *   No Sleeper, no user data. NOT scheduled — see docs/plans/leans/reports/04-all-positions.md for
- *   the proposed weekly run (Kobe decides).
+ *   No Sleeper, no user data. Scheduled (Kobe, 2026-12-14): see ecosystem.config.cjs `leans-price-log`.
  */
 import { existsSync, mkdirSync, readFileSync, appendFileSync } from 'node:fs';
 import { join as joinPath } from 'node:path';
@@ -61,14 +65,37 @@ async function propItems(eventId: string): Promise<EspnPropBet[]> {
   return [first, ...rest].flatMap((p) => p?.items ?? []);
 }
 
+/** ESPN's current week (default scoreboard): regular season only; this week + the next (≤ 18). */
+async function currentWeeks(): Promise<{ season: number; weeks: number[] } | null> {
+  const board = await json<{ season?: { year?: number; type?: number }; week?: { number?: number } }>(`${SITE}/scoreboard`);
+  const season = board?.season?.year;
+  const week = board?.week?.number;
+  if (board?.season?.type !== 2 || !Number.isInteger(season) || !Number.isInteger(week)) return null;
+  return { season: season as number, weeks: [week as number, (week as number) + 1].filter((w) => w >= 1 && w <= 18) };
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2).filter((a) => a !== '--');
   const dry = args.includes('--dry-run');
+  if (args.includes('--current')) {
+    const cur = await currentWeeks();
+    if (!cur) {
+      console.log(`${new Date().toISOString()} not the regular season — nothing to log`);
+      return;
+    }
+    for (const w of cur.weeks) await logWeek(cur.season, w, dry);
+    return;
+  }
   const [season, week] = args.filter((a) => !a.startsWith('--')).map(Number);
   if (!Number.isInteger(season) || !Number.isInteger(week) || week < 1 || week > 22) {
-    console.error('usage: scripts/leans-price-log.ts <season> <week> [--dry-run]');
+    console.error('usage: scripts/leans-price-log.ts <season> <week> [--dry-run] | --current [--dry-run]');
     process.exit(2);
   }
+  await logWeek(season, week, dry);
+}
+
+async function logWeek(season: number, week: number, dry: boolean): Promise<void> {
+  console.log(`${new Date().toISOString()} ${season} week ${week}`);
   const board = await json<EspnScoreboard>(`${SITE}/scoreboard?seasontype=2&week=${week}&dates=${season}`);
   const games = (board ? mapEspnScoreboard(board, week) : []).filter((m) => m.espnEventId);
   const file = joinPath(process.cwd(), '.cache', 'leans-price-log', String(season), `w${week}.jsonl`);

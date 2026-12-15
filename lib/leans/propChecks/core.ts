@@ -441,8 +441,20 @@ export const DIR_WORDS: Readonly<Record<'line' | 'td' | 'int', DirWords>> = {
 export interface Tally {
   up: number;
   down: number;
-  /** "Data points: 4 ▲ · 1 ▼ · not tested" (TD: "… (▲ = toward scoring) · not tested"). */
+  /** up + down (facts never count). */
+  total: number;
+  /** Share of votes pointing ▲, 0–100 rounded (0 when total = 0); ▼ = 100 − upPct. */
+  upPct: number;
+  /** Caption: "5 of 7 data points point over · not tested" (tie / none worded below). */
   text: string;
+}
+
+/** The split caption: majority side in words, "not tested" always (never a lean). */
+export function tallyText(up: number, down: number, words: DirWords = DIR_WORDS.line): string {
+  const total = up + down;
+  if (total === 0) return 'No data points point either way · not tested';
+  if (up === down) return `Split evenly: ${up} ${words.up} · ${down} ${words.down} · not tested`;
+  return up > down ? `${up} of ${total} data points point ${words.up} · not tested` : `${down} of ${total} data points point ${words.down} · not tested`;
 }
 
 /**
@@ -458,8 +470,8 @@ export function tallyOf(rows: ReadonlyArray<{ kind: RowKind; idea: string; dir: 
   const dirs = [...seen.values()];
   const up = dirs.filter((d) => d === 'up').length;
   const down = dirs.length - up;
-  const legend = words === DIR_WORDS.line ? '' : ` (▲ = ${words.up})`;
-  return { up, down, text: `Data points: ${up} ▲ · ${down} ▼${legend} · not tested` };
+  const total = up + down;
+  return { up, down, total, upPct: total === 0 ? 0 : Math.round((up / total) * 100), text: tallyText(up, down, words) };
 }
 
 // ── line text, top row, game-log bars ───────────────────────────────────

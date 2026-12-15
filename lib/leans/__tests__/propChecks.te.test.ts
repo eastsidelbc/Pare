@@ -67,7 +67,7 @@ describe('TE receptions — Kittle 3.5 (real line, no lean)', () => {
     expect(c.title).toBe('TE receptions checks');
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 3.5' });
     expect(c.top).toEqual({ kind: 'none' });
-    expect(c.tally?.text).toBe('Data points: 2 ▲ · 5 ▼ · not tested');
+    expect(c.tally?.text).toBe('5 of 7 data points point under · not tested');
     expect(c.split).toBeNull();
   });
   it('preview: 4 lines — avg + season · all-TE matchup (mixed → plain) · target share · TE share × targets', () => {
@@ -208,7 +208,7 @@ describe('TE rec yds — Kittle 48.5 (real line, no lean)', () => {
     expect(c.title).toBe('TE rec yds checks');
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 48.5' });
     expect(c.top).toEqual({ kind: 'none' });
-    expect(c.tally?.text).toBe('Data points: 5 ▲ · 3 ▼ · not tested');
+    expect(c.tally?.text).toBe('5 of 8 data points point over · not tested');
   });
   it('preview: avg + season (median moved off the card) · all-TE yds · target share · targets × yds per TE target', () => {
     expect(preview(c)).toEqual([
@@ -312,7 +312,7 @@ describe('TE anytime TD — Kittle (Data only)', () => {
     expect(c.leanSide).toBeNull();
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 0.5' });
     expect(c.top).toEqual({ kind: 'data', yes: { rate: 'Scored in 58%' } });
-    expect(c.tally?.text).toBe('Data points: 1 ▲ · 5 ▼ (▲ = toward scoring) · not tested');
+    expect(c.tally?.text).toBe('5 of 6 data points point against · not tested');
     expect(c.tally?.text).not.toMatch(/leans/i);
     expect(c.split).toBeNull();
     expect(c.dataNote).toBe('One-way price: no over / under.');
@@ -419,7 +419,11 @@ describe('TE renders (card + page)', () => {
     expect(html).toContain('TE rec yds checks');
     expect(html).toContain('LAR vs each receiver · rec yds / game, last 6');
     expect(html).toContain('data-checks-weeks');
-    expect(html).toContain('Data points: 5 ▲ · 3 ▼ · not tested');
+    expect(html).toContain('5 of 8 data points point over · not tested');
+    // 2026-12-14 split: green ▲ % · red ▼ % (shape + word, never color alone), right-side row icons.
+    expect(html).toMatch(/data-split-up[^>]*>▲ Over 63%</);
+    expect(html).toMatch(/data-split-down[^>]*>Under 37% ▼</);
+    expect(html).toMatch(/data-badge="(up|down)"[^>]*color:var\(--(green|red)\)/);
   });
   it('anytime TD card + page: Data only chip, O/U 0.5, count bars, no Book % (unpriced), the TD tally', () => {
     const { e, c } = build('anytime_td', 0.5);
@@ -428,7 +432,7 @@ describe('TE renders (card + page)', () => {
     expect(card).toMatch(/data-line-text[^>]*>O\/U 0\.5</);
     expect(card).toContain('Scored in 58%');
     expect(card).not.toContain('Book <b');
-    expect(card).toContain('(▲ = toward scoring)');
+    expect(card).toMatch(/Toward scoring \d+%|either way/);
     const page = render(createElement(PropChecksView, { e, checks: c, market: marketFor(c, '4217', LINES, STARTED), loading: false, hint: false }));
     expect(page).toContain('TE anytime TD checks');
     expect(page).toContain('One-way price: no over / under.');

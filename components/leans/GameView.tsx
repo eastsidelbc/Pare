@@ -20,6 +20,7 @@ import { isLean } from '@/lib/leans/autoProps';
 import { isOut } from '@/lib/leans/board';
 import type { GameLeans, LeagueForm } from '@/lib/leans/gameLean';
 import type { GameMarket } from '@/lib/leans/market';
+import { weatherFact } from '@/lib/leans/weather';
 import type { PropChecks } from '@/lib/leans/propChecks';
 import { formatKickoff, type Matchup } from '@/lib/schedule';
 import { getMatchupPalettes } from '@/lib/teamColors';
@@ -76,6 +77,7 @@ export default function GameView({
   showAll: showAllProp,
   onShowAll,
 }: GameViewProps) {
+  const weather = weatherFact(market, matchup.state !== 'pre');
   const { a, b } = getMatchupPalettes(matchup.away.name, matchup.home.name);
   const [ownShowAll, setOwnShowAll] = useState(false);
   const showAll = showAllProp ?? ownShowAll;
@@ -136,7 +138,7 @@ export default function GameView({
       </LeansLabel>
       <div className="flex flex-col" style={{ padding: '0 4px', gap: 8 }}>
         {shown.map(({ e, why, checks, book }) => (
-          <PropCard key={e.prop.id} e={e} why={why} checks={checks} book={book} />
+          <PropCard key={e.prop.id} e={e} why={why} checks={checks} book={book} weather={weather} />
         ))}
         {props.length > 0 && leaning.length === 0 && !showAll && (
           <p data-props-note style={{ ...LIST_CARD, padding: '12px 14px', fontSize: 12, fontWeight: 600, lineHeight: 1.45, color: 'var(--subtext)' }}>
