@@ -6,12 +6,17 @@
  * week's games (shared schedule store), the book's prop lines (/api/leans/props) and the Leans
  * bundle, evaluates every prop client-side and builds the board (lib/leans/board.ts), then
  * hands plain props to <LeansListView>. Needs a <Suspense> parent (useSearchParams).
+ *
+ * Games ⇄ Props and Over / Under switch on the tap (local state) and write the URL with
+ * `history.replaceState` (Next syncs useSearchParams, no server round trip — `router.replace`
+ * re-fetched the page each tap). Each view keeps its own scroll spot; both stay built once opened
+ * (LeansListView). Kobe, 2026-12-15.
  */
 
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { MAX_WEEK, MIN_WEEK } from '@/lib/schedule';
 import { useSchedule } from '@/components/schedule/ScheduleProvider';
 import { buildGameProps, evaluateAutoProp } from '@/lib/leans/autoProps';
@@ -32,9 +37,15 @@ const clamp = (w: number) => Math.min(MAX_WEEK, Math.max(MIN_WEEK, w));
 const RETIRED_PROPS_KEY = 'pare:leans-props:v1';
 
 export default function LeansScreen() {
-  const router = useRouter();
-  const { view, side } = leansQuery(useSearchParams());
+  const { view: urlView, side: urlSide } = leansQuery(useSearchParams());
+  // The URL is the source on load / Back; a tap sets this at once and writes the URL after.
+  const [{ view, side }, setQuery] = useState({ view: urlView, side: urlSide });
+  useEffect(() => setQuery((q) => (q.view === urlView && q.side === urlSide ? q : { view: urlView, side: urlSide })), [urlView, urlSide]);
   const mainRef = useRef<HTMLElement>(null);
+  // Each view's scroll spot for this visit; the Props filter kept while on Games.
+  const spots = useRef<Record<LeansView, number | null>>({ games: null, props: null });
+  const propsSide = useRef<BoardFilter>(side);
+  if (view === 'props') propsSide.current = side;
   const { currentNflWeek } = useSchedule();
   const [week, setWeek] = useLeansWeek(currentNflWeek);
   const { status, matchups } = useWeekGames(week);
@@ -52,15 +63,27 @@ export default function LeansScreen() {
   const onView = useCallback(
     (v: LeansView) => {
       if (v === view) return;
-      router.replace(leansHref(v), { scroll: false });
-      // The list scrolls inside <main>, not the window: start the other view at its top.
-      mainRef.current?.scrollTo({ top: 0 });
+      if (mainRef.current) spots.current[view] = mainRef.current.scrollTop;
+      const next = { view: v, side: v === 'props' ? propsSide.current : ('all' as const) };
+      setQuery(next);
+      window.history.replaceState(null, '', leansHref(next.view, next.side));
     },
-    [router, view],
+    [view],
   );
 
+  // The list scrolls inside <main>: the view just shown goes back to its own spot (top the first time).
+  const shownView = useRef(view);
+  useLayoutEffect(() => {
+    if (shownView.current === view) return;
+    shownView.current = view;
+    mainRef.current?.scrollTo({ top: spots.current[view] ?? 0 });
+  }, [view]);
+
   // The Over / Under filter rides in the URL too, so Back from a prop keeps it.
-  const onSide = useCallback((f: BoardFilter) => router.replace(leansHref('props', f), { scroll: false }), [router]);
+  const onSide = useCallback((f: BoardFilter) => {
+    setQuery({ view: 'props', side: f });
+    window.history.replaceState(null, '', leansHref('props', f));
+  }, []);
 
   const teams = useMemo(
     () => matchups.filter((m) => lines?.[m.id]?.length).flatMap((m) => [m.away.abbr, m.home.abbr]),

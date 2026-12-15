@@ -196,6 +196,31 @@ test.describe('Leans — a finished week shows results', () => {
     await axeClean(page);
   });
 
+  test('Games ⇄ Props is instant and keeps both views: no server trip, same cards, each view keeps its scroll spot', async ({ page }) => {
+    await page.goto('/leans');
+    await gamesReady(page);
+    await twoWeeksBack(page);
+    await gamesReady(page);
+    const navs: string[] = [];
+    // The list page itself re-fetched (Next's prop-page link prefetches are fine and expected).
+    page.on('request', (r) => {
+      const u = new URL(r.url());
+      if (u.searchParams.has('_rsc') && u.pathname === '/leans') navs.push(r.url());
+    });
+    const main = page.locator('main');
+    await page.locator('[data-props-link]').first().evaluate((el) => el.setAttribute('data-kept', '1'));
+    await main.evaluate((m) => m.scrollTo({ top: 600 }));
+    const gamesTop = await main.evaluate((m) => m.scrollTop);
+    await toggle(page, 'Props').click();
+    await expect(page).toHaveURL(/view=props/);
+    await expect(main).toHaveJSProperty('scrollTop', 0); // first visit to Props: its top
+    await toggle(page, 'Games').click();
+    await expect(page).not.toHaveURL(/view=props/);
+    await expect(page.locator('[data-props-link][data-kept="1"]')).toHaveCount(1); // not rebuilt
+    await expect(main).toHaveJSProperty('scrollTop', gamesTop); // Games' own spot
+    expect(navs, 'a view switch must not re-fetch the page').toEqual([]);
+  });
+
   test('record card stays put on a Games ⇄ Props toggle (same element, game leans left)', async ({ page }) => {
     await page.goto('/leans');
     await gamesReady(page);
