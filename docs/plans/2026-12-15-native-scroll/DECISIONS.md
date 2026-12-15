@@ -19,6 +19,8 @@
 
 - **2026-12-15 · Nav glass:** Kobe wants to see more of the page through the nav pill. Picked Claude's rec: ~75% tint + 12px blur on the pill only (not the header capsules), built in phase 2. Risks: label contrast over bright rows, blur cost while scrolling.
 
+- **2026-12-15 · Two batches (exception to "one phase per session"):** Kobe doesn't want to `/clear` between every phase. Claude can't run `/clear`, so a coordinator session runs each phase in a fresh subagent (clean context). Batch A = phases 2–5, batch B = 6–7 + a final review agent; Kobe checks on device after each batch. Claude flagged: no device check between phases (phase 1's Safari strip was found only on device), Home is the riskiest, subagents cost more. Kobe chose it. Prompts: `PROMPT.md`.
+
 ## Approved 2026-12-15 (kept for the record; Claude's recommendation shown)
 
 1. **Rule change + ADR.** Replace "only the content region scrolls, no full-page scroll, no bounce" (`CLAUDE.md:27`, `design-system.md:450`) with the navigation contract; ADR `docs/adr/2026-12-15-native-navigation.md`. **Rec: yes.** Blocker: architecture change.

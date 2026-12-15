@@ -23,4 +23,4 @@
 4. Phase 1b: Home quick wins (own branch).
 5. Phases 2–10 per the plan, one branch each.
 
-**Resume prompt:** see `PROMPT.md`.
+**Resume prompt:** see `PROMPT.md` (two batches: A = phases 2–5, B = 6–7 + final review; one fresh subagent per phase).
