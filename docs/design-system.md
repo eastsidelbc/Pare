@@ -447,7 +447,7 @@ behind a surface that's nearly opaque anyway. Animated elements get `will-change
 they animate; never animate `box-shadow`, `filter` or size on a glow — fade an extra layer instead.
 
 **9. Layout & touch.** Mobile-first at 393px; iPad is an enhanced layout. Touch targets ≥ 44px
-tall where possible. App shell: header + nav fixed, only content scrolls.
+tall where possible. Scrolling + navigation: §10 (the document scrolls; Compare is fit-screen).
 **Sideways-scrolling rows fade at the edge that has more** (My Team position pills, Home week
 strip; recipe = `components/myteam/FilterRow.tsx`): hidden scrollbar, 28px alpha mask (`black` →
 `transparent`, no color) on the edge with more items past it — right at the start, left at the
@@ -617,3 +617,47 @@ Never: lock, guarantee(d), sure thing, free money, can't lose, bet now — and n
 | Storage | Prop lines come from the book feed (`/api/leans/props`); the old `pare:leans-props:v1` key is removed on the next Leans visit. Since Round 03: localStorage `pare:leans-tap-hint:v1` (the prop page's tip was closed), since Round 04 `pare:leans-market-tip:v1` (the Market explainer was closed), and sessionStorage `pare:leans-place:v1:<url>` (Back keeps the list / game scroll spot, the carousel spot and "Show all lines"; restored only on a Back to that URL — `lib/leans/placeMemory.ts`, `components/leans/useKeepPlace.ts`). Every read / write in try/catch. Typed-line sheets retired to `_to-delete/2026-10-23-typed-props/`. List: the Props board (props that lean, all games) + the measured record line (10.5/600 `--subtext` — `--muted` failed axe contrast, 2026-11-24). Game: leans shown, the rest behind "Show all N lines" (44px, gold-bright). Prop card label "Line" (was "Your line") |
 | Radii · targets · motion | 6 / 10 / 14 / 20 only; 44px targets (`.pare-hit44` on 30–32px chips); the only motion is the glass-toggle pill slide and the ▾ rotate. 0 animations at rest |
 
+
+---
+
+## 10. Navigation contract — how every page scrolls and navigates (adopted 2026-12-15)
+
+Pare is **a scrolling site with nav bars**: it uses the platform's own scrolling and adds code only
+where the platform can't help (data that renders after load, remembering each tab). It must feel
+native in the iOS app, iOS Safari, the home-screen app (PWA) and other browsers. Why + alternatives:
+ADR `docs/adr/2026-12-15-native-navigation.md`. Rollout (page by page): plan
+`docs/plans/2026-12-15-native-scroll.md`. **Every phase ends with less scroll/nav code than it
+started with; a page-local fix is a red flag.**
+
+1. **One scroller: the document.** Pages grow to their content and the window scrolls. Headers are
+   `position: sticky; top: 0` with the safe-area pad and set `--header-h`; jump targets clear it via
+   `html { scroll-padding-top: var(--header-h) }`. The bottom nav stays `position: fixed`. Content
+   ends with `padding-bottom: calc(var(--nav-reserve) + 16px)`. Horizontal carousels keep their own
+   `scrollLeft`. **Exception: Compare** (phone pager and iPad 2×2) is a fit-screen page sized from
+   `dvh`.
+2. **Every route belongs to one tab** (one route → tab map). Pushed screens light up their tab:
+   Leans game / prop / player → Leans; Standings, Your Teams, About, Privacy → Home.
+3. **Tab tap.** Another tab → that tab's last screen, at its last spot. The tab you're on, on a
+   pushed screen → the tab's first screen. The tab you're on, already on its first screen → scroll
+   to top (instant under reduced motion).
+4. **Pushed screens** always have a back button in the header (`BackButton`). Back = real history
+   back when you came from inside Pare, else the tab's first screen. The iOS app allows edge swipe
+   back.
+5. **Scroll spot** is kept per screen URL for the session (this browser tab only): restored on Back
+   and on tab return, **after the screen's data has rendered** and after Next's own jump to top. A
+   fresh visit (a link to a new screen) starts at the top.
+6. **View state** (toggles, filters, sub-tabs) is kept per screen for the session. Shareable state
+   goes in the URL; the rest in memory.
+7. **Data** is kept in app memory for the session once loaded and shown instantly on return, then
+   refreshed in the background when older than the freshness table (`CLAUDE.md`). After the first
+   screen paints, other tabs warm up when the phone is idle. Never load everything up front.
+8. **Loading:** a tap always changes the screen at once — the tab's skeleton on a first visit, kept
+   data after that. No blank or frozen taps.
+9. **Overlays and sheets** lock the page behind them with one shared hook (`useScrollLock`) while
+   open, and close with their own control or a swipe down.
+10. **Edges:** native bounce on. Safari's pull-to-refresh is allowed (it's the browser's); the PWA
+    has none.
+
+**Until a page is moved** it still uses the old inner scroll box (`<main>` with `overflow-y-auto`
+inside a fixed-height shell). Moved pages use `PageShell` and opt in through the CSS gate
+`html:has(.doc-scroll)`; the gate goes away in the cleanup phase.

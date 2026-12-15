@@ -24,7 +24,7 @@ NFL team head-to-head stat comparison app — "Sleeper-tier" quality bar, live a
 ## Standing rules (always apply)
 
 - **Dark mode only. Mobile-first** — design at ~393px (iPhone 14 Pro, not Pro Max); tablet (iPad Pro 11") is an enhanced layout. No desktop priority. Width-based CSS only — no JS device detection for layout.
-- **App shell:** header + footer nav stay fixed; only the content region scrolls. No full-page scroll, no pull-to-refresh bounce.
+- **Navigation contract** (`docs/design-system.md` §10, ADR `docs/adr/2026-12-15-native-navigation.md`): the document scrolls (native bounce on), sticky header, fixed bottom nav; Compare is the one fit-screen page. Every route belongs to a tab; tabs keep their last screen, spot, filters and data for the session; every pushed screen has a back button. Pages not yet moved (plan `docs/plans/2026-12-15-native-scroll.md`) still scroll an inner `<main>`.
 - **TypeScript strict, no `any`.** Typed props. Hooks hold logic; components render.
 - **Design tokens only** — rules in `docs/design-system.md`, values in `app/globals.css :root`. Never hardcode a color/radius/shadow in a component. CI fails on raw Tailwind palette classes (`bg-slate-700`, …) in `app/` + `components/`.
 - **Surgical over rebuild** — scoped, atomic changes; don't refactor unrelated code.

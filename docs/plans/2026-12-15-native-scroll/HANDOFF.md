@@ -1,0 +1,26 @@
+# Handoff: native navigation
+
+**Status (2026-12-15):** phase 0 done: ADR + contract (`design-system.md` §10) + CLAUDE.md rule merged to `main`. Next: phase 1 Standings spike.
+
+**Done before this plan:**
+- Audit `05-bottom-gap-audit` (branch `audit/bottom-gap`, unmerged).
+- Test page `/debug/viewport` with fix toggles (live; link on About).
+- PWA fill fix 2e2a45b (live; confirmed on device).
+- Safari root cause found: the document never scrolls.
+- 2026-12-15: plan reviewed against the code; navigation / data / overlay audit (`AUDIT.md`); scope widened to one navigation contract.
+
+**Where things are:**
+- **Worktree:** `C:\Users\Soy\Documents\Repos\Pare-audit-bottom-gap`. Use it for this work.
+- **Main folder:** `C:\Users\Soy\Documents\Repos\Pare` has another session's uncommitted Leans work. **Don't switch or touch it.**
+- **Findings:** `AUDIT.md` · **Plan:** `docs/plans/2026-12-15-native-scroll.md` · **Open questions:** `DECISIONS.md` → "Pending"
+
+**Decisions:** all approved 2026-12-15 (`DECISIONS.md`). Home must return exactly where you left, with no replayed animations and no empty area on fast scrolls (phase 1b).
+
+**Next steps:**
+1. ~~Kobe answers the pending decisions~~ done.
+2. ~~Phase 0: ADR, contract section in `design-system.md`, edit `CLAUDE.md:27` + `design-system.md:450`. Merge to `main` (docs only, no deploy).~~ done.
+3. Phase 1: new branch off `origin/main` → Standings spike → `npm run verify` → ship → Kobe checks on device → go / no-go.
+4. Phase 1b: Home quick wins (own branch).
+5. Phases 2–10 per the plan, one branch each.
+
+**Resume prompt:** see `PROMPT.md`.
