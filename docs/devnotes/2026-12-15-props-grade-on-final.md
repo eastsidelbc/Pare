@@ -60,7 +60,8 @@ Kickoff + 3h30 (≈ 25 min after a normal final) + ESPN week cache ≤ 5 min + b
   unchanged), `board.test.ts` (live undefined = same counts, graded rows in `weekRecord`, Out + no line dropped),
   `bundle.test.ts` (graded on a fresh server's first request, < 3h30 / live game → none, live cut to asked players and kept out of `players[].games`, Sleeper error →
   bundle built without `live`), `leansResultsRender.test.ts` (new sub copy).
-- `npm run verify` ✓ (typecheck, lint, unit, build, 129 browser tests).
+- `npm run verify` ✓ on the merge with latest `main` (typecheck, lint, unit, build, 151 browser tests).
+- Shipped 2026-12-15 (release `a7972e4`); prod `/api/leans/data?teams=PIT,JAX` → week 14 `live`, 30 teams.
 - Dev on real ESPN / Sleeper (2026-12-15, ESPN still on week 14, all final): first request
   `/api/leans/data?teams=PIT,JAX` → `live.week` 14, 30 teams, 21 PIT/JAX player lines.
 - **No live-data e2e:** fixtures can't simulate a just-ended game. Check on prod on a game day:

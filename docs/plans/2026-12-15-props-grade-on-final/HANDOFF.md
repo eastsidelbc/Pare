@@ -1,8 +1,7 @@
 # Handoff — props grade on final
 
-**Status (2026-12-15): done — committed on `fix/props-grade-on-final`, `npm run verify` ✓. Kobe okayed shipping
-from screenshots (week 14: 48/48 rows graded, record 31–17). Merge → push → CI → Mac deploy run from Kobe's
-command box (this session's auto mode blocks git merge / push / ssh).**
+**Status (2026-12-15): shipped.** Merge `123e289` on `main`, live on pare.gg in release `a7972e4`
+(deploy 15:30 CT). Prod check: `/api/leans/data?teams=PIT,JAX` → `live.week` 14, 30 teams graded.
 
 - D4 answered: no provisional label.
 - D2 changed by Kobe: a game grades once final AND 3h30 past kickoff (stateless — no wait after a deploy).
@@ -11,8 +10,7 @@ command box (this session's auto mode blocks git merge / push / ssh).**
 - Dev note: `docs/devnotes/2026-12-15-props-grade-on-final.md` · CHANGELOG `[Unreleased]` → Changed.
 
 **Next steps**
-1. Ship (merge → push → CI green → Mac deploy) and confirm `/api/health` shows the new commit.
-2. On the next game day: `curl.exe -s "https://pare.gg/api/leans/data?teams=<AWAY>,<HOME>"` ~30 min after a
+1. On the next game day: `curl.exe -s "https://pare.gg/api/leans/data?teams=<AWAY>,<HOME>"` ~30 min after a
    final → `live.teams` lists both; their props show chips.
 
 **Resume prompt:** "Ship `fix/props-grade-on-final` (plan docs/plans/2026-12-15-props-grade-on-final.md, HANDOFF
