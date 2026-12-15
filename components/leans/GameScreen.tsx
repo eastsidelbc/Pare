@@ -7,7 +7,7 @@
 
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import ComparePane from '@/components/compare/ComparePane';
 import { useSharedNflStats } from '@/components/NflStatsProvider';
@@ -15,13 +15,13 @@ import { DEFAULT_DEFENSE_METRICS, DEFAULT_OFFENSE_METRICS } from '@/lib/metricsC
 import { buildGameProps, evaluateAutoProp, sortProps } from '@/lib/leans/autoProps';
 import { useGameMarketLoad, useLeansBundle, useWeekPropLines, weekOfGameId } from '@/lib/leans/client';
 import { leagueFormFor, leansForGame, propWhy } from '@/lib/leans/evaluate';
+import { useViewState } from '@/lib/navigation/viewState';
 import { marketFor, pregameOdds, propChecks } from '@/lib/leans/propChecks';
 import MatchupCardSkeleton from '@/components/schedule/MatchupCardSkeleton';
 import type { LineKind } from './GameLinesCard';
 import GameView from './GameView';
 import LeansFooter from './LeansFooter';
 import { LeansShell, LeansTitleBar } from './LeansShell';
-import { useKeepPlace } from './useKeepPlace';
 import { useWeekGames } from './useWeekGames';
 
 export default function GameScreen({ gameId }: { gameId: string }) {
@@ -34,10 +34,11 @@ export default function GameScreen({ gameId }: { gameId: string }) {
   const { lines, state: linesState } = useWeekPropLines(week);
   const stats = useSharedNflStats();
 
-  const [statsOpen, setStatsOpen] = useState(false);
+  // Open Compare pane / line card kept for the session (rule 6): they change the page's height, so
+  // Back from a prop needs them as they were for the spot to land on the same rows.
+  const [statsOpen, setStatsOpen] = useViewState(`leans:game:${gameId}:stats`, false);
   const [showAll, setShowAll] = useState(false);
-  const mainRef = useRef<HTMLElement>(null);
-  const [openLine, setOpenLine] = useState<LineKind | null>(null);
+  const [openLine, setOpenLine] = useViewState<LineKind | null>(`leans:game:${gameId}:line`, null);
   const [offMetrics, setOffMetrics] = useState<string[]>(DEFAULT_OFFENSE_METRICS);
   const [defMetrics, setDefMetrics] = useState<string[]>(DEFAULT_DEFENSE_METRICS);
 
@@ -59,16 +60,17 @@ export default function GameScreen({ gameId }: { gameId: string }) {
   );
 
   const propsState = linesState === 'error' ? 'error' : lines && bundle ? 'ready' : 'loading';
-  // Back from a prop: the scroll spot + "Show all lines" come back once the props and the Market
-  // card (above them) have rendered.
-  useKeepPlace(mainRef, !!matchup && propsState !== 'loading' && marketSettled, { extra: () => ({ showAll }), onRestore: (p) => setShowAll(!!p.showAll) });
+  // Back from a prop / a tab return: the scroll spot + "Show all lines" come back once the props
+  // and the Market card (above them) have rendered (PageShell's usePlace).
+  const ready = !!matchup && propsState !== 'loading' && marketSettled;
+  const place = { extra: () => ({ showAll }), onRestore: (p: { showAll?: boolean }) => setShowAll(!!p.showAll) };
 
   const title = matchup ? `${matchup.away.abbr} @ ${matchup.home.abbr}` : 'Game';
   const header = <LeansTitleBar title={title} sub={week != null ? `Week ${week}` : undefined} />;
 
   if (!matchup) {
     return (
-      <LeansShell header={header} mainRef={mainRef}>
+      <LeansShell header={header} ready={ready} place={place}>
         <div className="flex flex-col px-3" style={{ gap: 8, paddingTop: 8 }}>
           {status === 'loading' ? (
             <MatchupCardSkeleton />
@@ -87,16 +89,16 @@ export default function GameScreen({ gameId }: { gameId: string }) {
   }
 
   return (
-    <LeansShell header={header} mainRef={mainRef}>
+    <LeansShell header={header} ready={ready} place={place}>
       <GameView
         market={market}
         matchup={matchup}
         leans={leans}
         league={league}
         openLine={openLine}
-        onToggleLine={(k) => setOpenLine((cur) => (cur === k ? null : k))}
+        onToggleLine={(k) => setOpenLine(openLine === k ? null : k)}
         statsOpen={statsOpen}
-        onToggleStats={() => setStatsOpen((v) => !v)}
+        onToggleStats={() => setStatsOpen(!statsOpen)}
         compare={
           <ComparePane
             inline

@@ -207,17 +207,26 @@ test.describe('Leans — a finished week shows results', () => {
       const u = new URL(r.url());
       if (u.searchParams.has('_rsc') && u.pathname === '/leans') navs.push(r.url());
     });
-    const main = page.locator('main');
+    // The document scrolls (native-scroll phase 5), so the spot is the window's.
+    const scrollY = () => page.evaluate(() => window.scrollY);
     await page.locator('[data-props-link]').first().evaluate((el) => el.setAttribute('data-kept', '1'));
-    await main.evaluate((m) => m.scrollTo({ top: 600 }));
-    const gamesTop = await main.evaluate((m) => m.scrollTop);
-    await toggle(page, 'Props').click();
+    await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+    await expect.poll(scrollY).toBeGreaterThan(0);
+    const gamesTop = await scrollY();
+    // Tap where the button is: Playwright's click first "scrolls into view" a button in the sticky
+    // header (it sits inside the root's scroll-padding-top), which moves the window; a finger doesn't.
+    const tapInPlace = async (name: 'Games' | 'Props') => {
+      const box = await toggle(page, name).boundingBox();
+      if (!box) throw new Error(`${name} toggle not on screen`);
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    };
+    await tapInPlace('Props');
     await expect(page).toHaveURL(/view=props/);
-    await expect(main).toHaveJSProperty('scrollTop', 0); // first visit to Props: its top
-    await toggle(page, 'Games').click();
+    await expect.poll(scrollY).toBe(0); // first visit to Props: its top
+    await tapInPlace('Games');
     await expect(page).not.toHaveURL(/view=props/);
     await expect(page.locator('[data-props-link][data-kept="1"]')).toHaveCount(1); // not rebuilt
-    await expect(main).toHaveJSProperty('scrollTop', gamesTop); // Games' own spot
+    await expect.poll(scrollY).toBe(gamesTop); // Games' own spot
     expect(navs, 'a view switch must not re-fetch the page').toEqual([]);
   });
 

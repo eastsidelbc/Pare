@@ -42,10 +42,10 @@ export default function PlayerScreen({ playerId, gameId }: { playerId: string; g
 
   const header = <LeansTitleBar title={player?.name ?? 'Player'} sub={opp ? `vs ${opp}` : undefined} />;
 
+  const loading = status === 'loading' || state === 'loading';
   if (!player || !matchup || !view) {
-    const loading = status === 'loading' || state === 'loading';
     return (
-      <LeansShell header={header}>
+      <LeansShell header={header} ready={!loading}>
         <div className="flex flex-col px-3" style={{ gap: 8, paddingTop: 8 }}>
           <div className="text-center" style={{ padding: '40px 16px', fontSize: 13, color: 'var(--subtext)' }}>
             {loading ? (

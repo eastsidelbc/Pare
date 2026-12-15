@@ -12,11 +12,12 @@
 
 'use client';
 
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronDown } from 'lucide-react';
 import MatchupCard from '@/components/schedule/MatchupCard';
 import { getMatchupPalettes } from '@/lib/teamColors';
+import { useViewState } from '@/lib/navigation/viewState';
 import { leanText } from '@/lib/leans/copy';
 import type { BoardProp } from '@/lib/leans/board';
 import type { GameLeanResult } from '@/lib/leans/grade';
@@ -70,7 +71,9 @@ function ResultChip({ r }: { r: GameLeanResult }) {
 
 export default function GameCard({ matchup, leans, props, results = [] }: GameCardProps) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  // Kept for the session (contract rule 6): an open props list changes the page's height, so Back
+  // from one of its props must find it open or the saved spot lands on other cards.
+  const [open, setOpen] = useViewState(`leans:game-props:${matchup.id}`, false);
   const listId = useId();
   const propCount = props.length;
   const { a, b } = useMemo(() => getMatchupPalettes(matchup.away.name, matchup.home.name), [matchup.away.name, matchup.home.name]);
@@ -122,7 +125,7 @@ export default function GameCard({ matchup, leans, props, results = [] }: GameCa
               data-props-link
               aria-expanded={open}
               aria-controls={listId}
-              onClick={() => setOpen((o) => !o)}
+              onClick={() => setOpen(!open)}
               className="flex flex-none items-center touch-optimized active:opacity-70"
               style={{ height: 44, gap: 4, padding: '0 8px', fontSize: 13, fontWeight: 600, color: 'var(--gold-bright)' }}
             >

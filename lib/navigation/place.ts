@@ -1,7 +1,6 @@
 /**
  * Scroll spot per screen URL (navigation contract rule 5, docs/design-system.md §10) — the pure
- * storage + "should this screen restore?" parts behind `usePlace` (and, until Leans moves onto
- * it in plan phase 5, Leans' `useKeepPlace`).
+ * storage + "should this screen restore?" parts behind `usePlace`.
  *
  *   saved     sessionStorage (this browser tab only), one entry per URL: the scroll spot, the
  *             carousel's scrollLeft, and extra state (the Leans game screen's "Show all lines").

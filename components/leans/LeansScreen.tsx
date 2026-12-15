@@ -9,8 +9,11 @@
  *
  * Games ⇄ Props and Over / Under switch on the tap (local state) and write the URL with
  * `history.replaceState` (Next syncs useSearchParams, no server round trip — `router.replace`
- * re-fetched the page each tap). Each view keeps its own scroll spot; both stay built once opened
- * (LeansListView). Kobe, 2026-12-15.
+ * re-fetched the page each tap). Each view keeps its own scroll spot for the visit; both stay
+ * built once opened (LeansListView). Kobe, 2026-12-15.
+ *
+ * The page scrolls the document (LeansShell → PageShell): Back / a tab return lands on the URL's
+ * spot + carousel spot (`usePlace`, once the board and cards have rendered).
  */
 
 'use client';
@@ -28,7 +31,6 @@ import { leagueFormFor, leansForGame } from '@/lib/leans/evaluate';
 import LeansHeader, { type LeansView } from './LeansHeader';
 import LeansListView, { groupByDay } from './LeansListView';
 import { LeansShell } from './LeansShell';
-import { useKeepPlace } from './useKeepPlace';
 import { useWeekGames } from './useWeekGames';
 
 const clamp = (w: number) => Math.min(MAX_WEEK, Math.max(MIN_WEEK, w));
@@ -41,7 +43,6 @@ export default function LeansScreen() {
   // The URL is the source on load / Back; a tap sets this at once and writes the URL after.
   const [{ view, side }, setQuery] = useState({ view: urlView, side: urlSide });
   useEffect(() => setQuery((q) => (q.view === urlView && q.side === urlSide ? q : { view: urlView, side: urlSide })), [urlView, urlSide]);
-  const mainRef = useRef<HTMLElement>(null);
   // Each view's scroll spot for this visit; the Props filter kept while on Games.
   const spots = useRef<Record<LeansView, number | null>>({ games: null, props: null });
   const propsSide = useRef<BoardFilter>(side);
@@ -63,7 +64,7 @@ export default function LeansScreen() {
   const onView = useCallback(
     (v: LeansView) => {
       if (v === view) return;
-      if (mainRef.current) spots.current[view] = mainRef.current.scrollTop;
+      spots.current[view] = window.scrollY;
       const next = { view: v, side: v === 'props' ? propsSide.current : ('all' as const) };
       setQuery(next);
       window.history.replaceState(null, '', leansHref(next.view, next.side));
@@ -71,12 +72,12 @@ export default function LeansScreen() {
     [view],
   );
 
-  // The list scrolls inside <main>: the view just shown goes back to its own spot (top the first time).
+  // The view just shown goes back to its own spot (top the first time).
   const shownView = useRef(view);
   useLayoutEffect(() => {
     if (shownView.current === view) return;
     shownView.current = view;
-    mainRef.current?.scrollTo({ top: spots.current[view] ?? 0 });
+    window.scrollTo({ top: spots.current[view] ?? 0, behavior: 'instant' });
   }, [view]);
 
   // The Over / Under filter rides in the URL too, so Back from a prop keeps it.
@@ -107,10 +108,6 @@ export default function LeansScreen() {
     return buildBoard(evaluated, new Map(matchups.map((m) => [m.id, m.kickoff.getTime()])), bundle?.completedWeeks ?? [], bundle?.live);
   }, [propsState, matchups, lines, bundle]);
 
-  // Back from a game / prop: the list's scroll + carousel spot come back once both views'
-  // data (games, lines, bundle → board + carousel) has rendered.
-  useKeepPlace(mainRef, propsState !== 'loading');
-
   // Results: game leans once each game is final, props ~30–40 min later (bundle.live), re-graded after the week flips.
   const record = useMemo(
     () => weekRecord([...(board?.strongest ?? []), ...(board?.solid ?? [])].map((r) => r.result), items.flatMap((i) => i.results)),
@@ -126,7 +123,9 @@ export default function LeansScreen() {
   return (
     <LeansShell
       wide
-      mainRef={mainRef}
+      // Back from a game / prop, or a tab return: the spot + carousel spot come back once both
+      // views' data (games, lines, bundle → board + carousel) has rendered.
+      ready={propsState !== 'loading'}
       header={<LeansHeader week={week} view={view} onView={onView} onStep={(d) => setWeek(clamp(week + d))} onJump={(w) => setWeek(clamp(w))} />}
     >
       <LeansListView week={week} view={view} status={status} groups={groups} board={board} propsState={propsState} side={side} onSide={onSide} record={record} />
