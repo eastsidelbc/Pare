@@ -33,6 +33,14 @@ export default defineConfig({
   projects: [
     { name: 'iphone-393', use: { viewport: { width: 393, height: 759 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } },
     { name: 'ipad-834', use: { viewport: { width: 834, height: 1194 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },
+    // WebKit (iOS Safari's engine) for the navigation contract only. Local + verify only: CI
+    // installs Chromium alone, and adding WebKit there means editing the workflow file.
+    ...(isCI
+      ? []
+      : [
+          { name: 'iphone-393-webkit', testMatch: /navigation\.spec\.ts/, use: { browserName: 'webkit' as const, viewport: { width: 393, height: 759 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } },
+          { name: 'ipad-834-webkit', testMatch: /navigation\.spec\.ts/, use: { browserName: 'webkit' as const, viewport: { width: 834, height: 1194 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },
+        ]),
   ],
   webServer: external
     ? undefined

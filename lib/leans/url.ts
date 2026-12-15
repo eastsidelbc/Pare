@@ -19,13 +19,3 @@ export function leansQuery(params: Pick<URLSearchParams, 'get'>): { view: LeansV
   const side: BoardFilter = view === 'props' && (s === 'over' || s === 'under') ? s : 'all';
   return { view, side };
 }
-
-/**
- * Pushed-screen Back: `entry` = the first Leans URL this visit opened on. Still on it → the user
- * came straight from a link (no Pare page behind them) → go to the list instead of leaving the
- * app. Anywhere past it → a real Back (keeps the list's scroll and filter). `history.length`
- * can't tell these apart: a link opened in a fresh tab already has history.
- */
-export function titleBarBack(entry: string | null, here: string): 'back' | 'push' {
-  return entry != null && entry !== here ? 'back' : 'push';
-}
