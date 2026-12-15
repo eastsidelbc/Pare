@@ -28,6 +28,10 @@ describe('weatherFact', () => {
     const blank = { ...(outdoor as GameMarket), weather: { tempF: null, gustMph: null, precipPct: null } };
     expect(weatherFact(blank, false)).toBeNull();
   });
+  it('covered stadium ESPN calls outdoor (SoFi) → Indoors, forecast ignored', () => {
+    const sofi = parseMarket(null, { gameInfo: { venue: { id: '7065', fullName: 'SoFi Stadium', grass: false }, weather: { temperature: 73, gust: 5, precipitation: 0 } } }, false);
+    expect(weatherFact(sofi, false)).toEqual({ kind: 'indoor', venue: 'SoFi Stadium' });
+  });
   it('rounds decimals', () => {
     const m = { ...(outdoor as GameMarket), weather: { tempF: 50.6, gustMph: null, precipPct: 9.4 } };
     expect(weatherFact(m, false)).toEqual({ kind: 'outdoor', venue: 'Lincoln Financial Field', tempF: 51, gustMph: null, precipPct: 9 });
@@ -50,6 +54,11 @@ describe('WeatherStrip', () => {
     expect(html).toContain('Forecast');
     expect(html).not.toContain('Gusts');
     expect(html).not.toContain('rain');
+  });
+  it('framed (game screen): its own card, no bottom hairline', () => {
+    const html = renderToStaticMarkup(createElement(WeatherStrip, { fact: { kind: 'indoor', venue: 'SoFi Stadium' }, framed: true }));
+    expect(html).not.toContain('border-bottom');
+    expect(html).toContain('SoFi Stadium');
   });
   it('indoor: "Indoors · <stadium>", no "Forecast"', () => {
     const html = renderToStaticMarkup(createElement(WeatherStrip, { fact: { kind: 'indoor', venue: 'Ford Field' } }));

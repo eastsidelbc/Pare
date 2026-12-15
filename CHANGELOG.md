@@ -17,6 +17,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   - See: `docs/devnotes/2026-12-13-rb-rec-prop-page.md`.
 
 ### Changed
+- **Leans: weather shows once per game, SoFi counts as indoors** (2026-12-15, branch `ui/game-weather-strip`) — the weather strip moved off the game screen's prop cards to one strip at the top, above the lines (the Market card's Weather row is gone); the prop page keeps it. SoFi Stadium shows "Indoors" (ESPN lists it as outdoor with a forecast, but its roof covers the field).
+  - See: `docs/devnotes/2026-12-15-game-weather-strip.md`.
 - **Leans: prop rows show their arrow on the right, in color; no-lean props show an over / under split** (2026-12-15, branch `ui/prop-row-arrows`) — each check row's icon moved from the top corner to the row's right end (small; green ▲ over, red ▼ under, green ✓ agrees, grey ⚠ watch), and rows sit tight in one box with thin dividers again. No-lean and "Data only" props (e.g. receptions with no lean, anytime TDs) show "▲ Over 71% · Under 29% ▼" with a bar and "5 of 7 data points point over · not tested" right under the header, in place of the "Data points: 5 ▲ · 2 ▼" line. Same count as before; still never a lean.
   - See: `docs/devnotes/2026-12-15-prop-row-arrows.md`.
 - **Leans: fantasy tier bars removed from every prop card** (2026-12-13, branch `feat/rb-rec-prop-page`) — they stay on other markets' prop pages and in the RB page's tier fold.

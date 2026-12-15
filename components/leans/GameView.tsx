@@ -28,6 +28,7 @@ import GameLinesCard, { type LineKind } from './GameLinesCard';
 import LeansFooter from './LeansFooter';
 import MarketCard from './MarketCard';
 import PropCard from './PropCard';
+import WeatherStrip from './WeatherStrip';
 import { LeansLabel } from './ui';
 
 const noop = () => {};
@@ -130,6 +131,7 @@ export default function GameView({
 
       {statsOpen && <div data-team-stats style={{ margin: '0 -12px' }}>{compare}</div>}
 
+      {weather && <WeatherStrip fact={weather} framed />}
       <GameLinesCard matchup={matchup} leans={leans} league={league} open={openLine} onToggle={onToggleLine} />
       <MarketCard market={market} matchup={matchup} />
 
@@ -138,7 +140,7 @@ export default function GameView({
       </LeansLabel>
       <div className="flex flex-col" style={{ padding: '0 4px', gap: 8 }}>
         {shown.map(({ e, why, checks, book }) => (
-          <PropCard key={e.prop.id} e={e} why={why} checks={checks} book={book} weather={weather} />
+          <PropCard key={e.prop.id} e={e} why={why} checks={checks} book={book} />
         ))}
         {props.length > 0 && leaning.length === 0 && !showAll && (
           <p data-props-note style={{ ...LIST_CARD, padding: '12px 14px', fontSize: 12, fontWeight: 600, lineHeight: 1.45, color: 'var(--subtext)' }}>
