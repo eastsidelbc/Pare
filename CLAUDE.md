@@ -183,10 +183,10 @@ pm2 logs pare                               # watch for ESPN 429/403
 
 **Claude ships it, not Kobe (Kobe's standing rule — includes the Mac deploy over SSH, after he says "okay" on a feature he has checked).** When a feature or fix is done and `npm run verify`
 passed, Claude runs the git + deploy commands itself. Don't hand Kobe command boxes for this.
-1. **PC:** commit on the branch (never `.claude/settings.json` or secrets) → `git switch main` →
+1. **PC:** commit on the branch (never secrets or `.claude/settings.local.json`; the committed `.claude/settings.json` denies only `git reset --hard` so every session can ship) → `git switch main` →
    `git merge --no-ff --no-edit <branch>` → `git push origin main`.
 2. **CI:** wait for green on that commit. `gh` on the PC is 401, so check over SSH:
-   `ssh mac-mini 'cd ~/Pare && gh run list --branch main --limit 3'`.
+   `ssh mac-mini 'export PATH="/opt/homebrew/bin:$PATH"; cd ~/Pare && gh run list --branch main --limit 3'` (non-interactive SSH has no Homebrew on PATH).
 3. **Mac** (`ssh mac-mini`, Node 24: `export PATH="$HOME/.nvm/versions/node/v24.22.3/bin:$PATH"`):
    `cd ~/Pare && git pull --ff-only && npm run deploy < /dev/null`, then confirm `/api/health` shows the new commit.
    If the change doesn't touch what pare.gg runs (scripts, tests, docs only): pull, skip the deploy.
