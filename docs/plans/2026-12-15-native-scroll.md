@@ -23,7 +23,11 @@ Removing code is the default: the locked shell, the `--app-h` script, per-page s
 
 ## The navigation contract (the global rule set)
 
-**Principle (Kobe, 2026-12-15): "a scrolling site with nav bars to navigate", natural, no redundant code, no conflicting behaviors.** Browser first: the browser scrolls the page, handles Back and restores the spot. Pare adds code only where the browser can't (data that renders after load, remembering each tab). Every phase should end with less scroll/nav code than it started with; a page-local fix is a red flag.
+**Principle (Kobe, 2026-12-15): "a scrolling site with nav bars to navigate", natural, no redundant code, no conflicting behaviors. It must feel smooth and native everywhere it runs:** the iOS app (App Store), iOS Safari, the home-screen app, and other browsers (Chrome on Android, desktop browsers).
+
+- **Use the platform's own scrolling, don't rebuild it.** The page scrolls itself, so Back, momentum, bounce, status-bar tap to top and the Safari toolbar all behave the way that device expects. The iOS app is a WebKit view, the same engine as iOS Safari, so smooth in Safari ≈ smooth in the app. The app adds the native touches the browser can't: swipe back and bounce (phase 9).
+- **Pare adds code only where the platform can't:** data that renders after load, remembering each tab.
+- **Every phase should end with less scroll/nav code than it started with;** a page-local fix is a red flag.
 
 This becomes a new section in `docs/design-system.md` (the single source) and is referenced from `CLAUDE.md`. Every page follows it; exceptions are listed in it.
 
@@ -86,7 +90,9 @@ This becomes a new section in `docs/design-system.md` (the single source) and is
   - pushed screen → back button → previous screen at its spot;
   - sheet open → the window doesn't scroll.
   - Unit tests: route → tab map, tab memory, `titleBarBack`, `usePlace` restore rules.
-- **Device (Kobe):** iPhone Safari, PWA cold launches, iOS app, iPad portrait + landscape.
+- **Engines:** Playwright runs **Chromium only** today (`playwright.config.ts:31`), at iPhone/iPad sizes; that is not Safari's engine. Proposal: add a WebKit project for `e2e/navigation.spec.ts` (needs `npx playwright install webkit`, a browser download, no new npm dependency; Kobe's OK first). Playwright's WebKit is close to Safari, not identical, so the device check stays the final word.
+- **Device (Kobe):** iPhone Safari, PWA cold launches, iOS app, iPad portrait + landscape; one pass in Chrome (Android phone if available, else desktop Chrome with a phone-sized window).
+- **Smooth:** no layout jump on return, no replayed animations, no empty area on fast scroll, 60fps scroll on iPhone (Safari Web Inspector timeline if something feels heavy).
 - **Docs:** CHANGELOG bullet + dev note per phase; `HANDOFF.md` updated.
 
 ## Later (Kobe wants to try after this plan)
