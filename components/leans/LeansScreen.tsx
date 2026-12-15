@@ -81,14 +81,14 @@ export default function LeansScreen() {
   const board = useMemo(() => {
     if (propsState !== 'ready') return null;
     const evaluated = matchups.flatMap((m) => buildGameProps(m, lines?.[m.id], bundle).map((p) => evaluateAutoProp(p, bundle)));
-    return buildBoard(evaluated, new Map(matchups.map((m) => [m.id, m.kickoff.getTime()])), bundle?.completedWeeks ?? []);
+    return buildBoard(evaluated, new Map(matchups.map((m) => [m.id, m.kickoff.getTime()])), bundle?.completedWeeks ?? [], bundle?.live);
   }, [propsState, matchups, lines, bundle]);
 
   // Back from a game / prop: the list's scroll + carousel spot come back once both views'
   // data (games, lines, bundle → board + carousel) has rendered.
   useKeepPlace(mainRef, propsState !== 'loading');
 
-  // Results: props graded once the week's stats are in, game leans once each game is final.
+  // Results: game leans once each game is final, props ~30–40 min later (bundle.live), re-graded after the week flips.
   const record = useMemo(
     () => weekRecord([...(board?.strongest ?? []), ...(board?.solid ?? [])].map((r) => r.result), items.flatMap((i) => i.results)),
     [board, items],

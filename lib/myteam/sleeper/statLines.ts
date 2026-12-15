@@ -45,6 +45,24 @@ const currentWeekLines = unstable_cache(fetchWeekLines, ['myteam-week-lines-live
   tags: ['myteam-week-lines'],
 });
 
+/**
+ * Leans grading only (docs/plans/2026-12-15-props-grade-on-final.md): the current week keyed by the
+ * settled game ids, so each newly settled game forces a fresh fetch (the 30-min copy above can
+ * still hold Q4 lines after the final). No last-good: on failure the caller leaves props ungraded.
+ */
+const leansFinalLines = unstable_cache(
+  // The third argument is only part of the cache key (unstable_cache keys on the arguments).
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  (season: number, week: number, _settledKey: string) => fetchWeekLines(season, week),
+  ['leans-final-lines-v1'],
+  { revalidate: 30 * 60, tags: ['myteam-week-lines'] },
+);
+
+/** The current week's lines for Leans grading; throws on failure / empty (never cached). */
+export function getLeansFinalLines(season: number, week: number, settledKey: string): Promise<PlayerGameLine[]> {
+  return leansFinalLines(season, week, settledKey);
+}
+
 const backups = new Map<string, TtlCache<PlayerGameLine[]>>();
 function backupFor(key: string): TtlCache<PlayerGameLine[]> {
   let b = backups.get(key);

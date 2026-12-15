@@ -4,16 +4,17 @@
  * formula libraries).
  *
  * Props are graded on the line the row shows (the opener once the game started, the same line
- * the measured record uses) once the week's player stats are in the bundle (`completedWeeks`,
- * which flips around Tuesday). No game that week = DNP (a book voids it). Game leans are graded
- * on the final score against the scoreboard's lines.
+ * the measured record uses) once the player's stats are in the bundle: the week being played game
+ * by game (`live`, about 30–40 min after a final, plan docs/plans/2026-12-15-props-grade-on-final.md),
+ * then re-graded on the completed lines (`completedWeeks`) after the Tuesday flip. No game that
+ * week = DNP (a book voids it). Game leans are graded on the final score against the scoreboard's lines.
  */
 
 import type { Matchup } from '@/lib/schedule';
 import type { EvaluatedProp } from './evaluate';
 import { lineFor, type GameLeans } from './gameLean';
 import { effectiveLine, statValue } from './propLean';
-import type { PropSide } from './types';
+import type { LiveWeek, PlayerGame, PropSide } from './types';
 
 export type Outcome = 'win' | 'loss' | 'push';
 
@@ -47,13 +48,17 @@ export interface PropResult {
 }
 
 /**
- * A prop's result on the side shown, or null while it can't be graded (the week's stats
- * aren't in yet, or no player). `statWeeks` = the bundle's `completedWeeks`.
+ * A prop's result on the side shown, or null while it can't be graded (no player, or his game's
+ * stats aren't in yet). `statWeeks` = the bundle's `completedWeeks`; `live` = the week being played,
+ * its settled teams only (a settled team's player with no line = DNP).
  */
-export function gradeProp(e: Pick<EvaluatedProp, 'prop' | 'player'>, side: PropSide, statWeeks: readonly number[]): PropResult | null {
+export function gradeProp(e: Pick<EvaluatedProp, 'prop' | 'player'>, side: PropSide, statWeeks: readonly number[], live?: LiveWeek): PropResult | null {
   const { prop, player } = e;
-  if (!player || !statWeeks.includes(prop.week)) return null;
-  const game = player.games.find((g) => g.week === prop.week);
+  if (!player) return null;
+  let game: PlayerGame | undefined;
+  if (statWeeks.includes(prop.week)) game = player.games.find((g) => g.week === prop.week);
+  else if (live && prop.week === live.week && live.teams.includes(player.team)) game = live.games[player.id];
+  else return null;
   if (!game) return { kind: 'dnp', actual: null };
   const actual = statValue(game, prop.stat);
   return { kind: KIND[gradeOverUnder(side, effectiveLine(prop.stat, prop.line), actual)], actual };

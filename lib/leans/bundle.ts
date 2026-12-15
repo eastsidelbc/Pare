@@ -8,6 +8,9 @@
  * lines (`getWeekLines`, 24h per completed week), the Sleeper player map (24h),
  * the season schedule (6h/week). Never nested inside another `unstable_cache`.
  *
+ * The week being played is graded game by game: `live` = Sleeper lines of games final
+ * and ≥ `data.liveGradeAfterKickoffMs` past kickoff (lib/leans/liveWeek.ts), grading only — never in ranks / FPA / tables.
+ *
  * Raw per-week values only; the client windows and ranks them (client-side
  * ranking rule). Same completed weeks as My Team's FPA, so tiers agree with the
  * Fantasy tab (but scored as plain Sleeper PPR — Leans has no league).
@@ -20,16 +23,17 @@ import { buildFpaTable, type FpaTable } from '@/lib/myteam/fpa';
 import { toDefenseLog } from '@/lib/myteam/gameLog';
 import { pickTeams, type TeamSchedule } from '@/lib/myteam/schedule';
 import { getSeasonSchedule } from '@/lib/myteam/seasonSchedule';
-import { getWeekLines } from '@/lib/myteam/sleeper/statLines';
-import { getCurrentWeekInfo } from '@/lib/schedule';
+import { getLeansFinalLines, getWeekLines } from '@/lib/myteam/sleeper/statLines';
+import { getCurrentWeekInfo, getMatchupsForWeek } from '@/lib/schedule';
 import { toInjuryTag } from '@/lib/myteam/sleeper/roster';
 import type { InjuryTag } from '@/lib/myteam/types';
 import { normalizeTeamAbbr } from '@/lib/teams';
 import { LEAN_CONFIG } from './config';
+import { buildLiveWeek, pickLive, settledGames, settledKey } from './liveWeek';
 import { selectPlayers } from './players';
 import type { RoleCandidate } from './roles';
 import { buildPropTables, compactTables } from './tables';
-import type { LeansBundle, LeansPlayer, TeamGame } from './types';
+import type { LeansBundle, LeansPlayer, LiveWeek, TeamGame } from './types';
 
 /** Sleeper PPR as a scoring rule: every line already carries `pts_ppr`. */
 const PPR_RULES = { pts_ppr: 1 };
@@ -46,6 +50,22 @@ const OUT_TAGS: ReadonlySet<InjuryTag> = new Set(['D', 'O', 'IR']);
 
 const shared = createKeyedCache<Shared>({ ttlMs: LEAN_CONFIG.data.cacheTtlMs, max: 2 });
 
+/**
+ * The current week's settled games, graded early. Never fails the bundle: any trouble (ESPN week,
+ * Sleeper) → undefined, and those props wait for the Tuesday flip like before.
+ */
+async function loadLive(season: number, week: number): Promise<LiveWeek | undefined> {
+  try {
+    const games = settledGames(await getMatchupsForWeek(week), Date.now(), LEAN_CONFIG.data.liveGradeAfterKickoffMs);
+    if (games.length === 0) return undefined;
+    const lines = await getLeansFinalLines(season, week, settledKey(games));
+    return buildLiveWeek(week, lines, new Set(games.flatMap((g) => [g.away.abbr, g.home.abbr])));
+  } catch (err) {
+    console.warn(`[leans] week ${week} early grading skipped:`, err instanceof Error ? err.message : err);
+    return undefined;
+  }
+}
+
 /** Props only rate skill positions — drop K / DEF cells to keep the payload small. */
 function skillOnly(table: FpaTable): FpaTable {
   const out: FpaTable = {};
@@ -58,11 +78,12 @@ function skillOnly(table: FpaTable): FpaTable {
 async function buildShared(): Promise<Shared> {
   const { season, week } = await getCurrentWeekInfo();
   const completedWeeks = Array.from({ length: Math.max(0, week - 1) }, (_, i) => i + 1);
-  const [gameLines, weekLines, playerMap, schedule] = await Promise.all([
+  const [gameLines, weekLines, playerMap, schedule, live] = await Promise.all([
     getTeamGameLog(),
     Promise.all(completedWeeks.map((w) => getWeekLines(season, w, true))),
     getPlayerMap(),
     getSeasonSchedule(season),
+    loadLive(season, week),
   ]);
   // A missing week would silently skew every rank and hit rate — fail (last good is served).
   const missing = completedWeeks.filter((_, i) => weekLines[i].length === 0);
@@ -92,6 +113,7 @@ async function buildShared(): Promise<Shared> {
     schedule,
     tables: buildPropTables(lines, week, { candidates: (team) => roster.get(team) ?? [] }),
     names: Object.fromEntries(Object.entries(playerMap).map(([id, p]) => [id, p.name])),
+    live,
   };
 }
 
@@ -132,6 +154,7 @@ export async function getLeansBundle(teams: readonly string[]): Promise<LeansBun
     players,
     schedule: pickTeams(data.schedule, want),
     tables,
+    ...(data.live ? { live: pickLive(data.live, ids) } : {}),
     generatedAt: new Date().toISOString(),
   };
 }

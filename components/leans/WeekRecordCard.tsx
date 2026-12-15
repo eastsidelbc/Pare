@@ -2,8 +2,9 @@
  * WeekRecordCard — the 2-box record at the top of a graded week (mockup option A, picked by Kobe
  * 2026-12-06): "WEEK 12 · PROPS 3–1 · 1 push · 1 didn't play" | "GAME LEANS 3–1 · spread · total ·
  * ML". Hits–misses only — no %, no units (prices are often missing on old lines). Hidden until
- * something is graded. Props are graded once the week's stats are in (~Tuesday), game leans as
- * soon as each game is final, so the props box can read "—" for a day or two.
+ * something is graded. Game leans grade as soon as each game is final; props about 30–40 min
+ * later (once Sleeper has the game's stats, `bundle.live`), so the props box can read "—" for a bit.
+ * Tuesday's week flip re-grades them on the final stat lines (no label — Kobe, D4 2026-12-15).
  */
 
 import type { WeekRecord } from '@/lib/leans/grade';
@@ -32,7 +33,7 @@ export default function WeekRecordCard({ week, record, first = 'props' }: { week
   const propsBox = {
     label: 'Props',
     main: recordMain(props),
-    sub: props.graded === 0 ? 'after the week’s stats are in' : propsRecordSub(props),
+    sub: props.graded === 0 ? 'after each game ends' : propsRecordSub(props),
     aria: props.graded === 0 ? 'not graded yet' : `${props.hit} hit, ${props.miss} missed`,
   };
   const gamesBox = {

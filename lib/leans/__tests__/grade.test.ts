@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { gameLeans } from '../gameLean';
 import { gradeCover, gradeGameLeans, gradeMoneyline, gradeOverUnder, gradeProp, marginText, weekRecord, type PropResult } from '../grade';
 import type { EvaluatedProp } from '../evaluate';
-import type { PlayerGame, PropStat } from '../types';
+import type { LiveWeek, PlayerGame, PropStat } from '../types';
 import { bundle, matchup, savedProp, BIJAN } from './renderFixtures';
 
 const g = (week: number, over: Partial<PlayerGame> = {}): PlayerGame => ({ week, opp: 'X', rush_yd: 0, rec: 0, rec_yd: 0, rush_td: 0, rec_td: 0, ...over });
@@ -56,6 +56,33 @@ describe('gradeProp', () => {
   });
   it('no player → null', () => {
     expect(gradeProp({ prop: savedProp(), player: null }, 'over', [7])).toBeNull();
+  });
+});
+
+describe('gradeProp — the week being played (bundle.live)', () => {
+  // BIJAN plays for ATL; week 7 is not in the completed weeks yet.
+  const live = (games: Record<string, PlayerGame>, teams = ['ATL', 'LV'], week = 7): LiveWeek => ({ week, teams, games });
+  const before = [1, 2, 3, 4, 5, 6];
+  it('completed-week path unchanged (live ignored)', () => {
+    expect(gradeProp(ep([g(7, { rush_yd: 112 })]), 'over', [7], live({ [BIJAN.id]: g(7, { rush_yd: 10 }) }))).toEqual({ kind: 'hit', actual: 112 });
+  });
+  it('live hit / miss / push', () => {
+    expect(gradeProp(ep([]), 'over', before, live({ [BIJAN.id]: g(7, { rush_yd: 112 }) }))).toEqual({ kind: 'hit', actual: 112 });
+    expect(gradeProp(ep([]), 'over', before, live({ [BIJAN.id]: g(7, { rush_yd: 41 }) }))).toEqual({ kind: 'miss', actual: 41 });
+    expect(gradeProp(ep([], 'rec', 5), 'under', before, live({ [BIJAN.id]: g(7, { rec: 5 }) }))).toEqual({ kind: 'push', actual: 5 });
+  });
+  it('team settled, no line for him → dnp', () => {
+    expect(gradeProp(ep([]), 'over', before, live({}))).toEqual({ kind: 'dnp', actual: null });
+  });
+  it('team not settled → null', () => {
+    expect(gradeProp(ep([]), 'over', before, live({ [BIJAN.id]: g(7, { rush_yd: 112 }) }, ['LV']))).toBeNull();
+  });
+  it('different week → null', () => {
+    expect(gradeProp(ep([]), 'over', before, live({ [BIJAN.id]: g(8, { rush_yd: 112 }) }, ['ATL'], 8))).toBeNull();
+  });
+  it('live missing → null', () => {
+    expect(gradeProp(ep([]), 'over', before)).toBeNull();
+    expect(gradeProp(ep([]), 'over', before, undefined)).toBeNull();
   });
 });
 

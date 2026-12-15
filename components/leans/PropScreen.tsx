@@ -66,7 +66,7 @@ export default function PropScreen({ propId }: { propId: string }) {
     [checks, e, matchup, lines],
   );
   // Graded week: the result on the side shown (the lean's side when there is one).
-  const result = useMemo(() => (e ? gradeProp(e, e.prop.side, bundle?.completedWeeks ?? []) : null), [e, bundle]);
+  const result = useMemo(() => (e ? gradeProp(e, e.prop.side, bundle?.completedWeeks ?? [], bundle?.live) : null), [e, bundle]);
   const leaned = e?.lean?.verdict === 'over' || e?.lean?.verdict === 'under';
 
   const [playerOpen, setPlayerOpen] = useState(false);

@@ -144,7 +144,21 @@ export interface LeansBundle {
    * Optional so older fixtures / cached copies still parse.
    */
   tables?: PropTables;
+  /**
+   * The current week's early results (games final and ≥ `data.liveGradeAfterKickoffMs` past kickoff, lib/leans/liveWeek.ts).
+   * Grading only. Optional: absent on Sleeper trouble, and old cached copies still parse.
+   */
+  live?: LiveWeek;
   generatedAt: string;
+}
+
+/** The week being played, graded game by game (see `LeansBundle.live`). */
+export interface LiveWeek {
+  week: number;
+  /** Teams whose game is settled AND Sleeper has played lines for. */
+  teams: string[];
+  /** Played lines only, keyed by Sleeper player id (asked teams' players). */
+  games: Record<string, PlayerGame>;
 }
 
 /**
