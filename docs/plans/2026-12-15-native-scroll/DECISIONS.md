@@ -13,6 +13,10 @@
 
 - **2026-12-15 · Platforms + WebKit tests:** native and smooth on the iOS app, iOS Safari, the PWA and other browsers (Kobe rejected the wording "browser first"). Kobe OK'd Playwright WebKit: downloaded on the Windows box (WebKit 27.2, Playwright 1.64.0, launch checked). A `webkit` project for `e2e/navigation.spec.ts` is added in phase 1.
 
+- **2026-12-15 · Spike go:** Kobe checked Standings on device ("standings works, let's do the rest of the site"). Plan approved through phase 10.
+- **2026-12-15 · Floating pill:** the nav pill is pinned on its own (no full-width bottom bar) so iOS 26 Safari runs the page behind its toolbar (`docs/devnotes/2026-12-15-floating-nav-pill.md`). Kobe: "Smooth".
+- **2026-12-15 · Order (Claude's call, flagged):** phase 1b (Home quick wins) moves next to phase 6 (Home), so the pages that fill the screen come first; Kobe asked for the rest of the site.
+
 ## Approved 2026-12-15 (kept for the record; Claude's recommendation shown)
 
 1. **Rule change + ADR.** Replace "only the content region scrolls, no full-page scroll, no bounce" (`CLAUDE.md:27`, `design-system.md:450`) with the navigation contract; ADR `docs/adr/2026-12-15-native-navigation.md`. **Rec: yes.** Blocker: architecture change.

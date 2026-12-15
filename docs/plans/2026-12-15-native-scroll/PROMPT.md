@@ -1,13 +1,13 @@
 # Resume prompt (paste into a fresh session)
 
-Work in the worktree `C:\Users\Soy\Documents\Repos\Pare-audit-bottom-gap`. Don't touch the main `Pare` folder; it has another session's uncommitted work. Run `git fetch` and check out branch `plan/native-scroll`.
+Work in the worktree `C:\Users\Soy\Documents\Repos\Pare-audit-bottom-gap`. Don't touch the main `Pare` folder; it has another session's uncommitted work. Run `git fetch`, switch to `main`, pull, and branch off `origin/main` for each phase.
 
 Read, in order:
-1. `docs/plans/2026-12-15-native-scroll/AUDIT.md` (findings)
-2. `docs/plans/2026-12-15-native-scroll.md` (the plan + the navigation contract)
-3. `docs/plans/2026-12-15-native-scroll/DECISIONS.md` (open questions)
-4. `docs/plans/2026-12-15-native-scroll/HANDOFF.md`
+1. `docs/plans/2026-12-15-native-scroll/HANDOFF.md` (where we are)
+2. `docs/plans/2026-12-15-native-scroll.md` (the plan + the navigation contract; `docs/design-system.md` §10)
+3. `docs/plans/2026-12-15-native-scroll/AUDIT.md` (findings with file:line)
+4. `docs/devnotes/2026-12-15-native-scroll-standings.md` and `docs/devnotes/2026-12-15-floating-nav-pill.md` (what phase 1 built: `PageShell`, `BackButton`, the `html:has(.doc-scroll)` gate, the floating pill)
 
-Goal: make Pare move like a native tab app on pare.gg, the PWA and the iOS app: document scroll (Safari toolbar collapses, screen fills), and one navigation contract (tabs keep spot, filters and data; every pushed screen has a back button; shared pieces instead of per-page logic). Remove workarounds instead of adding them.
+Status: Standings is on document scroll and Kobe confirmed it on device (Safari toolbar shrinks, page fills behind it, pill floats above). **Go for the whole plan (Kobe, 2026-12-15): "let's do the rest of the site".**
 
-All decisions are approved (DECISIONS.md, 2026-12-15). Do phase 0 (ADR + rules, docs only; merge to main, no deploy), then the phase 1 Standings spike on a new branch off origin/main, then `npm run verify`, then ship. I check on device. Phase 1b (Home quick wins) comes right after.
+Do the next phase in HANDOFF.md, one phase per session: own branch off `origin/main` → build on the shared pieces (no page-local scroll fixes) → `npm run verify` → ship (merge, push, CI, deploy on the Mac) → Kobe checks on device. Order: phase 2 (navigation foundations + pushed screens) → 3 Leaders → 4 My Team → 5 Leans → 1b + 6 Home → 7 Compare → 8 data / loading → 9 iOS app → 10 cleanup.
