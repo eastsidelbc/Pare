@@ -6,27 +6,20 @@
  *   while you scroll   <main>'s scrollTop + the strongest-props carousel's scrollLeft (+ `extra`,
  *                      e.g. the game screen's "Show all lines") are saved per URL in
  *                      sessionStorage (debounced, flushed on leave)
- *   Back to that URL   restored ONCE, after `ready` (the list's data has rendered)
- *   fresh visit        (bottom nav, a link, refresh, a view switch) → never restored; the URL's
- *                      entry is reset to the top
+ *   return to that URL restored ONCE, after `ready` (the list's data has rendered)
+ *   fresh visit        (a link, refresh, a view switch) → never restored; the URL's entry is
+ *                      reset to the top
  *
- * "Back" = a popstate to this exact URL (router.back() and the iOS swipe both fire one). Pure
- * parts + storage rules: lib/leans/placeMemory.ts.
+ * "Return" = Back / swipe back (a popstate) or a bottom-nav tap back to the Leans tab's last
+ * screen. Pure parts + storage rules: lib/navigation/place.ts (shared with `usePlace`; Leans
+ * moves onto `usePlace` in native-scroll phase 5).
  */
 
 'use client';
 
 import { useEffect, useRef, type RefObject } from 'react';
-import { browserStore, readPlace, savePlace, shouldRestore, type PlaceEntry } from '@/lib/leans/placeMemory';
-
-/** The URL the last history traversal landed on (set before the page re-renders). */
-let poppedTo: string | null = null;
-const currentUrl = () => window.location.pathname + window.location.search;
-if (typeof window !== 'undefined') {
-  window.addEventListener('popstate', () => {
-    poppedTo = currentUrl();
-  });
-}
+import { browserStore, consumeReturn, readPlace, savePlace, type PlaceEntry } from '@/lib/navigation/place';
+import { currentUrl } from '@/lib/navigation/back';
 
 /** Writes wait for scrolling to settle. */
 const SAVE_DELAY_MS = 150;
@@ -43,13 +36,11 @@ export function useKeepPlace(mainRef: RefObject<HTMLElement | null>, ready: bool
   const optsRef = useRef(opts);
   optsRef.current = opts;
 
-  // Mount: Back to this URL → remember what to restore; else start fresh (clear a stale spot).
+  // Mount: a return to this URL → remember what to restore; else start fresh (clear a stale spot).
   useEffect(() => {
     const url = currentUrl();
     const store = browserStore('session');
-    const back = shouldRestore(poppedTo, url);
-    poppedTo = null;
-    if (back) {
+    if (consumeReturn(url)) {
       pending.current = readPlace(store, url);
       if (pending.current) optsRef.current.onRestore?.(pending.current);
     } else {

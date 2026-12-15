@@ -18,7 +18,8 @@ import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { LIST_CARD } from '@/components/myteam/style';
 import { pct } from '@/lib/leans/format';
-import { browserStore, MARKET_TIP_KEY, readFlag, writeFlag } from '@/lib/leans/placeMemory';
+import { MARKET_TIP_KEY, readFlag, writeFlag } from '@/lib/leans/placeMemory';
+import { browserStore } from '@/lib/navigation/place';
 import type { MarketCardData } from '@/lib/leans/propChecks';
 import { LABEL11 } from './ui';
 

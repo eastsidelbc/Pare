@@ -168,10 +168,13 @@
     --card-deep-mid: #0f121a; /* card gradient, center */
     --card-deep-b: #121724; /* card gradient, right (cool) */
     --hairline: #1b2030; /* row dividers inside deep cards */
-    --nav-bg: rgba(3, 4, 8, 0.94); /* floating bottom nav — the darkest layer, so it separates */
+    --nav-bg: rgba(3, 4, 8, 0.94); /* darkest layer: header glass capsules, dark inset boxes (the nav pill has its own glass, --nav-pill-bg) */
+    --nav-pill-bg: rgba(3, 4, 8, 0.75); /* floating bottom nav pill: glass, the page shows through (Kobe, 2026-12-15) */
+    --nav-pill-blur: blur(12px); /* …blurred under it like Safari's glass buttons */
+    --nav-pill-off: #8a91a0; /* inactive nav label on the glass pill — ≥ 4.5:1 over the 75% tint even on bright rows (--glass-off is 3.3:1 there) */
     --frame-mid: rgba(255, 255, 255, 0.15); /* neutral middle of the red→blue frame fade */
     --glass-edge: rgba(255, 255, 255, 0.12); /* faint edge on glass capsules (bottom nav, Home week stepper) */
-    --glass-off: #737a88; /* inactive label on a glass toggle (nav + header capsules) — 4.70:1 on --nav-bg, as greyed-out as --muted but passes AA */
+    --glass-off: #737a88; /* inactive label on a glass toggle (header capsules; the nav pill swaps in --nav-pill-off) — 4.70:1 on --nav-bg, as greyed-out as --muted but passes AA */
     --leader-tint: rgba(245, 200, 66, 0.08); /* Standings division-leader row (gold-bright 8%) — lib/teamColors LIST_LEADER_BG mirrors it */
     --seed-chip: #232a3c; /* Standings seed chip fill — division winners (1–4) */
     --seed-edge: #5b6680; /* Standings seed chip outline — wild cards (5–7); ~3:1 on the deep card */

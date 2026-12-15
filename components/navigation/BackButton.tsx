@@ -1,21 +1,23 @@
 /**
  * BackButton — the one back control for every pushed screen (navigation contract rule 4,
  * docs/design-system.md §10). Came from inside Pare → real history Back (the previous screen
- * keeps its spot and filters); opened straight from a link → `fallbackHref`, the tab's first
- * screen, never out of the app. 44×44 hit area.
+ * keeps its spot and filters); opened straight from a link → `fallbackHref` (default: the
+ * tab's first screen, from the route → tab map), never out of the app. 44×44 hit area.
  */
 
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import { backAction, currentUrl, getEntryUrl } from '@/lib/navigation/back';
+import { tabRootFor } from '@/lib/navigation/tabs';
 
-export default function BackButton({ fallbackHref }: { fallbackHref: string }) {
+export default function BackButton({ fallbackHref }: { fallbackHref?: string }) {
   const router = useRouter();
+  const pathname = usePathname() ?? '/';
   const back = () => {
     if (backAction(getEntryUrl(), currentUrl()) === 'back') router.back();
-    else router.push(fallbackHref);
+    else router.push(fallbackHref ?? tabRootFor(pathname));
   };
   return (
     <button

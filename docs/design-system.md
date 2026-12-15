@@ -284,8 +284,10 @@ window. The #32 ember pulses an `::after` layer's opacity (box-shadow never anim
 bar meeting-point divider is static (opacity 0.9).
 Comparison tab pills: every pill is washed in its two teams' colors — 22% active, 14% inactive.
 
-**Nav (Round 4 K):** `--nav-bg` capsule (darkest surface; no backdrop blur — at 94% opacity it was
-invisible, pixel diff max 2/255, but cost a re-blur per frame); the active tab is a sliding gold neon outline
+**Nav (Round 4 K; glass since 2026-12-15):** glass capsule — `--nav-pill-bg` (`rgba(3,4,8,0.75)`, so the
+page shows through) + `--nav-pill-blur` (`blur(12px)`, + `-webkit-`), like Safari's glass buttons. Pill
+only: header capsules keep the 94% `--nav-bg`. (Perf Pass 4 had dropped the blur when the tint was 94% and
+the blur invisible; at 75% it shows — watch scroll smoothness on iPhone.) The active tab is a sliding gold neon outline
 (`--gold-bright` border + glow). Sizing: `--nav-pill-h` / `--nav-bottom` / `--nav-reserve` — since My Team P4 (2026-10-07) the
 nav is **N3** (5 stacked tabs, 58px pill; recipe in §9.4 "Nav"). **Position (2026-11-26):** like the iOS 26
 native floating tab bar, the pill sits 21pt from the screen edge, inside the home-indicator zone —
@@ -425,7 +427,8 @@ items 30px drawn + `.pare-hit44` 44px tap; nav: `--nav-pill-h`). Active item = *
 `components/ui/ActivePill.tsx` (1.5px `--gold-bright` border, 8% gold fill, static 0 0 12px 35% glow,
 framer `layoutId` spring 420/34, `will-change: transform`, reduced motion → instant) + label
 gold-bright 700. Inactive = `--glass-off` 500 (4.70:1 on `--nav-bg`; `--muted` was 4.2 — fails AA at
-11–12px), no glow. Label color fades `.2s`. Styles live in `components/ui/glassControl.tsx`
+11–12px), no glow. The nav pill swaps in its own `--nav-pill-off` (`#8a91a0`): over the thinner 75% tint
+`--glass-off` drops to ~3.3:1 on a bright row (a blurred row 75% gold-bright); `--nav-pill-off` stays ≥ 4.5:1 there. Label color fades `.2s`. Styles live in `components/ui/glassControl.tsx`
 (`glassColor`, `glassCapsule`, `GlassLabel` — reserves the bold width so 500↔700 never shifts
 neighbours). Font size stays per control (nav 11px stacked under an 18px icon — §9.4 Nav; headers 11.5px, jump 11px + .06em). Every
 control gets its own `LayoutGroup` + unique `layoutId` (`standings-view`, `fantasy-mode`,
@@ -561,7 +564,7 @@ management, opponent scoreboards).
 | iPad (QE) | List left; **PINNED** panel right (340px portrait / 440px landscape): pin icon + "PINNED" + count + "Clear all"; empty = dashed gold card "Pin players to keep them here". Pins stack in order; a pinned card (gold edge, 35% → 60% when open) starts short (34px circle, name, line 2, 64px meter, ✕ 44px, next-5 cells with the week inside, chevron hint) and opens on a tap anywhere to show the hero ("· #27", 22px), why-stats (34px rows) and Open in Compare (44px) |
 | Onboarding | **Inline** on the My Team screen: header + week bar + a **setup card** where the roster goes + 4 ghost rows ("Your starters, bench and IR / Taxi show up here."). Card: "Link your fantasy league" + one line of value · "Sleeper username" input (48px, 16px text, edge `--seed-edge`, `--radius-md`) · **Continue** (gold-ring glass button) · lock line "Read-only — Pare can't change your lineup. Your username is saved on this device and only used to load your leagues." States in the same card: not found / bad characters (inline red line + red field edge, `role=alert`) · loading (shimmer skeleton, no spinner) · pick a league (64px rows, format + "In season" chip; skipped when there's only one) · no leagues ("Check again" + "Use another username") · pre-draft ("{league} hasn't drafted yet" + Check again) · can't reach Sleeper ("Try again"). Keyboard: Continue stays visible (`visualViewport` handler). iPad: card max 560px |
 | Game day (P6) | Layout reserved now: points column beside the meter (the meter is never hidden), small starters total in the STARTERS header (`aria-live="polite"`), bench points shown, Pare's `.pare-live-dot`. **No total card** |
-| Nav (all pages) | Floating capsule, **pinned on its own** (never inside a full-width bar on the bottom edge: iOS 26 Safari then paints a solid strip under its toolbar; e2e guard in `e2e/navigation.spec.ts`), **5 tabs**, icon (18) stacked over an 11px label, items **66×48**, gap 2, padding 5 → `--nav-pill-h` **58**, 21pt above the screen edge (`--nav-bottom`), footprint `--nav-reserve` (pill + gap + 8); sliding gold ring (`ActivePill` `'nav-active-pill'`). Tabs: Home · Compare · **Leans** (lucide `Scale`, since 2026-10-14 — §9.5) · Leaders · **Fantasy** (lucide `Shirt`). Standings left the nav for a labeled **Standings pill** (`ListOrdered` + text, 36px drawn, `--nav-bg` + `--glass-edge`) in the pinned Home title row (2026-12-12; was a bare 44px icon — Home header is now two rows: pinned title row + a week strip that hides on scroll down / returns on scroll up, `ScheduleScreen` + `WeekStrip`); `components/BottomNav.tsx` exports a `STANDINGS` item so swapping back is one line |
+| Nav (all pages) | Floating **glass** capsule (`--nav-pill-bg` 75% + `--nav-pill-blur` 12px; inactive labels `--nav-pill-off`), **pinned on its own** (never inside a full-width bar on the bottom edge: iOS 26 Safari then paints a solid strip under its toolbar; e2e guard in `e2e/navigation.spec.ts`), **5 tabs**, icon (18) stacked over an 11px label, items **66×48**, gap 2, padding 5 → `--nav-pill-h` **58**, 21pt above the screen edge (`--nav-bottom`), footprint `--nav-reserve` (pill + gap + 8); sliding gold ring (`ActivePill` `'nav-active-pill'`). Tabs: Home · Compare · **Leans** (lucide `Scale`, since 2026-10-14 — §9.5) · Leaders · **Fantasy** (lucide `Shirt`). Tab taps + the lit tab follow §10 rules 2–3 (route → tab map `lib/navigation/tabs.ts`). Standings is a pushed screen of Home, opened from a labeled **Standings pill** (`ListOrdered` + text, 36px drawn, `--nav-bg` + `--glass-edge`) in the pinned Home title row (Home header is two rows: pinned title row + a week strip that hides on scroll down / returns on scroll up, `ScheduleScreen` + `WeekStrip`) |
 | Radii · motion | Radii 6 / 10 / 14 / 20 only. 0 animations at rest; reduced motion = no slides / flashes, live dot steady |
 
 Shipped: P5 `dc93658`, mockup fix pass `b84a91d` (source of truth `docs/design/my-team-p4/Final*.dc.html`,
@@ -657,6 +660,12 @@ started with; a page-local fix is a red flag.**
    open, and close with their own control or a swipe down.
 10. **Edges:** native bounce on. Safari's pull-to-refresh is allowed (it's the browser's); the PWA
     has none.
+
+**Shared pieces** (pages use these, never their own copy): `PageShell` (shell + `usePlace` spot,
+`components/navigation/`), `PageTitle` (H1 Inline row), `BackButton` (fallback = the tab's first
+screen), route → tab map + tab memory (`lib/navigation/tabs.ts`, used by `BottomNav`), `usePlace`
+(`lib/navigation/usePlace.ts` + `place.ts`), `useViewState` (rule 6, `lib/navigation/viewState.ts`),
+`useScrollLock` (rule 9, `lib/navigation/scrollLock.ts`).
 
 **Until a page is moved** it still uses the old inner scroll box (`<main>` with `overflow-y-auto`
 inside a fixed-height shell). Moved pages use `PageShell` and opt in through the CSS gate

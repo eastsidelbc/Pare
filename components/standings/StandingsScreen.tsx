@@ -4,7 +4,8 @@
  * Sticky "H1 · Inline" header (Back, Pare + NFL, and a Division / Conf / Playoffs / Splits
  * glass toggle) on `PageShell`: the document scrolls (navigation contract, design-system §10). The page (server component) fetches once and
  * hands the data down; switching views is pure client state over the same data — no
- * refetch. The T column follows the league-wide rule (`leagueHasTies`).
+ * refetch. The T column follows the league-wide rule (`leagueHasTies`). Leave and come back
+ * (Back, or the Home tab) → same view, same spot.
  *
  * Freshness: coming back to the app/tab after 60s+ quietly re-fetches the page
  * (`useRefreshOnReturn`), so a game that ended while the app sat in the
@@ -13,14 +14,15 @@
 
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { LayoutGroup } from 'framer-motion';
 import type { ConferenceStandings } from '@/lib/standings';
 import { leagueHasTies } from '@/lib/standingsViews';
 import { useRefreshOnReturn } from '@/lib/hooks/useRefreshOnReturn';
 import CardGrid from '@/components/ui/CardGrid';
 import PageShell from '@/components/navigation/PageShell';
-import BackButton from '@/components/navigation/BackButton';
+import PageTitle from '@/components/navigation/PageTitle';
+import { useViewState } from '@/lib/navigation/viewState';
 import ActivePill from '@/components/ui/ActivePill';
 import { GlassLabel, glassCapsule } from '@/components/ui/glassControl';
 import DivisionTable from './DivisionTable';
@@ -73,7 +75,8 @@ function ViewToggle({ view, onChange }: { view: View; onChange: (v: View) => voi
 }
 
 export default function StandingsScreen({ conferences }: { conferences: ConferenceStandings[] }) {
-  const [view, setView] = useState<View>('division');
+  // Kept for the session (contract rule 6); the spot is kept by PageShell (rule 5).
+  const [view, setView] = useViewState<View>('standings:view', 'division');
   const showTies = useMemo(() => leagueHasTies(conferences), [conferences]);
   useRefreshOnReturn(conferences, REFRESH_ON_RETURN_AFTER_MS);
 
@@ -87,21 +90,9 @@ export default function StandingsScreen({ conferences }: { conferences: Conferen
       bordered
       header={
         // §9 "H1 · Inline", plus Back: Standings is a pushed screen of Home (contract rule 4).
-        <div className="mx-auto flex h-[52px] w-full max-w-[1440px] items-center gap-1 pl-1.5 pr-4">
-          <BackButton fallbackHref="/" />
-          <h1 className="whitespace-nowrap font-black tracking-tight" style={{ fontSize: '20px', color: 'var(--text)' }}>
-            Pare
-            <span
-              className="ml-1.5 font-bold"
-              style={{ fontSize: '9.5px', letterSpacing: '0.26em', textTransform: 'uppercase', color: 'var(--gold-bright)' }}
-            >
-              NFL
-            </span>
-          </h1>
-          <div className="ml-auto">
-            <ViewToggle view={view} onChange={changeView} />
-          </div>
-        </div>
+        <PageTitle label="NFL" back>
+          <ViewToggle view={view} onChange={changeView} />
+        </PageTitle>
       }
     >
         <div className="mx-auto w-full max-w-[1440px] px-4 pt-1">

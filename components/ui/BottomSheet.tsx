@@ -9,12 +9,15 @@
  *   grab="sheet"  → the whole sheet drags (short sheets with no scrolling)
  *   grab="header" → only the grabber + `header` drag, so a scrolling body keeps
  *                   native scroll (iOS sheets work the same way)
+ *
+ * While open, the page behind is locked (`useScrollLock`).
  */
 
 'use client';
 
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion';
+import { useScrollLock } from '@/lib/navigation/scrollLock';
 
 interface BottomSheetProps {
   open: boolean;
@@ -48,6 +51,8 @@ export default function BottomSheet({
   const controls = useDragControls();
   const sheetRef = useRef<HTMLElement>(null);
   const byHeader = grab === 'header';
+  // The page behind stays put while the sheet is open (navigation contract rule 9).
+  useScrollLock(open);
 
   const onDragEnd = (_: PointerEvent | MouseEvent | TouchEvent, info: PanInfo) => {
     const h = sheetRef.current?.offsetHeight ?? 400;

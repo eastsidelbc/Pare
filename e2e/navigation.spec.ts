@@ -5,6 +5,8 @@
  *
  * Phase 1: Standings scrolls the document (not a box inside it), keeps its header on screen,
  * ends clear of the bottom nav, and has a working Back.
+ * Phase 2: About / Privacy / Your Teams / 404 on PageShell + Back; pushed screens light their
+ * tab; tab memory + tab-tap rules; spot and view kept on return; one scroll lock; glass pill.
  */
 import { expect, test, type Page } from '@playwright/test';
 
@@ -18,6 +20,14 @@ async function openStandings(page: Page) {
   await page.goto('/standings');
   await expect(page.getByRole('group', { name: 'Standings view' })).toBeVisible();
 }
+
+const nav = (page: Page) => page.getByRole('navigation', { name: 'Primary' });
+const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
+const atBottom = (page: Page) =>
+  page.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    return window.scrollY;
+  });
 
 test.describe('Standings on document scroll', () => {
   test('the window scrolls, not an inner box; the header stays on screen', async ({ page }) => {
@@ -98,4 +108,110 @@ test('nothing fixed spans the bottom edge (Safari can run the page behind its to
     .getByRole('navigation', { name: 'Primary' })
     .evaluate((el) => window.innerHeight - el.getBoundingClientRect().bottom);
   expect(gap).toBeGreaterThanOrEqual(10);
+});
+
+test.describe('Pushed screens on PageShell (phase 2)', () => {
+  for (const path of ['/about', '/privacy', '/teams', '/no-such-page']) {
+    test(`${path}: the window scrolls, sticky header with Back, Home lit in the nav`, async ({ page }) => {
+      await page.setViewportSize({ width: page.viewportSize()?.width ?? 393, height: 400 });
+      await page.goto(path);
+      await expect(page.getByRole('button', { name: 'Back' })).toBeVisible();
+      await expect(nav(page).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+      const overflowY = await page.locator('main').evaluate((el) => getComputedStyle(el).overflowY);
+      expect(overflowY).toBe('visible');
+      const y = await atBottom(page);
+      expect(y).toBeGreaterThan(0);
+      const headerTop = await page.locator('header').first().evaluate((el) => el.getBoundingClientRect().top);
+      expect(headerTop).toBe(0);
+    });
+  }
+
+  test('Back on a shared link to a pushed screen goes to the tab’s first screen', async ({ page }) => {
+    await page.goto('/teams');
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('Back returns to the previous screen at its spot', async ({ page }) => {
+    await shortScreen(page);
+    await openStandings(page);
+    const y = await atBottom(page);
+    expect(y).toBeGreaterThan(100);
+    await page.locator('footer').getByRole('link', { name: 'About' }).first().click();
+    await expect(page).toHaveURL(/\/about$/);
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page).toHaveURL(/\/standings$/);
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(y - 5);
+  });
+});
+
+test.describe('Tab bar rules (phase 2)', () => {
+  test('a pushed screen lights its tab', async ({ page }) => {
+    await openStandings(page);
+    await expect(nav(page).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+    await page.goto('/leans/prop/nope');
+    await expect(nav(page).getByRole('link', { name: 'Leans' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('another tab and back → the tab’s last screen, same spot, same view', async ({ page }) => {
+    await shortScreen(page);
+    await openStandings(page);
+    await page.getByRole('group', { name: 'Standings view' }).getByRole('button', { name: 'Conf' }).click();
+    await page.evaluate(() => window.scrollTo(0, 250));
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(200);
+    const y = await scrollY(page);
+
+    await nav(page).getByRole('link', { name: 'Compare' }).click();
+    await expect(page).toHaveURL(/\/compare/);
+    // Home's tab button now leads back to Standings, its last screen.
+    await expect(nav(page).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/standings');
+    await nav(page).getByRole('link', { name: 'Home' }).click();
+    await expect(page).toHaveURL(/\/standings$/);
+    await expect(page.getByRole('group', { name: 'Standings view' }).getByRole('button', { name: 'Conf' })).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(y - 5);
+    expect(await scrollY(page)).toBeLessThan(y + 5);
+  });
+
+  test('the tab you are on, from a pushed screen → its first screen', async ({ page }) => {
+    await openStandings(page);
+    await expect(nav(page).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
+    await nav(page).getByRole('link', { name: 'Home' }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('a fresh visit starts at the top', async ({ page }) => {
+    await shortScreen(page);
+    await openStandings(page);
+    expect(await atBottom(page)).toBeGreaterThan(100);
+    // Home tab from its pushed screen → Home; then the Standings pill (a link, not Back): fresh → top.
+    await nav(page).getByRole('link', { name: 'Home' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    const firstLaunch = page.getByRole('dialog', { name: 'Pick your teams' });
+    await firstLaunch.getByRole('button', { name: 'Skip for now' }).click();
+    await expect(firstLaunch).toHaveCount(0);
+    await page.locator('a[href="/standings"]').first().click();
+    await expect(page).toHaveURL(/\/standings$/);
+    await expect(page.getByRole('group', { name: 'Standings view' })).toBeVisible();
+    expect(await scrollY(page)).toBe(0);
+  });
+
+  test('the nav pill is glass: see-through tint + blur', async ({ page }) => {
+    await openStandings(page);
+    const look = await nav(page).evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { bg: cs.backgroundColor, blur: cs.backdropFilter || cs.getPropertyValue('-webkit-backdrop-filter') };
+    });
+    expect(look.bg).toBe('rgba(3, 4, 8, 0.75)');
+    expect(look.blur).toContain('blur(12px)');
+  });
+});
+
+test('an open overlay locks the page behind it; closing it unlocks', async ({ page }) => {
+  await page.goto('/');
+  const firstLaunch = page.getByRole('dialog', { name: 'Pick your teams' });
+  await expect(firstLaunch).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden');
+  await firstLaunch.getByRole('button', { name: 'Skip for now' }).click();
+  await expect(firstLaunch).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('');
 });

@@ -1,0 +1,56 @@
+/** Route → tab map, tab memory and tab-tap rules (navigation contract rules 2–3). */
+import { describe, expect, it } from 'vitest';
+import { createTabMemory, isTabRoot, tabForPath, tabRootFor, tabTapAction } from '../tabs';
+
+describe('route → tab map', () => {
+  it('every route belongs to one tab; pushed screens light their tab', () => {
+    expect(tabForPath('/')).toBe('home');
+    for (const p of ['/standings', '/teams', '/about', '/privacy', '/debug/viewport', '/nope']) expect(tabForPath(p)).toBe('home');
+    expect(tabForPath('/compare')).toBe('compare');
+    for (const p of ['/leans', '/leans/2026-w14-LAR-SF', '/leans/prop/p1', '/leans/player/9']) expect(tabForPath(p)).toBe('leans');
+    expect(tabForPath('/leaderboards')).toBe('leaders');
+    expect(tabForPath('/myteam')).toBe('fantasy');
+  });
+  it('a prefix alone is not a match', () => {
+    expect(tabForPath('/leansx')).toBe('home');
+    expect(tabForPath('/comparex')).toBe('home');
+  });
+  it('first screens', () => {
+    expect(tabRootFor('/standings')).toBe('/');
+    expect(tabRootFor('/leans/prop/p1')).toBe('/leans');
+    expect(isTabRoot('/')).toBe(true);
+    expect(isTabRoot('/leans')).toBe(true);
+    expect(isTabRoot('/standings')).toBe(false);
+    expect(isTabRoot('/leans/prop/p1')).toBe(false);
+  });
+});
+
+describe('tab tap', () => {
+  it('another tab → switch (its last screen)', () => {
+    expect(tabTapAction('leans', '/')).toBe('switch');
+    expect(tabTapAction('home', '/leans/prop/p1')).toBe('switch');
+  });
+  it('the tab you are on, on a pushed screen → its first screen', () => {
+    expect(tabTapAction('home', '/standings')).toBe('root');
+    expect(tabTapAction('leans', '/leans/2026-w14-LAR-SF')).toBe('root');
+  });
+  it('the tab you are on, on its first screen → scroll to top', () => {
+    expect(tabTapAction('home', '/')).toBe('top');
+    expect(tabTapAction('leaders', '/leaderboards')).toBe('top');
+  });
+});
+
+describe('tab memory', () => {
+  it('remembers the last screen per tab (query kept); unknown → the first screen', () => {
+    const m = createTabMemory();
+    expect(m.target('leans')).toBe('/leans');
+    m.remember('/leans?view=props');
+    m.remember('/leans/prop/p1');
+    m.remember('/standings');
+    expect(m.target('leans')).toBe('/leans/prop/p1');
+    expect(m.target('home')).toBe('/standings');
+    expect(m.target('leaders')).toBe('/leaderboards');
+    m.remember('/leans?view=props&side=over');
+    expect(m.target('leans')).toBe('/leans?view=props&side=over');
+  });
+});
