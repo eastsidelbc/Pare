@@ -8,8 +8,14 @@
  * Both end with the 21+ footer. Gutter 16px, 24px from 768px. A graded week (2026-12-06) opens
  * both views with the 2-box record card (WeekRecordCard: Game leans left, Props right). It's drawn
  * once, above the view switch, so toggling Games ⇄ Props keeps the same card on screen (Kobe, 2026-12-15).
+ * Both views stay built once opened — the other one is only hidden — so switching back shows it
+ * exactly as it was (no rebuild, carousel spot kept).
  */
 
+'use client';
+
+
+import { useState } from 'react';
 import { LIST_CARD } from '@/components/myteam/style';
 import CardGrid from '@/components/ui/CardGrid';
 import { propsByGame, type BoardFilter, type BoardProp, type LeansBoard } from '@/lib/leans/board';
@@ -115,15 +121,32 @@ function GamesView({ week, status, groups, board, propsState }: Pick<LeansListVi
   );
 }
 
+/** A view's column: shown, or kept built but hidden (`display: none` — out of layout + a11y tree). */
+function Pane({ shown, children }: { shown: boolean; children: React.ReactNode }) {
+  return (
+    <div data-leans-pane={shown ? 'shown' : 'kept'} className="flex-col" style={{ display: shown ? 'flex' : 'none', gap: 12 }}>
+      {children}
+    </div>
+  );
+}
+
 export default function LeansListView(props: LeansListViewProps) {
+  // Build a view the first time it's opened, then keep it (switching back = no rebuild).
+  const [opened, setOpened] = useState<ReadonlySet<LeansView>>(() => new Set([props.view]));
+  if (!opened.has(props.view)) setOpened(new Set([...opened, props.view]));
   return (
     <div className="flex flex-col px-4 md:px-6" style={{ paddingTop: 12, gap: 12 }}>
       {/* One card for both views (same spot in the tree → React keeps it across a toggle). */}
       <WeekRecordCard week={props.week} record={props.record ?? NO_RECORD} />
-      {props.view === 'props' ? (
-        <PropsView board={props.board} propsState={props.propsState} side={props.side} onSide={props.onSide} />
-      ) : (
-        <GamesView {...props} />
+      {opened.has('games') && (
+        <Pane shown={props.view === 'games'}>
+          <GamesView {...props} />
+        </Pane>
+      )}
+      {opened.has('props') && (
+        <Pane shown={props.view === 'props'}>
+          <PropsView board={props.board} propsState={props.propsState} side={props.side} onSide={props.onSide} />
+        </Pane>
       )}
       <LeansFooter />
     </div>
