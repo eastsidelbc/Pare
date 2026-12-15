@@ -195,6 +195,24 @@ test.describe('Leans — a finished week shows results', () => {
     await noHorizontalScroll(page);
     await axeClean(page);
   });
+
+  test('record card stays put on a Games ⇄ Props toggle (same element, game leans left)', async ({ page }) => {
+    await page.goto('/leans');
+    await gamesReady(page);
+    await twoWeeksBack(page);
+    await gamesReady(page);
+    const card = page.locator('[data-week-record]');
+    await expect(card).toBeVisible();
+    const before = await card.boundingBox();
+    await card.evaluate((el) => el.setAttribute('data-kept', '1'));
+    await toggle(page, 'Props').click();
+    await expect(toggle(page, 'Props')).toHaveAttribute('aria-pressed', 'true');
+    // Not rebuilt: the marker set on the Games view is still on the same node.
+    await expect(page.locator('[data-week-record][data-kept="1"]')).toHaveCount(1);
+    expect((await card.boundingBox())?.y).toBe(before?.y);
+    const text = (await card.innerText()).toUpperCase();
+    expect(text.indexOf('GAME LEANS')).toBeLessThan(text.indexOf('PROPS'));
+  });
 });
 
 /**
