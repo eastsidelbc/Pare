@@ -1,6 +1,6 @@
 # Handoff: native navigation
 
-**Status (2026-12-15):** phase 0 done (merged). Phase 1 Standings spike built on branch `feat/native-scroll-standings` (dev note `docs/devnotes/2026-12-15-native-scroll-standings.md`). Next: Kobe's device check → go / no-go, then phase 1b.
+**Status (2026-12-15):** phase 0 + phase 1 shipped (Standings on document scroll, `PageShell`, `BackButton`). Kobe's device check in Safari: toolbar shrinks ✓. Follow-up shipped `e585e1b`: nav pill pinned on its own so iOS 26 Safari runs the page behind its toolbar (`docs/devnotes/2026-12-15-floating-nav-pill.md`); Kobe: "Smooth", wants the whole site like this. Still to check: home-screen app + iOS app (pill position) and iPad. Next: phase 1b (Home quick wins), then phases 2–7.
 
 **Done before this plan:**
 - Audit `05-bottom-gap-audit` (branch `audit/bottom-gap`, unmerged).
