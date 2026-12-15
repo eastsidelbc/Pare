@@ -6,7 +6,8 @@
  *   Props  the ranked board (filter · Strongest · Solid) → past-seasons record line
  *
  * Both end with the 21+ footer. Gutter 16px, 24px from 768px. A graded week (2026-12-06) opens
- * both views with the 2-box record card (WeekRecordCard; Games puts game leans first).
+ * both views with the 2-box record card (WeekRecordCard: Game leans left, Props right). It's drawn
+ * once, above the view switch, so toggling Games ⇄ Props keeps the same card on screen (Kobe, 2026-12-15).
  */
 
 import { LIST_CARD } from '@/components/myteam/style';
@@ -61,10 +62,9 @@ const NO_RECORD: WeekRecord = weekRecord([], []);
 
 const NOTE = { ...LIST_CARD, margin: 0, padding: '12px 14px', fontSize: 12, fontWeight: 600, lineHeight: 1.45, color: 'var(--subtext)' } as const;
 
-function PropsView({ week, board, propsState, side, onSide, record = NO_RECORD }: Pick<LeansListViewProps, 'week' | 'board' | 'propsState' | 'side' | 'onSide' | 'record'>) {
+function PropsView({ board, propsState, side, onSide }: Pick<LeansListViewProps, 'board' | 'propsState' | 'side' | 'onSide'>) {
   return (
     <>
-      <WeekRecordCard week={week} record={record} first="props" />
       {board ? (
         <PropBoard board={board} filter={side} onFilter={onSide} />
       ) : (
@@ -79,11 +79,10 @@ function PropsView({ week, board, propsState, side, onSide, record = NO_RECORD }
   );
 }
 
-function GamesView({ week, status, groups, board, propsState, record = NO_RECORD }: Pick<LeansListViewProps, 'week' | 'status' | 'groups' | 'board' | 'propsState' | 'record'>) {
+function GamesView({ week, status, groups, board, propsState }: Pick<LeansListViewProps, 'week' | 'status' | 'groups' | 'board' | 'propsState'>) {
   const perGame = board ? propsByGame(board) : new Map<string, readonly BoardProp[]>();
   return (
     <>
-      <WeekRecordCard week={week} record={record} first="games" />
       {board ? <PropCarousel items={board.carousel} /> : propsState === 'loading' && <PropCarouselSkeleton />}
 
       {status === 'loading' && (
@@ -119,8 +118,10 @@ function GamesView({ week, status, groups, board, propsState, record = NO_RECORD
 export default function LeansListView(props: LeansListViewProps) {
   return (
     <div className="flex flex-col px-4 md:px-6" style={{ paddingTop: 12, gap: 12 }}>
+      {/* One card for both views (same spot in the tree → React keeps it across a toggle). */}
+      <WeekRecordCard week={props.week} record={props.record ?? NO_RECORD} />
       {props.view === 'props' ? (
-        <PropsView week={props.week} board={props.board} propsState={props.propsState} side={props.side} onSide={props.onSide} record={props.record} />
+        <PropsView board={props.board} propsState={props.propsState} side={props.side} onSide={props.onSide} />
       ) : (
         <GamesView {...props} />
       )}

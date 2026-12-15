@@ -76,14 +76,14 @@ describe('week record card', () => {
     );
     const html = render(createElement(WeekRecordCard, { week: 7, record: rec }));
     expect(html).toContain('aria-label="Week 7 results"');
-    expect(html).toContain('Week 7 · Props');
+    expect(html).toContain('Week 7 · Game leans');
     expect(html).toContain('1 push · 1 didn&#x27;t play');
-    expect(html).toContain('Game leans');
+    expect(html.indexOf('Game leans')).toBeLessThan(html.indexOf('>Props<'));
     expect(html.match(/>1–1</g)).toHaveLength(1);
     expect(html).toContain('>1–0<');
   });
-  it('games first on the Games view; props "—" until the stats are in', () => {
-    const html = render(createElement(WeekRecordCard, { week: 7, record: weekRecord([], [{ line: 'total', kind: 'miss', text: '51' }]), first: 'games' }));
+  it('one order everywhere (game leans left, props right); props "—" until the stats are in', () => {
+    const html = render(createElement(WeekRecordCard, { week: 7, record: weekRecord([], [{ line: 'total', kind: 'miss', text: '51' }]) }));
     expect(html.indexOf('Week 7 · Game leans')).toBeGreaterThan(-1);
     expect(html).toContain('>—<');
     expect(html).toContain('after each game ends');
