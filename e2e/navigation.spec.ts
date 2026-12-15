@@ -81,3 +81,18 @@ test('?nonav=1 hides the bottom nav (temporary Safari test)', async ({ page }) =
   await expect(page.getByRole('group', { name: 'Standings view' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Primary' })).toBeHidden();
 });
+
+// TEMPORARY (Safari bottom-strip test): `?navfloat=1` pins the pill itself and shows a readout.
+test('?navfloat=1 pins the pill off the bottom edge and shows the readout (temporary Safari test)', async ({ page }) => {
+  await page.goto('/standings?navfloat=1');
+  const nav = page.getByRole('navigation', { name: 'Primary' });
+  await expect(nav).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Nav float readings' })).toContainText('safe-area bottom');
+  const pos = await nav.evaluate((el) => getComputedStyle(el).position);
+  expect(pos).toBe('fixed');
+  const holderPos = await page.locator('.bottom-nav').evaluate((el) => getComputedStyle(el).position);
+  expect(holderPos).toBe('static');
+  // Still clickable: Home tab works.
+  await nav.getByRole('link', { name: 'Home' }).click();
+  await expect(page).toHaveURL(/\/(\?.*)?$/);
+});
