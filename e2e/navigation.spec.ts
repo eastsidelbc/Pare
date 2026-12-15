@@ -74,3 +74,10 @@ test.describe('Standings on document scroll', () => {
     await expect(page).toHaveURL(/\/$/);
   });
 });
+
+// TEMPORARY (Safari bottom-strip test): `?nonav=1` hides the bottom nav. Delete with the switch.
+test('?nonav=1 hides the bottom nav (temporary Safari test)', async ({ page }) => {
+  await page.goto('/standings?nonav=1');
+  await expect(page.getByRole('group', { name: 'Standings view' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Primary' })).toBeHidden();
+});
