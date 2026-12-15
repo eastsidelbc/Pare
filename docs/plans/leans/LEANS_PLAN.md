@@ -50,6 +50,7 @@ Honest expectation: game lines are the sharpest betting market. The realistic wi
 | 2026-12-13 | Add to every position prop (display only until tested): **book % vs Pare %**, **line movement** (opened → now), **alt-line ladder**. Details in `PROP_PROPOSALS.md`. |
 | 2026-12-13 | Prop design, RB receptions (mockup round 4 = the spec): V1 stacked cards; one checks card grouped HIM / MATCHUP / WHAT CHANGED; signals in dark boxes. Agrees with the lean = solid green outline (hit-dot green), the only outline. Points against = plain box + small grey "watch" word. Fact = plain. No red, dashes or symbols. SF vs each receiver = filled bar chart above the fantasy fold. iPad = 2 columns. Prop preview = today's card format (dark-box signals, 3 lines), fantasy tier bars removed. Shipped look must match today's card styling (design-system tokens, existing components). |
 | 2026-12-14 | Round 04 Part C: QB "allowed" numbers = the **real QB numbers** (season + last 6 from the same source, labeled plainly; "derived" only where no real number exists). QB Spread week column **dropped** (no past spreads). Price-log schedule **not in Round 04** (separate step after ship). **One TD direction rule** for every anytime TD: his last 6 vs his season. |
+| 2026-12-15 | Round 06 research (prompt `06-research.md`): RB rush attempts tested on **real book lines** (type 11), not stand-in lines. Anytime TD graded on **accuracy only** (almost no prices); if it passes it may show as data only, never a lean. Price log: health check now, full analysis after Week 18. Track A stays parked. Nothing ships from this round. |
 
 ## Status board
 
@@ -68,7 +69,7 @@ Honest expectation: game lines are the sharpest betting market. The realistic wi
 | 02 | **RB prop signals**: does the fantasy tier help? + new backfield signals | CC (PC) | **done 2026-12-13 — `reports/02-rb-signals.md`** (branch `research/rb-signals`, local) → Claude review |
 | 03 | **RB receptions prop page** (preview + full) + back-scroll fix + pregame implied pts | CC (PC) | **built 2026-12-13 — `reports/03-rb-rec-prop-page.md`** (branch `feat/rb-rec-prop-page`, local). Back-scroll: fixed. Odds check: not in-game odds; the page read the moving pregame line, now the opener. → Kobe checks iPhone + iPad, then verify + ship |
 | 04 | **Every position's prop pages** (Part A plumbing + shared look → Part B 4 sub-agents → Part C reviewer) | CC (PC) | **built 2026-12-14 — `reports/04-all-positions.md`** (branch `feat/all-position-props`, local; A `2704950`, B-wr / te / qb / rb, C). 19 markets, `npm run verify` ✓ → Kobe checks iPhone + iPad, then ship |
-| 05 | Research after 04: TD + rush-attempts sandbox tests, WR / TE / QB signal tests (Round 02 style), tally test, price-log analysis | Claude → CC | after 04 ships |
+| 05 | Research after 04: TD + rush-attempts tests, WR / TE / QB signal tests (Round 02 style), tally test, price-log check | CC (PC), 2 sessions | **prompt ready — `prompts/06-research.md`** (numbered 06: `prompts/05` = bottom-gap UI audit). Session 1 = Step 0 + freeze; Session 2 = grade + report |
 | side | Ship Round 03 (`f885652`) | CC | **done 2026-12-13**: `npm run verify` passed, deployed, pare.gg health = `f885652` |
 
 ## Test design — DRAFT (locked at step 2, after the metrics)
@@ -213,3 +214,12 @@ variants are within noise of each other, the simpler one wins. A grade alone nev
   - Next: Kobe checks on iPhone + iPad (dev server was down when Claude looked) → OK → `npm run verify` → ship.
   - Live check (2026-12-13, Claude, dev server up, 375px): Corum page renders as the fixture (3 green / 5 watch / 2 fact, split,
     both charts, top-RB toggle, folds, footer). Nit: the legend wraps on a phone and leaves "fact" alone on line 2. Fix later, not a blocker.
+
+### Round 06 — Prop research after Round 04 (2026-12-15)
+- **Prompt:** `prompts/06-research.md` (Claude Code as planner, 2026-12-15; Kobe OK'd). Two sessions: (1) Step 0 data check +
+  freeze on the tune season + leak tests, (2) grade once + report. Parts: A WR / TE rec + rec yds · B QB (rush yds tier swap,
+  passing markets) · C RB rush attempts on real lines · D anytime-TD calibration · E tally as a rule · F price-log health check.
+  Hold-outs differ by market (new types 8–11, 16: 2025 + 2026 both clean). Planner's check: the 2026 price log stores lines,
+  no prices (`over` / `under` null).
+- **CC report:** _pending_
+- **Claude review:** _pending_
