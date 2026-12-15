@@ -32,3 +32,7 @@ Kobe wants the screen filled with the nav kept where it is. Unknown: can the pag
 - Same inline head script sets `data-navfloat`; one e2e test.
 
 Read it with two screenshots (toolbar big at the top, small after scrolling): strip gone? pill visible above Safari's buttons? Does safe-area bottom or innerHeight change with the toolbar (→ CSS-only lift) or not (→ measured offset or keep the strip)?
+
+## Result 2 (`?navfloat=1`, Kobe, 2026-12-15)
+
+Strip gone and the pill stays visible above Safari's toolbar in both states: toolbar big → innerHeight 695, pill bottom 683; toolbar small → innerHeight 735, pill bottom 723 (12pt gap both times). `position: fixed; bottom` follows Safari's visible area, so no script is needed. `safe-area bottom` stayed 0px. Kobe: "Screen fill and nav bar like that. Smooth." → made permanent: [`2026-12-15-floating-nav-pill.md`](2026-12-15-floating-nav-pill.md). Switches removed.

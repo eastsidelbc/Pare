@@ -75,24 +75,27 @@ test.describe('Standings on document scroll', () => {
   });
 });
 
-// TEMPORARY (Safari bottom-strip test): `?nonav=1` hides the bottom nav. Delete with the switch.
-test('?nonav=1 hides the bottom nav (temporary Safari test)', async ({ page }) => {
-  await page.goto('/standings?nonav=1');
-  await expect(page.getByRole('group', { name: 'Standings view' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Primary' })).toBeHidden();
-});
-
-// TEMPORARY (Safari bottom-strip test): `?navfloat=1` pins the pill itself and shows a readout.
-test('?navfloat=1 pins the pill off the bottom edge and shows the readout (temporary Safari test)', async ({ page }) => {
-  await page.goto('/standings?navfloat=1');
-  const nav = page.getByRole('navigation', { name: 'Primary' });
-  await expect(nav).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Nav float readings' })).toContainText('safe-area bottom');
-  const pos = await nav.evaluate((el) => getComputedStyle(el).position);
-  expect(pos).toBe('fixed');
-  const holderPos = await page.locator('.bottom-nav').evaluate((el) => getComputedStyle(el).position);
-  expect(holderPos).toBe('static');
-  // Still clickable: Home tab works.
-  await nav.getByRole('link', { name: 'Home' }).click();
-  await expect(page).toHaveURL(/\/(\?.*)?$/);
+// iOS 26 Safari paints a solid strip under its toolbar when a fixed element touches the bottom
+// edge and spans most of the width (dev note 2026-12-15-nonav-safari-test). Keep the bottom free.
+test('nothing fixed spans the bottom edge (Safari can run the page behind its toolbar)', async ({ page }) => {
+  await openStandings(page);
+  const offenders = await page.evaluate(() => {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    return [...document.querySelectorAll<HTMLElement>('body *')]
+      .filter((el) => {
+        const cs = getComputedStyle(el);
+        if (cs.position !== 'fixed' && cs.position !== 'sticky') return false;
+        if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+        const r = el.getBoundingClientRect();
+        return r.width >= vw * 0.8 && r.bottom >= vh - 10 && r.top < vh;
+      })
+      .map((el) => el.outerHTML.slice(0, 120));
+  });
+  expect(offenders).toEqual([]);
+  // The pill itself floats off the edge.
+  const gap = await page
+    .getByRole('navigation', { name: 'Primary' })
+    .evaluate((el) => window.innerHeight - el.getBoundingClientRect().bottom);
+  expect(gap).toBeGreaterThanOrEqual(10);
 });

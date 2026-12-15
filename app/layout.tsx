@@ -109,11 +109,6 @@ export default async function RootLayout({
             paint from the user agent (lib/platform.ts) — no server headers(), so
             pages stay static / ISR. CSS hides web-only chrome off it. */}
         <script dangerouslySetInnerHTML={{ __html: IN_APP_SCRIPT }} />
-        {/* TEMPORARY (Safari bottom-strip tests, 2026-12-15), set before paint:
-            `?nonav=1` hides the bottom nav; `?navfloat=1` pins the pill itself (no full-width
-            holder on the bottom edge) and shows a readout. Delete with the rules at the end of
-            globals.css and components/debug/NavFloatReadout.tsx. */}
-        <script dangerouslySetInnerHTML={{ __html: "var q=location.search;if(/[?&]nonav=1/.test(q))document.documentElement.setAttribute('data-nonav','');if(/[?&]navfloat=1/.test(q))document.documentElement.setAttribute('data-navfloat','')" }} />
         {/* Authoritative viewport height for standalone PWAs: iOS can report
             100dvh taller than the real usable area, clipping the bottom of the
             fixed app shell. Drive it from window.innerHeight instead. */}

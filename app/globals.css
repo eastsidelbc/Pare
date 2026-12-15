@@ -605,16 +605,3 @@ html:has(.doc-scroll) body {
 @media all and (display-mode: standalone) {
   html:has(.doc-scroll) { overscroll-behavior-y: contain; }
 }
-
-/* TEMPORARY (Safari bottom-strip test, 2026-12-15): `?nonav=1` (inline script in app/layout.tsx). */
-html[data-nonav] .bottom-nav { display: none; }
-/* TEMPORARY (Safari bottom-strip test, 2026-12-15): `?navfloat=1`. The full-width holder stops
-   being fixed; the pill is pinned on its own, off the bottom edge and narrower than the screen,
-   so iOS 26 Safari may stop treating it as the page's bottom bar. */
-html[data-navfloat] .bottom-nav { position: static; padding-bottom: 0; }
-html[data-navfloat] .bottom-nav > nav {
-  position: fixed;
-  left: 50%;
-  bottom: var(--nav-bottom);
-  transform: translateX(-50%);
-}

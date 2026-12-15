@@ -16,8 +16,8 @@
  * also used by the header capsules; this nav owns layoutId 'nav-active-pill'.
  *
  * A centered, rounded capsule floating 21pt above the bottom edge like the iOS 26
- * native tab bar — inside the home-indicator zone, not on top of it (`--nav-bottom`). The full-width outer wrapper is click-through
- * (`pointer-events-none`) so only the capsule captures taps.
+ * native tab bar — inside the home-indicator zone, not on top of it (`--nav-bottom`). Pinned on
+ * its own, never inside a full-width bottom bar (see the comment in the render).
  */
 
 'use client';
@@ -28,7 +28,6 @@ import { usePathname } from 'next/navigation';
 import { CalendarDays, GitCompareArrows, ListOrdered, Scale, Shirt, Trophy, type LucideIcon } from 'lucide-react';
 import ActivePill from '@/components/ui/ActivePill';
 import { recordEntryUrl } from '@/lib/navigation/back';
-import NavFloatReadout from '@/components/debug/NavFloatReadout';
 import { GlassLabel, glassColor, GLASS_COLOR_TRANSITION } from '@/components/ui/glassControl';
 
 export interface NavItem {
@@ -59,16 +58,16 @@ export default function BottomNav() {
   useEffect(recordEntryUrl, []);
 
   return (
-    <>
-    {/* Full-width, click-through wrapper — only the capsule inside captures taps. */}
-    <div
-      className="bottom-nav fixed inset-x-0 bottom-0 z-40 flex justify-center pointer-events-none"
-      style={{ paddingBottom: 'var(--nav-bottom)' }}
-    >
+      // The capsule is pinned on its own (no full-width holder on the bottom edge): iOS 26
+      // Safari treats a fixed element that touches the bottom edge and spans the width as the
+      // page's own bar and paints a solid strip under its toolbar. Off the edge and pill-wide,
+      // the page runs behind Safari's toolbar and the pill rides above it
+      // (docs/devnotes/2026-12-15-nonav-safari-test.md).
       <nav
         aria-label="Primary"
-        className="pointer-events-auto flex items-center overflow-hidden rounded-full"
+        className="fixed inset-x-0 z-40 mx-auto flex w-max items-center overflow-hidden rounded-full"
         style={{
+          bottom: 'var(--nav-bottom)',
           height: 'var(--nav-pill-h)',
           padding: 5,
           gap: 2,
@@ -110,9 +109,5 @@ export default function BottomNav() {
           );
         })}
       </nav>
-    </div>
-    {/* TEMPORARY: readout for the ?navfloat=1 Safari test. */}
-    <NavFloatReadout />
-    </>
   );
 }

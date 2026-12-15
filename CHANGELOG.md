@@ -39,6 +39,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   - See: `docs/devnotes/2026-11-26-nav-ios26-position.md`.
 
 ### Fixed
+- **Safari: the page now runs behind Safari's toolbar, with the nav pill floating above it** (2026-12-15, branch `fix/floating-nav-pill`) — the bottom nav pill is pinned on its own instead of inside an invisible full-width bar on the bottom edge, which made iOS 26 Safari paint a solid strip under its toolbar. On pages that scroll the page itself (Standings today; the rest as the native-scroll plan moves them) the screen now fills to the bottom edge in Safari, like apple.com. The `?nonav=1` / `?navfloat=1` test switches are removed.
+  - See: `docs/devnotes/2026-12-15-floating-nav-pill.md`.
 - **Home-screen app (PWA): no more blank strip at the bottom** (2026-12-14, branch `fix/pwa-full-height`): on some launches iOS gave the page the screen minus the status bar (793 of 852pt on iPhone 14 Pro) and left the bottom 59pt blank on every page. A standalone-only rule in `app/globals.css` (`html` 100lvh, `body` 100%) makes iOS use the full screen. Found and checked with the `/debug/viewport` test page. Safari and the iOS app are unchanged.
   - See: `docs/devnotes/2026-12-13-viewport-test.md`.
 - **Leans: Back from a game / prop keeps your place** (2026-12-13, branch `feat/rb-rec-prop-page`) — the list's scroll, the strongest-props carousel and the game screen's "Show all lines" come back; a fresh visit still starts at the top.
