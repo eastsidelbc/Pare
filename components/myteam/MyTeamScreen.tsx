@@ -3,11 +3,16 @@
  * STARTERS · BENCH · IR / TAXI, rows expanding in place. iPad (md+) adds the
  * PINNED side panel. Presentational over a bundle so the live app (MyTeamApp)
  * and the dev sandbox render the exact same markup.
+ *
+ * The position filter, open rows and pins are kept for the session (navigation contract rule 6,
+ * `useViewState`): leaving the tab and coming back shows the same roster at the same spot (open
+ * rows change the page's height, so they're kept too). A different league starts fresh.
  */
 
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useViewState } from '@/lib/navigation/viewState';
 import { useOpenInCompare } from '@/lib/hooks/useOpenInCompare';
 import type { LeagueBundle } from '@/lib/myteam/apiTypes';
 import { FANTASY_POSITIONS, type RatingWindow } from '@/lib/myteam/types';
@@ -41,6 +46,8 @@ interface Props {
   initialPins?: string[];
   initialPinnedOpen?: string[];
   startSitIds?: string[];
+  /** Names this roster's kept view state (the sandbox shows two rosters on one page). */
+  viewKey?: string;
 }
 
 function toggleIn(set: ReadonlySet<string>, id: string): Set<string> {
@@ -52,21 +59,21 @@ function toggleIn(set: ReadonlySet<string>, id: string): Set<string> {
 
 export default function MyTeamScreen({
   bundle, window, onWindowChange, switchingName = null, onRetry, live = null,
-  initialExpanded = [], initialPins = [], initialPinnedOpen = [], startSitIds,
+  initialExpanded = [], initialPins = [], initialPinnedOpen = [], startSitIds, viewKey = 'myteam',
 }: Props) {
   const vm = useMemo(() => buildRosterView(bundle, window), [bundle, window]);
   const allRows = useMemo(() => [...vm.starters, ...vm.bench, ...vm.reserve], [vm]);
-  const [filter, setFilter] = useState<PositionFilter>('ALL');
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(initialExpanded));
-  const [pins, setPins] = useState<string[]>(initialPins);
-  const [pinnedOpen, setPinnedOpen] = useState<Set<string>>(() => new Set(initialPinnedOpen));
+  const [filter, setFilter] = useViewState<PositionFilter>(`${viewKey}:filter`, 'ALL');
+  const [expanded, setExpanded] = useViewState<ReadonlySet<string>>(`${viewKey}:open`, new Set(initialExpanded));
+  const [pins, setPins] = useViewState<string[]>(`${viewKey}:pins`, initialPins);
+  const [pinnedOpen, setPinnedOpen] = useViewState<ReadonlySet<string>>(`${viewKey}:pinnedOpen`, new Set(initialPinnedOpen));
   const [notice, setNotice] = useState<string | null>(null);
   const startSit = useMemo(() => new Set(startSitIds ?? []), [startSitIds]);
   const openInCompare = useOpenInCompare();
 
   // A different league's roster → start closed, unfiltered, nothing pinned.
   const leagueId = bundle.league.leagueId;
-  const [shownLeague, setShownLeague] = useState(leagueId);
+  const [shownLeague, setShownLeague] = useViewState(`${viewKey}:league`, leagueId);
   if (shownLeague !== leagueId) {
     setShownLeague(leagueId);
     setFilter('ALL');
@@ -161,7 +168,7 @@ export default function MyTeamScreen({
             sections={sections}
             allRows={allRows}
             expanded={expanded}
-            onToggle={(id) => setExpanded((cur) => toggleIn(cur, id))}
+            onToggle={(id) => setExpanded(toggleIn(expanded, id))}
             ctx={ctx}
             startSitIds={startSit}
             liveFor={liveFor}
@@ -172,15 +179,13 @@ export default function MyTeamScreen({
               // Pinning closes the row (the card now lives in the panel); unpinning leaves it as is.
               onTogglePin: (id) => {
                 if (pins.includes(id)) {
-                  setPins((cur) => cur.filter((p) => p !== id));
+                  setPins(pins.filter((p) => p !== id));
                   return;
                 }
-                setPins((cur) => [...cur, id]);
-                setExpanded((cur) => {
-                  const next = new Set(cur);
-                  next.delete(id);
-                  return next;
-                });
+                setPins([...pins, id]);
+                const next = new Set(expanded);
+                next.delete(id);
+                setExpanded(next);
               },
             }}
           />
@@ -190,8 +195,8 @@ export default function MyTeamScreen({
         <PinnedPanel
           rows={pinnedRows}
           open={pinnedOpen}
-          onToggle={(id) => setPinnedOpen((cur) => toggleIn(cur, id))}
-          onUnpin={(id) => setPins((cur) => cur.filter((p) => p !== id))}
+          onToggle={(id) => setPinnedOpen(toggleIn(pinnedOpen, id))}
+          onUnpin={(id) => setPins(pins.filter((p) => p !== id))}
           onClear={() => setPins([])}
           ctx={ctx}
           onOpenCompare={onOpenCompare}

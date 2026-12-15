@@ -37,6 +37,8 @@ describe('tab tap', () => {
   it('the tab you are on, on its first screen → scroll to top', () => {
     expect(tabTapAction('home', '/')).toBe('top');
     expect(tabTapAction('leaders', '/leaderboards')).toBe('top');
+    expect(tabTapAction('fantasy', '/myteam')).toBe('top');
+    expect(tabTapAction('fantasy', '/leaderboards')).toBe('switch');
   });
 });
 

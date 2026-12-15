@@ -7,8 +7,11 @@
  * ends clear of the bottom nav, and has a working Back.
  * Phase 2: About / Privacy / Your Teams / 404 on PageShell + Back; pushed screens light their
  * tab; tab memory + tab-tap rules; spot and view kept on return; one scroll lock; glass pill.
+ * Phase 3: Leaders (jump capsule on the window, fantasy mode + open cards kept).
+ * Phase 4: My Team (sticky filter row + PINNED panel under the header; filter, open rows kept).
  */
 import { expect, test, type Page } from '@playwright/test';
+import { mockApi, seedLinked } from './fixtures/myteam';
 
 /** A short screen, so every view is taller than the viewport on phone and iPad. */
 async function shortScreen(page: Page) {
@@ -304,5 +307,89 @@ test.describe('Leaders on document scroll (phase 3)', () => {
     expect(await card.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(await headerBottom(page));
     await less.click();
     await expect.poll(() => card.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual((await headerBottom(page)) - 1);
+  });
+});
+
+test.describe('My Team on document scroll (phase 4)', () => {
+  const filterRow = (page: Page) => page.locator('[data-filter-row]');
+  const headerBottom = (page: Page) => page.locator('header').first().evaluate((el) => el.getBoundingClientRect().bottom);
+  const firstRow = (page: Page) => page.locator('li[data-player] button[aria-expanded]').first();
+
+  /** A linked device (mocked Sleeper API, synthetic league) on its roster. */
+  async function openMyTeam(page: Page) {
+    await mockApi(page);
+    await seedLinked(page);
+    await page.goto('/myteam');
+    await expect(page.locator('[data-state="roster"]')).toBeVisible();
+  }
+
+  test('the window scrolls, the header stays on screen, the roster clears the nav, Fantasy lit', async ({ page }) => {
+    await shortScreen(page);
+    await openMyTeam(page);
+    const overflowY = await page.locator('main').evaluate((el) => getComputedStyle(el).overflowY);
+    expect(overflowY).toBe('visible');
+    expect(await atBottom(page)).toBeGreaterThan(0);
+    expect(await page.locator('header').first().evaluate((el) => el.getBoundingClientRect().top)).toBe(0);
+    const navTop = await nav(page).evaluate((el) => el.getBoundingClientRect().top);
+    const contentBottom = await page.locator('main > div').first().evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(contentBottom).toBeLessThanOrEqual(navTop);
+    await expect(nav(page).getByRole('link', { name: 'Fantasy' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('the filter row sticks just under the header; on iPad the PINNED panel sticks under the row', async ({ page }) => {
+    await shortScreen(page);
+    await openMyTeam(page);
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(0);
+    const rowTop = await filterRow(page).evaluate((el) => el.getBoundingClientRect().top);
+    expect(Math.abs(rowTop - (await headerBottom(page)))).toBeLessThanOrEqual(1);
+
+    if ((page.viewportSize()?.width ?? 0) >= 768) {
+      const rowBottom = await filterRow(page).evaluate((el) => el.getBoundingClientRect().bottom);
+      const panel = page.locator('aside[aria-label="Pinned players"] > div');
+      const top = await panel.evaluate((el) => el.getBoundingClientRect().top);
+      expect(top).toBeGreaterThanOrEqual(rowBottom - 1);
+      expect(top).toBeLessThan(rowBottom + 20);
+    }
+  });
+
+  test('another tab and back → same spot, same position filter, same open row', async ({ page }) => {
+    await shortScreen(page);
+    await openMyTeam(page);
+    const wr = page.getByRole('group', { name: 'Filter by position' }).getByRole('button', { name: /^WR,/ });
+    await wr.click();
+    await expect(wr).toHaveAttribute('aria-pressed', 'true');
+    await firstRow(page).click();
+    await expect(firstRow(page)).toHaveAttribute('aria-expanded', 'true');
+    const y = await atBottom(page);
+    expect(y).toBeGreaterThan(100);
+
+    await nav(page).getByRole('link', { name: 'Compare' }).click();
+    await expect(page).toHaveURL(/\/compare/);
+    await nav(page).getByRole('link', { name: 'Fantasy' }).click();
+    await expect(page).toHaveURL(/\/myteam$/);
+    await expect(wr).toHaveAttribute('aria-pressed', 'true');
+    await expect(firstRow(page)).toHaveAttribute('aria-expanded', 'true');
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(y - 5);
+    expect(await scrollY(page)).toBeLessThan(y + 5);
+  });
+
+  test('tapping Fantasy while on Fantasy scrolls to the top', async ({ page }) => {
+    await shortScreen(page);
+    await openMyTeam(page);
+    expect(await atBottom(page)).toBeGreaterThan(100);
+    await nav(page).getByRole('link', { name: 'Fantasy' }).click();
+    await expect.poll(() => scrollY(page)).toBe(0);
+    await expect(page).toHaveURL(/\/myteam$/);
+  });
+
+  test('the league sheet locks the page behind it and fits the screen', async ({ page }) => {
+    await openMyTeam(page);
+    await page.locator('[data-league-capsule]').click();
+    const sheet = page.getByRole('dialog', { name: 'Your leagues' });
+    await expect(sheet).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('hidden');
+    const h = await sheet.evaluate((el) => el.getBoundingClientRect().height);
+    expect(h).toBeLessThanOrEqual((page.viewportSize()?.height ?? 0) * 0.8 + 1);
   });
 });

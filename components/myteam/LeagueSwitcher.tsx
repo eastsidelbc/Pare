@@ -62,7 +62,7 @@ export function LeagueSheet({ open, onClose, leagues, activeId, formatLine, user
           Your leagues
         </div>
       }
-      style={{ maxWidth: 560, maxHeight: 'calc(var(--app-h, 100dvh) * 0.8)', paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}
+      style={{ maxWidth: 560, maxHeight: '80dvh', paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}
     >
       <ul className="min-h-0 flex-1 overflow-y-auto px-2" style={{ overscrollBehavior: 'contain' }}>
         {leagues.map((l) => {
