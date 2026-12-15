@@ -215,3 +215,94 @@ test('an open overlay locks the page behind it; closing it unlocks', async ({ pa
   await expect(firstLaunch).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('');
 });
+
+test.describe('Leaders on document scroll (phase 3)', () => {
+  const jump = (page: Page) => page.getByRole('navigation', { name: 'Jump to section' });
+  const headerBottom = (page: Page) => page.locator('header').first().evaluate((el) => el.getBoundingClientRect().bottom);
+
+  /** Opens Leaders; skips when ESPN gave no boards (the page is then too short to scroll). */
+  async function openLeaders(page: Page) {
+    await page.goto('/leaderboards');
+    await expect(jump(page)).toBeVisible();
+    test.skip((await page.locator('main section').count()) < 3, 'no leaderboard data');
+  }
+
+  test('the window scrolls, the header stays on screen, the last section clears the nav', async ({ page }) => {
+    await shortScreen(page);
+    await openLeaders(page);
+    const overflowY = await page.locator('main').evaluate((el) => getComputedStyle(el).overflowY);
+    expect(overflowY).toBe('visible');
+    expect(await atBottom(page)).toBeGreaterThan(0);
+    expect(await page.locator('header').first().evaluate((el) => el.getBoundingClientRect().top)).toBe(0);
+    const navTop = await nav(page).evaluate((el) => el.getBoundingClientRect().top);
+    const lastBottom = await page.locator('main section').last().evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(lastBottom).toBeLessThanOrEqual(navTop);
+    await expect(nav(page).getByRole('link', { name: 'Leaders' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('a jump lands the section below the sticky header and lights it; scrolling moves the light', async ({ page }) => {
+    await shortScreen(page);
+    await openLeaders(page);
+    await jump(page).getByRole('link', { name: 'Jump to Defense' }).click();
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(0);
+    await expect(jump(page).getByRole('link', { name: 'Jump to Defense' })).toHaveAttribute('aria-current', 'location');
+    const sectionTop = await page.locator('#lb-def').evaluate((el) => el.getBoundingClientRect().top);
+    expect(sectionTop).toBeGreaterThanOrEqual((await headerBottom(page)) - 1);
+
+    // Scrolling by hand (a key / touch / wheel unlocks the tap) back to the top lights the first
+    // section again. (Mobile WebKit in Playwright has no mouse wheel, so a key stands in.)
+    await page.evaluate(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }));
+      window.scrollTo(0, 0);
+    });
+    await expect.poll(() => scrollY(page)).toBe(0);
+    await expect(jump(page).getByRole('link').first()).toHaveAttribute('aria-current', 'location');
+  });
+
+  test('another tab and back → same spot, same fantasy mode, same open card', async ({ page }) => {
+    await shortScreen(page);
+    await openLeaders(page);
+    const ppg = page.getByRole('group', { name: 'Fantasy points' }).getByRole('button', { name: 'Points per game' });
+    const hasFantasy = (await ppg.count()) > 0;
+    if (hasFantasy) await ppg.click();
+    const more = page.locator('#lb-off').getByRole('button', { name: /show all/ }).first();
+    const hasMore = (await more.count()) > 0;
+    if (hasMore) await more.click();
+
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(500);
+    const y = await scrollY(page);
+
+    await nav(page).getByRole('link', { name: 'Compare' }).click();
+    await expect(page).toHaveURL(/\/compare/);
+    await nav(page).getByRole('link', { name: 'Leaders' }).click();
+    await expect(page).toHaveURL(/\/leaderboards$/);
+    if (hasFantasy) await expect(ppg).toHaveAttribute('aria-pressed', 'true');
+    if (hasMore) await expect(page.locator('#lb-off').getByRole('button', { name: /show top 5/ }).first()).toBeVisible();
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(y - 5);
+    expect(await scrollY(page)).toBeLessThan(y + 5);
+  });
+
+  test('tapping Leaders while on Leaders scrolls to the top', async ({ page }) => {
+    await shortScreen(page);
+    await openLeaders(page);
+    expect(await atBottom(page)).toBeGreaterThan(100);
+    await nav(page).getByRole('link', { name: 'Leaders' }).click();
+    await expect.poll(() => scrollY(page)).toBe(0);
+    await expect(page).toHaveURL(/\/leaderboards$/);
+  });
+
+  test('closing a long card that scrolled under the header brings its top back below the header', async ({ page }) => {
+    await shortScreen(page);
+    await openLeaders(page);
+    const card = page.locator('#lb-off h3').first().locator('..');
+    const more = card.getByRole('button', { name: /show all/ });
+    test.skip((await more.count()) === 0, 'board has 5 rows or fewer');
+    await more.click();
+    const less = card.getByRole('button', { name: /show top 5/ });
+    await less.scrollIntoViewIfNeeded();
+    expect(await card.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(await headerBottom(page));
+    await less.click();
+    await expect.poll(() => card.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual((await headerBottom(page)) - 1);
+  });
+});

@@ -2,14 +2,15 @@
  * JumpNav — the Leaders header jump capsule (FAN · OFF · DEF · ST · R) with a
  * "you are here" marker (client).
  *
- * Each link is a plain in-page anchor into the page's one scroll region (<main>).
+ * Each link is a plain in-page anchor; the document scrolls (PageShell), and the target lands
+ * below the sticky header via `html { scroll-padding-top: var(--header-h) }`.
  * The section you're reading wears the glass-toggle active look shared with the bottom
  * nav (sliding gold pill — `ActivePill` 'leaders-jump' — + gold-bright 700 label), and
  * it follows you as you scroll.
  *
- * How "current section" is decided: on scroll (passive, at most once per frame) take the
- * last section whose top has reached the top band of the scroll area; at the very bottom
- * the last section wins (Rookies can be too short to reach the top). Reads 5 rects per
+ * How "current section" is decided: on window scroll (passive, at most once per frame) take the
+ * last section whose top has reached the band under the sticky header; at the very bottom
+ * the last section wins (Rookies can be too short to reach the top; rule in `currentSection.ts`). Reads 5 rects per
  * frame, no state change unless the section actually changes — so the pill slides only
  * when the section changes, never per scroll frame (§9.8).
  *
@@ -25,6 +26,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LayoutGroup } from 'framer-motion';
 import ActivePill from '@/components/ui/ActivePill';
 import { GlassLabel, glassCapsule } from '@/components/ui/glassControl';
+import { currentSection } from './currentSection';
 
 export interface JumpLink {
   label: string;
@@ -32,7 +34,7 @@ export interface JumpLink {
   name: string;
 }
 
-/** A section counts as "current" once its top is within this many px of the scroll area's top. */
+/** A section counts as "current" once its top is within this many px of the header's bottom. */
 const ACTIVE_BAND_PX = 64;
 
 export default function JumpNav({ links }: { links: JumpLink[] }) {
@@ -42,29 +44,24 @@ export default function JumpNav({ links }: { links: JumpLink[] }) {
   linksRef.current = links;
   /** True between a link tap and the reader's next manual scroll. */
   const tapLockRef = useRef(false);
+  const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const sections = linksRef.current
       .map((l) => document.getElementById(l.id))
       .filter((el): el is HTMLElement => el !== null);
-    const scroller = sections[0]?.closest('main');
-    if (!scroller || sections.length === 0) return;
+    if (sections.length === 0) return;
+    const header = navRef.current?.closest('header');
+    const root = document.documentElement;
 
     let frame = 0;
     const update = () => {
       frame = 0;
       if (tapLockRef.current) return;
-      const top = scroller.getBoundingClientRect().top;
-      const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
-      let current = sections[0].id;
-      if (atBottom) {
-        current = sections[sections.length - 1].id;
-      } else {
-        for (const s of sections) {
-          if (s.getBoundingClientRect().top - top <= ACTIVE_BAND_PX) current = s.id;
-          else break;
-        }
-      }
+      const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
+      const atBottom = window.scrollY + window.innerHeight >= root.scrollHeight - 2;
+      const tops = sections.map((s) => s.getBoundingClientRect().top);
+      const current = sections[currentSection(tops, headerBottom, ACTIVE_BAND_PX, atBottom)].id;
       setActive((prev) => (prev === current ? prev : current));
     };
     const onScroll = () => {
@@ -75,14 +72,14 @@ export default function JumpNav({ links }: { links: JumpLink[] }) {
     };
 
     update();
-    scroller.addEventListener('scroll', onScroll, { passive: true });
-    scroller.addEventListener('wheel', unlock, { passive: true });
-    scroller.addEventListener('touchstart', unlock, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('wheel', unlock, { passive: true });
+    window.addEventListener('touchstart', unlock, { passive: true });
     window.addEventListener('keydown', unlock);
     return () => {
-      scroller.removeEventListener('scroll', onScroll);
-      scroller.removeEventListener('wheel', unlock);
-      scroller.removeEventListener('touchstart', unlock);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('wheel', unlock);
+      window.removeEventListener('touchstart', unlock);
       window.removeEventListener('keydown', unlock);
       if (frame) cancelAnimationFrame(frame);
     };
@@ -90,7 +87,7 @@ export default function JumpNav({ links }: { links: JumpLink[] }) {
 
   return (
     <LayoutGroup id="leaders-jump">
-      <nav aria-label="Jump to section" className="flex flex-none items-center rounded-full" style={glassCapsule}>
+      <nav ref={navRef} aria-label="Jump to section" className="flex flex-none items-center rounded-full" style={glassCapsule}>
         {links.map((l) => {
           const on = l.id === active;
           return (

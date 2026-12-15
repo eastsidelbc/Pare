@@ -1,6 +1,6 @@
 # Handoff: native navigation
 
-**Status (2026-12-15):** phases 0, 1 and **2** shipped. Phase 2 = route → tab map + tab memory + tab-tap rules (`lib/navigation/tabs.ts`, `BottomNav`), `usePlace` in `PageShell`, `useViewState`, `useScrollLock` in the 4 overlays, About / Privacy / Your Teams / error / 404 on `PageShell` + Back, glass nav pill (`docs/devnotes/2026-12-15-native-scroll-phase-2.md`). Earlier: Standings spike + floating pill (`e585e1b`, Kobe: "Smooth"). Still to check on device: home-screen app + iOS app (pill position), iPad, the glass pill (label contrast, scroll smoothness), tab return on Standings. Next: **phase 3 Leaders** (document scroll, `JumpNav` on the window, fantasy mode via `useViewState`, spot via `PageShell`), then 4 My Team → 5 Leans → 1b + 6 Home → 7 Compare (order in `DECISIONS.md`).
+**Status (2026-12-15):** phases 0, 1, 2 and **3** shipped. Phase 3 = Leaders on `PageShell` (document scroll), `JumpNav` on the window (rule in `currentSection.ts`), card collapse via `scroll-padding-top`, fantasy mode + open cards via `useViewState`, spot via `PageShell`, tap Leaders on Leaders → top (`docs/devnotes/2026-12-15-native-scroll-phase-3.md`). Phase 2 = route → tab map + tab memory + tab-tap rules, `usePlace`, `useViewState`, `useScrollLock`, pushed screens on `PageShell` + Back, glass nav pill (`docs/devnotes/2026-12-15-native-scroll-phase-2.md`). Earlier: Standings spike + floating pill (Kobe: "Smooth"). Still to check on device: home-screen app + iOS app (pill position), iPad, the glass pill (label contrast, scroll smoothness), tab return on Standings and Leaders, Leaders jump capsule while Safari's toolbar shrinks. Next: **phase 4 My Team** (document scroll; sticky filter row + pinned panel offset by `--header-h`; position filter via `useViewState`; `LeagueSwitcher` / `PinnedPanel` heights from `dvh`), then 5 Leans → 1b + 6 Home → 7 Compare (order in `DECISIONS.md`).
 
 **Done before this plan:**
 - Audit `05-bottom-gap-audit` (branch `audit/bottom-gap`, unmerged).
@@ -21,11 +21,13 @@
 2. ~~Phase 0: ADR, contract section in `design-system.md`, edit `CLAUDE.md:27` + `design-system.md:450`. Merge to `main` (docs only, no deploy).~~ done.
 3. ~~Phase 1: Standings spike~~ done (Kobe: go).
 4. ~~Phase 2: navigation foundations + pushed screens + glass pill~~ done.
-5. Phase 3 Leaders → 4 My Team → 5 Leans (batch A), then 1b + 6 Home → 7 Compare (batch B); 8–10 after, one branch each.
+5. ~~Phase 3 Leaders~~ done → 4 My Team → 5 Leans (batch A), then 1b + 6 Home → 7 Compare (batch B); 8–10 after, one branch each.
 
 **Notes for the next phases (from phase 2):**
 - Use the shared pieces only: `PageShell` (`ready` while data loads), `PageTitle`, `BackButton` (fallback defaults to the tab root), `useViewState('<screen>:<control>', …)`, `useScrollLock` (already in `BottomSheet`).
-- Tap-the-current-tab → scroll to top works on document-scroll pages only; each page gets it when it moves (add an e2e for it in phase 3 — Leaders is the first tab root on document scroll).
+- Tap-the-current-tab → scroll to top works on document-scroll pages only; each page gets it when it moves (Leaders has its e2e since phase 3; add one per tab root).
+- Anything that measures "the top of the scroll area" reads the sticky header (its `<header>` rect, or the root's `scroll-padding-top` = `--header-h`), never a walk up to an `overflow: auto` parent (phase 3: `JumpNav`, `LeaderCard`).
+- View state that changes the page's height (open cards, expanded rows) must be kept too, or the restored spot lands on different rows (phase 3 keeps Leaders' open cards).
 - Leans' `useKeepPlace` already reads the shared return mark (`lib/navigation/place.ts`); phase 5 swaps it for `usePlace` (pass `extra` / `onRestore` for "Show all lines").
 
 **Resume prompt:** see `PROMPT.md` (two batches: A = phases 2–5, B = 6–7 + final review; one fresh subagent per phase).

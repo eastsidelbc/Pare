@@ -13,7 +13,7 @@
 
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { LayoutGroup } from 'framer-motion';
 import type { LeaderBoard, LeaderRow } from '@/lib/leaders';
 import LeaderCard from './LeaderCard';
@@ -21,6 +21,7 @@ import CardGrid from '@/components/ui/CardGrid';
 import ActivePill from '@/components/ui/ActivePill';
 import { GlassLabel, glassCapsule } from '@/components/ui/glassControl';
 import { LEADER_GRID } from './grid';
+import { useViewState } from '@/lib/navigation/viewState';
 
 const DISPLAY_COUNT = 25;
 type Mode = 'total' | 'ppg';
@@ -31,7 +32,8 @@ const MODES: ReadonlyArray<{ id: Mode; label: string; long: string }> = [
 ];
 
 export default function FantasyBoards({ boards, label, id }: { boards: LeaderBoard[]; label: string; id?: string }) {
-  const [mode, setMode] = useState<Mode>('total');
+  // Kept for the session (navigation contract rule 6): leave Leaders and come back → same mode.
+  const [mode, setMode] = useViewState<Mode>('leaders:fantasy', 'total');
 
   // Min games for PPG — half the deepest player's game count (rounded up), so a
   // single big game can't crown someone. Early season this is naturally small.

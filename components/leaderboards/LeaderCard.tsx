@@ -14,13 +14,14 @@
 
 'use client';
 
-import { useRef, useState, type CSSProperties } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import { ChevronDown } from 'lucide-react';
 import type { LeaderBoard, LeaderRow } from '@/lib/leaders';
 import { TeamAbbr } from '@/components/standings/StandingsRow';
 import TeamIdentity from '@/components/ui/TeamIdentity';
 import { shortPlayerName } from '@/lib/playerName';
 import { normalizeTeamAbbr } from '@/lib/teams';
+import { useViewState } from '@/lib/navigation/viewState';
 
 const PREVIEW_COUNT = 5;
 const ROW_H = 32;
@@ -42,7 +43,8 @@ const ROW_STYLE: CSSProperties = {
 };
 
 export default function LeaderCard({ board }: { board: LeaderBoard }) {
-  const [expanded, setExpanded] = useState(false);
+  // Kept for the session (contract rule 6), so a return lands on the same page height + spot.
+  const [expanded, setExpanded] = useViewState(`leaders:open:${board.section}:${board.key}`, false);
   const cardRef = useRef<HTMLDivElement>(null);
 
   const all = board.leaders;
@@ -53,15 +55,17 @@ export default function LeaderCard({ board }: { board: LeaderBoard }) {
   // e.g. 1, 1, 3, 4, 5, 5, 7. Aligned to `all`.
   const ranks = all.map((r) => 1 + all.reduce((n, x) => (x.value > r.value ? n + 1 : n), 0));
 
-  // On collapse the card shrinks by up to 20 rows; if its top has scrolled out of
-  // view, bring it back so you land on the card you closed. Never scroll on expand.
+  // On collapse the card shrinks by up to 20 rows; if its top has scrolled under the sticky
+  // header, bring it back so you land on the card you closed (`scroll-padding-top` = the
+  // header's height, so `nearest` lands it just below). Never scroll on expand.
   const toggle = () => {
     const collapsing = expanded;
     setExpanded(!expanded);
     if (!collapsing) return;
     requestAnimationFrame(() => {
       const el = cardRef.current;
-      if (el && el.getBoundingClientRect().top < scrollPaneTop(el)) el.scrollIntoView({ block: 'nearest' });
+      const headerBottom = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      if (el && el.getBoundingClientRect().top < headerBottom) el.scrollIntoView({ block: 'nearest' });
     });
   };
 
@@ -117,15 +121,6 @@ export default function LeaderCard({ board }: { board: LeaderBoard }) {
       )}
     </div>
   );
-}
-
-/** Top edge of the scroll pane the card lives in (below the fixed header), else the window's. */
-function scrollPaneTop(el: HTMLElement): number {
-  for (let p = el.parentElement; p; p = p.parentElement) {
-    const { overflowY } = getComputedStyle(p);
-    if (overflowY === 'auto' || overflowY === 'scroll') return p.getBoundingClientRect().top;
-  }
-  return 0;
 }
 
 function Row({ row, rank }: { row: LeaderRow; rank: number }) {
