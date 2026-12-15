@@ -9,8 +9,8 @@
  * NEVER: `pm2 restart|reload|start|delete all`, `pm2 resurrect`, `pm2 kill`, `pm2 update`.
  *
  * Switching an app onto this file (a one-off, ~10 s blip): pm2 delete <name> && pm2 start
- * ecosystem.config.cjs --only <name> && pm2 save. Today `pare` uses this file; `pare-tunnel`
- * moves at the tunnel-credential rotation (phase 4), `leans-lab` the next time it's touched
+ * ecosystem.config.cjs --only <name> && pm2 save. `pare` and `pare-tunnel` use this file;
+ * `leans-lab` moves the next time it's touched
  * (starting it runs the weekly job right away).
  */
 /* eslint-disable @typescript-eslint/no-require-imports -- pm2 loads ecosystem files as CommonJS; require() is correct here */
@@ -69,7 +69,10 @@ module.exports = {
       name: 'pare-tunnel',
       cwd: REPO_DIR,
       script: '/opt/homebrew/bin/cloudflared',
-      args: `tunnel --config ${path.join(os.homedir(), '.cloudflared/pare.yml')} run`,
+      // Dashboard-managed tunnel (rotated 2026-11-20): pare.gg → http://127.0.0.1:4000 is set in
+      // Cloudflare One → Tunnels → Public hostnames. The token file is the secret (chmod 600, never
+      // in git or pm2 env). No cert.pem needed.
+      args: `tunnel --no-autoupdate run --token-file ${path.join(os.homedir(), '.cloudflared/pare-tunnel.token')}`,
       interpreter: 'none',
       autorestart: true,
       min_uptime: '30s',
@@ -92,6 +95,27 @@ module.exports = {
       },
       out_file: path.join(LOGS, 'leans-lab-out.log'),
       error_file: path.join(LOGS, 'leans-lab-error.log'),
+      merge_logs: true,
+      log_date_format: LOG_DATE,
+    },
+    {
+      // Prop price log (scripts/leans-price-log.ts --current): opening + current pregame prop lines
+      // for this week + next → ~/Pare/.cache/leans-price-log/<season>/w<week>.jsonl. Idempotent
+      // (only changes append), stops reading `current` at kickoff, regular season only.
+      // Mac time is Central: 11:00 · 14:00 · 18:00 on Sat / Sun / Mon / Tue / Thu — about an hour
+      // before the noon, late-afternoon and night kickoffs (Tue = next week's openers).
+      // Start once: pm2 start ecosystem.config.cjs --only leans-price-log && pm2 save (runs right away).
+      name: 'leans-price-log',
+      cwd: REPO_DIR,
+      script: 'scripts/leans-price-log.sh',
+      interpreter: 'bash',
+      cron_restart: '0 11,14,18 * * 0,1,2,4,6',
+      autorestart: false, // one run per cron tick, never looped
+      env: {
+        PATH: `${NODE_BIN_DIR}:${process.env.PATH ?? '/usr/bin:/bin'}`,
+      },
+      out_file: path.join(LOGS, 'leans-price-log-out.log'),
+      error_file: path.join(LOGS, 'leans-price-log-error.log'),
       merge_logs: true,
       log_date_format: LOG_DATE,
     },
