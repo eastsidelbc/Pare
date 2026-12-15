@@ -198,6 +198,8 @@ above still applies. If the permission check blocks a command, say which one and
 
 **Leans lab (Mac mini, weekly, since 2026-10-23):** defined in `ecosystem.config.cjs` (runs in `~/Pare`, Node 24; starting it runs the job right away); originally `pm2 start scripts/leans-lab.sh --name leans-lab --cron-restart "0 6 * * 2" --no-autorestart` then `pm2 save`. Tuesdays 06:00 it grades last week (champion = the live lean, challengers = frozen rules), re-learns, freezes ≤ 3 new challengers. Read `.cache/leans-lab/2026/scoreboard.md`; a "READY" rule goes live only after Kobe says yes. Manual run: `sh scripts/leans-lab.sh`. Pre-registration: `docs/plans/2026-10-23-leans-lab/preregistration.md`.
 
+**Prop price log (Mac mini):** pm2 `leans-price-log` (`ecosystem.config.cjs`, runs in `~/Pare`, cron `0 11,14,18 * * 0,1,2,4,6` Central, no autorestart — "stopped" between runs is normal). Logs ESPN's current regular-season week + next (opening + current pregame prop lines; idempotent, stops reading current at kickoff) to `.cache/leans-price-log/<season>/w<week>.jsonl`. Manual run: `sh scripts/leans-price-log.sh`; one week: `npx vite-node --config vitest.config.ts scripts/leans-price-log.ts <season> <week> [--dry-run]`.
+
 **iOS (Mac mini only, in `~/Pare-ios` — never `~/Pare`):** `open ios/Pare.xcodeproj` (build/run) · terminal build: `xcodebuild -project ios/Pare.xcodeproj -scheme Pare -destination "id=<UDID>" build` (UDIDs: `xcrun simctl list devices available`).
 
 ## Environment gotchas
