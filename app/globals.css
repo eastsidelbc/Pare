@@ -605,3 +605,6 @@ html:has(.doc-scroll) body {
 @media all and (display-mode: standalone) {
   html:has(.doc-scroll) { overscroll-behavior-y: contain; }
 }
+
+/* TEMPORARY (Safari bottom-strip test, 2026-12-15): `?nonav=1` (inline script in app/layout.tsx). */
+html[data-nonav] .bottom-nav { display: none; }

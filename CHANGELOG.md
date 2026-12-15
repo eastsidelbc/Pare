@@ -7,6 +7,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Temporary test switch `?nonav=1`** (2026-12-15, branch `debug/nonav-test`) — hides the bottom nav (e.g. `pare.gg/standings?nonav=1`) to check whether it is why iOS Safari keeps a solid strip under its toolbar on Standings. Removed after the test.
+  - See: `docs/devnotes/2026-12-15-nonav-safari-test.md`.
 - **Leans: weather on every prop card** (2026-12-15, branch `ui/prop-row-arrows`) — a strip at the top of each prop card (game screen + prop page) shows the stadium and the pregame forecast ("Lincoln Financial Field · Gusts 14 mph · 51° · 49% rain") or "Indoors · Ford Field". A fact only: no arrow, never moves a lean, gone once the game starts. **Prop price log runs on a schedule** (pm2 `leans-price-log`, Mac mini): this week + next, Sat / Sun / Mon / Tue / Thu at 11:00 · 14:00 · 18:00 Central.
   - See: `docs/devnotes/2026-12-15-prop-row-arrows.md`.
 - **Leans: prop pages for every position** (2026-12-14, branch `feat/all-position-props`) — RB (rush yds, carries, rush + rec, rec yds, anytime TD), WR and TE (receptions, rec yds, anytime TD) and QB (rush yds, pass yds, attempts, completions, pass TDs, INTs, anytime TD) props get their own checks page + card: corner badges (✓ / ⚠ with a lean; ▲ / ▼ for "Data only" and no-lean props, plus a "Data points" tally), last-6 game bars with the line, a Market card (book %, his rate, line move, nearby lines), and week-by-week tables that fit the phone. Anytime TD, QB passing and RB carries are "Data only" (numbers, never a lean) — so anytime-TD props no longer lean on the board. QB "allowed" numbers are the real QB totals. Lean math unchanged.

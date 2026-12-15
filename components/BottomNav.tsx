@@ -60,7 +60,7 @@ export default function BottomNav() {
   return (
     // Full-width, click-through wrapper — only the capsule inside captures taps.
     <div
-      className="fixed inset-x-0 bottom-0 z-40 flex justify-center pointer-events-none"
+      className="bottom-nav fixed inset-x-0 bottom-0 z-40 flex justify-center pointer-events-none"
       style={{ paddingBottom: 'var(--nav-bottom)' }}
     >
       <nav
