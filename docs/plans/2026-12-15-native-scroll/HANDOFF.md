@@ -1,6 +1,6 @@
 # Handoff: native navigation
 
-**Status (2026-12-15):** audit + plan written, nothing built. Branch `plan/native-scroll` (docs only), not merged.
+**Status (2026-12-15):** phase 0 done: ADR + contract (`design-system.md` §10) + CLAUDE.md rule merged to `main`. Next: phase 1 Standings spike.
 
 **Done before this plan:**
 - Audit `05-bottom-gap-audit` (branch `audit/bottom-gap`, unmerged).
@@ -18,7 +18,7 @@
 
 **Next steps:**
 1. ~~Kobe answers the pending decisions~~ done.
-2. Phase 0: ADR, contract section in `design-system.md`, edit `CLAUDE.md:27` + `design-system.md:450`. Merge to `main` (docs only, no deploy).
+2. ~~Phase 0: ADR, contract section in `design-system.md`, edit `CLAUDE.md:27` + `design-system.md:450`. Merge to `main` (docs only, no deploy).~~ done.
 3. Phase 1: new branch off `origin/main` → Standings spike → `npm run verify` → ship → Kobe checks on device → go / no-go.
 4. Phase 1b: Home quick wins (own branch).
 5. Phases 2–10 per the plan, one branch each.
