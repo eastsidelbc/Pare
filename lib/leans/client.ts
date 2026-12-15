@@ -3,13 +3,15 @@
  *
  * One in-memory copy per request key for `data.cacheTtlMs` (10 min, the server's
  * window), shared by every Leans screen in the session: list → game → prop →
- * back never refetches. A failed fetch is not cached (the next mount retries).
+ * back never refetches. A failed fetch is not cached (the next mount retries). An open tab
+ * re-asks for the bundle when you come back to it after that window (props grade game by game).
  * Only team abbreviations, event ids and week numbers go over the wire — no user data.
  */
 
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { isDataStale } from '@/lib/hooks/useRefreshOnReturn';
 import { reviveMatchups, type SerializedMatchup } from '@/lib/liveClient';
 import type { Matchup } from '@/lib/schedule';
 import { LEAN_CONFIG } from './config';
@@ -124,20 +126,44 @@ export function propsLoadState(s: { gamesStatus: 'loading' | 'ready' | 'empty'; 
 /**
  * The bundle for these teams. While a new team set loads, the previous bundle stays
  * on screen (league-wide parts are identical; only the players differ).
+ *
+ * Coming back to the tab / app after `data.cacheTtlMs` re-asks (the memo has expired by then),
+ * so props graded since show up — the old bundle stays on screen meanwhile. No polling (§9.8).
  */
 export function useLeansBundle(teams: readonly string[]): { bundle: LeansBundle | null; state: LoadState } {
   const key = teamsKey(teams);
   const [loaded, setLoaded] = useState<{ key: string; bundle: LeansBundle } | null>(null);
   const [failedKey, setFailedKey] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
+  const loadedAt = useRef(Date.now());
   useEffect(() => {
     let alive = true;
     fetchLeansBundle(key ? key.split(',') : [])
-      .then((bundle) => alive && setLoaded({ key, bundle }))
+      .then((bundle) => {
+        if (!alive) return;
+        loadedAt.current = Date.now();
+        setLoaded({ key, bundle });
+      })
       .catch(() => alive && setFailedKey(key));
     return () => {
       alive = false;
     };
-  }, [key]);
+  }, [key, round]);
+  useEffect(() => {
+    const onReturn = () => {
+      if (document.visibilityState !== 'visible' || !isDataStale(loadedAt.current, Date.now(), LEAN_CONFIG.data.cacheTtlMs)) return;
+      loadedAt.current = Date.now(); // one re-ask per return
+      setRound((r) => r + 1);
+    };
+    // `pageshow` covers iOS Safari restoring the page from its back/forward cache.
+    const onPageShow = (e: PageTransitionEvent) => e.persisted && onReturn();
+    document.addEventListener('visibilitychange', onReturn);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      document.removeEventListener('visibilitychange', onReturn);
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, []);
   const state: LoadState = loaded?.key === key ? 'ready' : failedKey === key ? 'error' : 'loading';
   return { bundle: loaded?.bundle ?? null, state };
 }

@@ -11,14 +11,14 @@
  * Doubtful stay and show their tag. The tag is TODAY's, so on a graded past week a player who played
  * that week stays (he went on IR later); one with no game that week and Out today is still dropped.
  * Sort inside the board: hit fraction → hits → kickoff → name → stat. Results (`statWeeks`, the
- * bundle's completedWeeks) are added to each row; they never change the order.
+ * bundle's completedWeeks, + its `live` week) are added to each row; they never change the order.
  */
 
 import type { EvaluatedProp } from './evaluate';
 import { isLean } from './autoProps';
 import { LEAN_CONFIG } from './config';
 import { gradeProp, type PropResult } from './grade';
-import type { PropSide, SavedProp } from './types';
+import type { LiveWeek, PropSide, SavedProp } from './types';
 
 export type BoardTier = 'strongest' | 'solid';
 export type BoardFilter = 'all' | 'over' | 'under';
@@ -75,9 +75,12 @@ const byKickoff = (a: BoardProp, b: BoardProp) => kickoffDiff(a, b) || byName(a,
 
 const sideOf = (e: EvaluatedProp): PropSide => (e.lean?.verdict === 'under' ? 'under' : 'over');
 
-/** `statWeeks` = weeks whose player stats are in (the bundle's `completedWeeks`); empty = grade nothing. */
-export function buildBoard(props: readonly EvaluatedProp[], kickoffs: ReadonlyMap<string, number>, statWeeks: readonly number[] = []): LeansBoard {
-  const leaning = props.filter(isLean).map((e) => ({ e, result: gradeProp(e, sideOf(e), statWeeks) }));
+/**
+ * `statWeeks` = weeks whose player stats are in (the bundle's `completedWeeks`); empty = grade nothing.
+ * `live` = the week being played, settled games only (the bundle's `live`).
+ */
+export function buildBoard(props: readonly EvaluatedProp[], kickoffs: ReadonlyMap<string, number>, statWeeks: readonly number[] = [], live?: LiveWeek): LeansBoard {
+  const leaning = props.filter(isLean).map((e) => ({ e, result: gradeProp(e, sideOf(e), statWeeks, live) }));
   // Out today only drops a row he didn't play (or that isn't graded yet) — history stays whole.
   const kept = leaning.filter(({ e, result }) => !isOut(e) || (result !== null && result.kind !== 'dnp'));
   const rows: BoardProp[] = kept.map(({ e, result }) => {

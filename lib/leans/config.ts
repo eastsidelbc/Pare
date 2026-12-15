@@ -115,6 +115,12 @@ export const LEAN_CONFIG = {
     maxTeams: 32,
     /** Weeks shown in the player screen's week cells, counting the game week. */
     weekCells: 5,
+    /**
+     * The current week's props grade once their game is final AND this long after kickoff (a game
+     * runs ~3h05 → grades ~25 min after a normal final; OT / delayed games grade at the final).
+     * Stateless: no visit, restart or deploy changes when a game grades (Kobe, 2026-12-15).
+     */
+    liveGradeAfterKickoffMs: 3.5 * 60 * 60 * 1000,
   },
 } as const;
 

@@ -8,7 +8,8 @@ import { buildBoard, filterBoard, gameLabel, isOut, propsByGame, propsPerGame, s
 import { LEAN_CONFIG } from '../config';
 import type { EvaluatedProp } from '../evaluate';
 import type { InjuryTag } from '@/lib/myteam/types';
-import type { PlayerGame, PropSide, PropStat } from '../types';
+import { weekRecord } from '../grade';
+import type { LiveWeek, PlayerGame, PropSide, PropStat } from '../types';
 
 interface Spec {
   id: string;
@@ -155,6 +156,32 @@ describe('board results (past weeks)', () => {
   it('ranking is unchanged by results (a miss keeps its place)', () => {
     const b = buildBoard([ep({ id: 'miss', name: 'Al', played: [wk11(0)] }), ep({ id: 'hit', name: 'Bo', played: [wk11(9)] })], KO, [11]);
     expect(b.strongest.map((r) => r.e.prop.id)).toEqual(['miss', 'hit']);
+  });
+});
+
+describe('board results — the week being played (bundle.live)', () => {
+  const wk11 = (rec: number): PlayerGame => ({ week: 11, opp: 'LAC', rush_yd: 0, rec, rec_yd: 0, rush_td: 0, rec_td: 0 });
+  const props = () => [ep({ id: 'a', name: 'Al' }), ep({ id: 'b', name: 'Bo', hits: 3 }), ep({ id: 'o', name: 'Out Guy', injury: 'O' })];
+  const live = (games: Record<string, PlayerGame>, teams = ['NYJ', 'LAC']): LiveWeek => ({ week: 11, teams, games });
+
+  it('live undefined: counts and results exactly as before', () => {
+    const before = buildBoard(props(), KO, [1, 2, 3]);
+    const same = buildBoard(props(), KO, [1, 2, 3], undefined);
+    expect(same.counts).toEqual(before.counts);
+    expect([...same.strongest, ...same.solid].every((r) => r.result === null)).toBe(true);
+  });
+
+  it('settled game: rows graded, counted in the week record; Out today + no line still dropped', () => {
+    const b = buildBoard(props(), KO, [1, 2, 3], live({ 'pl-Al': wk11(5) }));
+    const rows = [...b.strongest, ...b.solid];
+    expect(rows.map((r) => [r.e.prop.id, r.result?.kind])).toEqual([['a', 'hit'], ['b', 'dnp']]);
+    expect(b.counts.excludedOut).toBe(1);
+    expect(weekRecord(rows.map((r) => r.result), []).props).toEqual({ hit: 1, miss: 0, push: 0, dnp: 1, graded: 2 });
+  });
+
+  it('game not settled yet → ungraded', () => {
+    const b = buildBoard(props(), KO, [1, 2, 3], live({ 'pl-Al': wk11(5) }, ['BUF', 'MIA']));
+    expect([...b.strongest, ...b.solid].every((r) => r.result === null)).toBe(true);
   });
 });
 

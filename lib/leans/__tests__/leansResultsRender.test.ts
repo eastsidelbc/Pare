@@ -86,7 +86,7 @@ describe('week record card', () => {
     const html = render(createElement(WeekRecordCard, { week: 7, record: weekRecord([], [{ line: 'total', kind: 'miss', text: '51' }]), first: 'games' }));
     expect(html.indexOf('Week 7 · Game leans')).toBeGreaterThan(-1);
     expect(html).toContain('>—<');
-    expect(html).toContain('after the week’s stats are in');
+    expect(html).toContain('after each game ends');
   });
 });
 
