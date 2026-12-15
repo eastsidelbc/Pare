@@ -132,7 +132,7 @@ describe('RB receptions prop, no lean', () => {
     expect(html).toContain('Points over.');
     expect(html).toContain('Points under.');
     expect(html).toMatch(/data-line-text[^>]*>O\/U 1\.5</);
-    expect(html).toContain('Data points: 6 ▲ · 1 ▼ · not tested'); // + implied points (the page has the pregame line)
+    expect(html).toContain('6 of 7 data points point over · not tested'); // + implied points (the page has the pregame line)
     expect(html).not.toMatch(/leans over/i);
     expect(html).toContain('data-legend');
     expect(html).not.toContain('Checks split');

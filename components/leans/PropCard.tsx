@@ -14,8 +14,11 @@
  * Round 03 (2026-12-13): the fantasy tier bars are off every card (`tier` = the old detail page
  * only). Round 04: markets with a checks config (`checks`) get the shared look — "O/U X" when there
  * is no lean, the "Data only" chip (+ "Book X% · Scored in Y%" on yes / no props), the data-points
- * tally, game-log bars + the line in place of the hit dots, and the 4 preview lines with corner
- * badges in place of the why-stats box. Markets without a config keep today's card.
+ * tally, game-log bars + the line in place of the hit dots, and the 4 preview lines in place of the
+ * why-stats box. Markets without a config keep today's card.
+ * 2026-12-14 (plan docs/plans/2026-12-14-prop-row-arrows.md, mockup "A + weather"): a weather
+ * strip on top (pregame fact), the data-points tally becomes an over / under split block under the
+ * header (green ▲ % · red ▼ % · bar · caption), row icons on the right.
  */
 
 import type { ReactNode } from 'react';
@@ -26,7 +29,8 @@ import { TeamAbbr } from '@/components/standings/StandingsRow';
 import { allowsText } from '@/lib/leans/copy';
 import type { EvaluatedProp, WhyRow } from '@/lib/leans/evaluate';
 import { PROP_STAT_LABEL } from '@/lib/leans/format';
-import type { PropChecks } from '@/lib/leans/propChecks';
+import type { DirWords, PropChecks, Tally } from '@/lib/leans/propChecks';
+import type { WeatherFact } from '@/lib/leans/weather';
 import { pct } from '@/lib/leans/format';
 import { CheckRows } from './CheckRows';
 import GameLogBars from './GameLogBars';
@@ -35,6 +39,7 @@ import LeanPill from './LeanPill';
 import PropLine from './PropLine';
 import { circlePlayer, propHref } from './propLinks';
 import TierBars from './TierBars';
+import WeatherStrip from './WeatherStrip';
 import { Bolded, LABEL9, WhyList } from './ui';
 
 function pillFor(e: EvaluatedProp) {
@@ -66,9 +71,39 @@ export interface PropBodyProps {
   checks?: PropChecks | null;
   /** Yes / no props: the book's implied chance of "yes" (null = unpriced → hidden). */
   book?: number | null;
+  /** Pregame weather / "Indoors" strip on top (null = hidden). */
+  weather?: WeatherFact | null;
 }
 
-/** The pill / chip row of a checks prop (+ the tally on line 2). */
+const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+
+/**
+ * The over / under split (data-only + no-lean props): green ▲ % · red ▼ % · bar · caption.
+ * Shape + words carry the meaning too (▲ / ▼, "Over" / "Under"), never color alone. Not tested,
+ * never a lean — the caption says so.
+ */
+function TallySplit({ tally, words }: { tally: Tally; words: DirWords }) {
+  const down = 100 - tally.upPct;
+  return (
+    <div data-tally className="flex flex-col" style={{ gap: 6, padding: '10px 10px 9px', borderRadius: 10, background: 'var(--nav-bg)', border: '1px solid var(--hairline)', lineHeight: 'normal' }}>
+      {tally.total > 0 && (
+        <>
+          <div className="flex items-baseline justify-between tabular-nums" style={{ gap: 8, fontSize: 13, fontWeight: 800 }}>
+            <span data-split-up style={{ color: 'var(--green)' }}>{`▲ ${cap(words.up)} ${tally.upPct}%`}</span>
+            <span data-split-down style={{ color: 'var(--red)' }}>{`${cap(words.down)} ${down}% ▼`}</span>
+          </div>
+          <div aria-hidden className="flex overflow-hidden" style={{ height: 8, gap: 2, borderRadius: 999, background: 'var(--matchup-track)' }}>
+            {tally.upPct > 0 && <div style={{ width: `${tally.upPct}%`, background: 'var(--green)' }} />}
+            {down > 0 && <div style={{ width: `${down}%`, background: 'var(--red)' }} />}
+          </div>
+        </>
+      )}
+      <p style={{ margin: 0, fontSize: 11, fontWeight: 600, color: 'var(--subtext)' }}>{tally.text}</p>
+    </div>
+  );
+}
+
+/** The over / under split (no lean only) + the pill / chip row of a checks prop. */
 function ChecksTop({ e, checks, book }: { e: EvaluatedProp; checks: PropChecks; book: number | null }) {
   const sum = hitSummary(e);
   const top = checks.top;
@@ -79,8 +114,9 @@ function ChecksTop({ e, checks, book }: { e: EvaluatedProp; checks: PropChecks; 
     </span>
   );
   return (
-    <div className="flex flex-col" style={{ gap: 6, lineHeight: 'normal' }}>
-      <div className="flex flex-wrap items-center" style={{ gap: 10 }}>
+    <>
+      {checks.tally && <TallySplit tally={checks.tally} words={checks.dirWords} />}
+      <div className="flex flex-wrap items-center" style={{ gap: 10, lineHeight: 'normal' }}>
         {top.kind === 'data' ? (
           <>
             <span data-data-only className="inline-flex">
@@ -106,16 +142,11 @@ function ChecksTop({ e, checks, book }: { e: EvaluatedProp; checks: PropChecks; 
           </>
         )}
       </div>
-      {checks.tally && (
-        <p data-tally style={{ margin: 0, fontSize: 12, fontWeight: 600, color: 'var(--subtext)' }}>
-          {checks.tally.text}
-        </p>
-      )}
-    </div>
+    </>
   );
 }
 
-export function PropBody({ e, why, children, nameHref, tier = false, checks = null, book = null }: PropBodyProps) {
+export function PropBody({ e, why, children, nameHref, tier = false, checks = null, book = null, weather = null }: PropBodyProps) {
   const { prop } = e;
   const pill = pillFor(e);
   const sum = hitSummary(e);
@@ -148,6 +179,7 @@ export function PropBody({ e, why, children, nameHref, tier = false, checks = nu
   const headStyle = { gap: 10, lineHeight: 'normal' } as const;
   return (
     <>
+      {weather && <WeatherStrip fact={weather} />}
       {nameHref ? (
         <Link href={nameHref} className="flex items-center touch-optimized active:opacity-80" style={headStyle}>
           {head}
@@ -185,10 +217,10 @@ export function PropBody({ e, why, children, nameHref, tier = false, checks = nu
 
 export const PROP_CARD_STYLE = { ...LIST_CARD, padding: 12, gap: 12 } as const;
 
-export default function PropCard({ e, why, checks = null, book = null }: { e: EvaluatedProp; why: readonly WhyRow[]; checks?: PropChecks | null; book?: number | null }) {
+export default function PropCard({ e, why, checks = null, book = null, weather = null }: { e: EvaluatedProp; why: readonly WhyRow[]; checks?: PropChecks | null; book?: number | null; weather?: WeatherFact | null }) {
   return (
     <Link href={propHref(e.prop.id)} data-prop-card className="flex flex-col touch-optimized active:opacity-90" style={PROP_CARD_STYLE}>
-      <PropBody e={e} why={why} checks={checks} book={book} />
+      <PropBody e={e} why={why} checks={checks} book={book} weather={weather} />
     </Link>
   );
 }

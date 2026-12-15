@@ -38,7 +38,7 @@ describe('parseMarket — upcoming DAL @ PHI', () => {
     expect(m?.keySpread).toBe('none');
     expect(m?.keyTotal).toBe('near');
     expect(m?.weather).toEqual({ tempF: 59, gustMph: 12, precipPct: 0 });
-    expect(m?.venue).toEqual({ name: 'Lincoln Financial Field', turf: false });
+    expect(m?.venue).toEqual({ name: 'Lincoln Financial Field', turf: false, indoor: null });
   });
 });
 

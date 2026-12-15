@@ -21,6 +21,7 @@ import type { RatingWindow } from '@/lib/myteam/types';
 import { DEFAULT_DEFENSE_METRICS, DEFAULT_OFFENSE_METRICS } from '@/lib/metricsConfig';
 import { buildGameProps, evaluateAutoProp } from '@/lib/leans/autoProps';
 import { useGameMarket, useLeansBundle, useWeekPropLines, weekOfGameId } from '@/lib/leans/client';
+import { weatherFact } from '@/lib/leans/weather';
 import { propWhy } from '@/lib/leans/evaluate';
 import { PROP_STAT_LABEL } from '@/lib/leans/format';
 import { gradeProp } from '@/lib/leans/grade';
@@ -153,14 +154,15 @@ export default function PropScreen({ propId }: { propId: string }) {
       </ExpandRow>
     </>
   );
+  const weather = weatherFact(market, !matchup || matchup.state !== 'pre');
   const top = result && <PropResultBar result={result} leaned={leaned} side={e.prop.side} line={e.prop.line} stat={e.prop.stat} />;
 
   return (
     <LeansShell header={header} twoColumn={checksLayout}>
       {checksLayout ? (
-        <PropChecksView e={e} checks={checks} market={marketData} loading={state === 'loading'} top={top} below={below} />
+        <PropChecksView e={e} checks={checks} market={marketData} weather={weather} loading={state === 'loading'} top={top} below={below} />
       ) : (
-        <PropDetailView e={e} why={why} loading={state === 'loading'} data={data} top={top} below={below} />
+        <PropDetailView e={e} why={why} loading={state === 'loading'} data={data} top={top} below={below} weather={weather} />
       )}
     </LeansShell>
   );

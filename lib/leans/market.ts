@@ -30,7 +30,8 @@ export interface GameMarket {
   keySpread: KeyNumberHit;
   keyTotal: KeyNumberHit;
   weather: { tempF: number | null; gustMph: number | null; precipPct: number | null } | null;
-  venue: { name: string; turf: boolean | null } | null;
+  /** `indoor` from ESPN Core `/venues/{id}` (the summary doesn't carry it); null = unknown. */
+  venue: { name: string; turf: boolean | null; indoor?: boolean | null } | null;
   /** ESPN's own model (matchup predictor / FPI): win chance 0–1 + projected home margin. ESPN's, not Pare's. */
   model?: { away: number; home: number; homeMargin: number | null } | null;
 }
@@ -56,7 +57,7 @@ export function parseModel(p: EspnPredictor | null | undefined): GameMarket['mod
 
 export interface EspnGameInfo {
   gameInfo?: {
-    venue?: { fullName?: string; grass?: boolean };
+    venue?: { id?: string; fullName?: string; grass?: boolean };
     weather?: { temperature?: number; gust?: number; precipitation?: number };
   };
 }
@@ -72,11 +73,11 @@ export function parseLine(raw: string | undefined): number | null {
 
 const finite = (n: number | undefined) => (typeof n === 'number' && Number.isFinite(n) ? n : null);
 
-export function parseMarket(odds: EspnCoreOdds | null | undefined, info: EspnGameInfo | null | undefined): GameMarket | null {
+export function parseMarket(odds: EspnCoreOdds | null | undefined, info: EspnGameInfo | null | undefined, indoor: boolean | null = null): GameMarket | null {
   const book = pregameBook(odds);
   const v = info?.gameInfo?.venue;
   const w = info?.gameInfo?.weather;
-  const venue = v?.fullName ? { name: v.fullName, turf: typeof v.grass === 'boolean' ? !v.grass : null } : null;
+  const venue = v?.fullName ? { name: v.fullName, turf: typeof v.grass === 'boolean' ? !v.grass : null, indoor } : null;
   const weather = w ? { tempF: finite(w.temperature), gustMph: finite(w.gust), precipPct: finite(w.precipitation) } : null;
   if (!book) return venue || weather ? emptyMarket(venue, weather) : null;
 

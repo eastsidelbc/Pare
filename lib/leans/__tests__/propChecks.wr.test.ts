@@ -193,7 +193,7 @@ describe('WR receptions, no lean (Deebo 2.5): ▲ / ▼ + a tally, "O/U"', () =>
       ['fact', 'down', 'down', 'up'],
       ['up', 'fact'],
     ]);
-    expect(c.tally?.text).toBe('Data points: 4 ▲ · 2 ▼ · not tested');
+    expect(c.tally?.text).toBe('4 of 6 data points point over · not tested');
     expect(c.split).toBeNull();
     expect(c.bars.bars.map((b) => b.hit)).toEqual([false, true, false, true, true, true]);
   });
@@ -302,7 +302,7 @@ describe('WR rec yds, no lean (Mike Evans 56.5, WR1)', () => {
       ['fact', 'down', 'down', 'up'],
       ['fact', 'down'],
     ]);
-    expect(c.tally?.text).toBe('Data points: 1 ▲ · 4 ▼ · not tested');
+    expect(c.tally?.text).toBe('4 of 5 data points point under · not tested');
     expect(barsOf(c, 'receivers')?.find((b) => b[3])?.[0]).toBe('WR1s');
     expect(c.def?.rows[0].who).toEqual({ value: 52, over: false, name: 'Rashee Rice' });
   });
@@ -367,7 +367,7 @@ describe('WR anytime TD — Deebo Samuel (Data only, one-way, unpriced in 2026)'
     ]);
   });
   it('tally: one vote per idea (season + last-6 TDs allowed vote once), facts never count, TD words', () => {
-    expect(c.tally).toEqual({ up: 0, down: 3, text: 'Data points: 0 ▲ · 3 ▼ (▲ = toward scoring) · not tested' });
+    expect(c.tally).toEqual({ up: 0, down: 3, total: 3, upPct: 0, text: '3 of 3 data points point against · not tested' });
     expect(c.tally?.text).not.toMatch(/lean/i);
   });
   it('chart: LAR vs all WRs · TDs / game (season vs last 6, league tick)', () => {

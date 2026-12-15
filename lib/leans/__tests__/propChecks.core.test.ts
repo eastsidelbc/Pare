@@ -262,12 +262,25 @@ describe('tally', () => {
       { kind: 'claim', idea: 'snaps', dir: 'up' },
     ]);
     expect([t.up, t.down]).toEqual([2, 1]);
-    expect(t.text).toBe('Data points: 2 ▲ · 1 ▼ · not tested');
+    expect(t.text).toBe('2 of 3 data points point over · not tested');
   });
   it('TD / INT words name ▲; never "leans"', () => {
-    expect(tallyOf([{ kind: 'claim', idea: 'a', dir: 'up' }], DIR_WORDS.td).text).toBe('Data points: 1 ▲ · 0 ▼ (▲ = toward scoring) · not tested');
-    expect(tallyOf([], DIR_WORDS.int).text).toBe('Data points: 0 ▲ · 0 ▼ (▲ = toward an INT) · not tested');
+    expect(tallyOf([{ kind: 'claim', idea: 'a', dir: 'up' }], DIR_WORDS.td).text).toBe('1 of 1 data points point toward scoring · not tested');
+    expect(tallyOf([], DIR_WORDS.int).text).toBe('No data points point either way · not tested');
     expect(tallyOf([{ kind: 'claim', idea: 'a', dir: 'up' }]).text).not.toMatch(/lean/i);
+  });
+  it('percent split: rounded, ties and zero worded', () => {
+    const t = tallyOf([
+      { kind: 'claim', idea: 'a', dir: 'up' },
+      { kind: 'claim', idea: 'b', dir: 'down' },
+      { kind: 'claim', idea: 'c', dir: 'down' },
+    ]);
+    expect([t.total, t.upPct]).toEqual([3, 33]);
+    expect(t.text).toBe('2 of 3 data points point under · not tested');
+    const tie = tallyOf([{ kind: 'claim', idea: 'a', dir: 'up' }, { kind: 'claim', idea: 'b', dir: 'down' }], DIR_WORDS.td);
+    expect(tie.upPct).toBe(50);
+    expect(tie.text).toBe('Split evenly: 1 toward scoring · 1 against · not tested');
+    expect(tallyOf([]).upPct).toBe(0);
   });
 });
 
@@ -577,7 +590,7 @@ describe('buildChecks: a "Data only" TD config', () => {
     const states = c?.groups[0].rows.map((r) => r.state);
     expect(states?.[2]).toBe('fact');
     expect((c?.tally?.up ?? 0) + (c?.tally?.down ?? 0)).toBeLessThanOrEqual(1);
-    expect(c?.tally?.text).toMatch(/\(▲ = toward scoring\) · not tested$/);
+    expect(c?.tally?.text).toMatch(/(toward scoring|against|either way) · not tested$/);
     expect(c?.split).toBeNull();
   });
   it('renders on a card: "Data only" chip, Book %, the tally, O/U 0.5, count bars', () => {

@@ -79,7 +79,7 @@ describe('RB rush yds (Corum 76.5, real) — no lean', () => {
     expect(c.top).toEqual({ kind: 'none' });
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 76.5' });
     // SF season + last 6 = one idea ("defAllow"), so 7 votes from 8 claims.
-    expect(c.tally?.text).toBe('Data points: 4 ▲ · 3 ▼ · not tested');
+    expect(c.tally?.text).toBe('4 of 7 data points point over · not tested');
     expect(c.split).toBeNull();
   });
   it('preview: avg · SF allowance (season + last 6 agree → ▼) · game script · carries trend', () => {
@@ -195,7 +195,7 @@ describe('RB rush attempts (Corum 17.5, real) — Data only', () => {
     expect(c.top).toEqual({ kind: 'data', yes: null });
     expect(c.leanSide).toBeNull();
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 17.5' });
-    expect(c.tally?.text).toBe('Data points: 3 ▲ · 2 ▼ · not tested');
+    expect(c.tally?.text).toBe('3 of 5 data points point over · not tested');
     expect(c.dataNote).toBe('Not tested yet: sandbox test planned.');
   });
   it('preview: avg carries · RB carries vs SF · carry share · team carries (3 × 4 = his expected carries)', () => {
@@ -265,7 +265,7 @@ describe('RB rush + rec yds (Corum 96.5, real) — no lean', () => {
     expect(c.mode).toBe('lean');
     expect(e.lean?.verdict).toBe('none');
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 96.5' });
-    expect(c.tally?.text).toBe('Data points: 2 ▲ · 3 ▼ · not tested');
+    expect(c.tally?.text).toBe('3 of 5 data points point under · not tested');
   });
   it('preview: avg total · SF season only · touch share · SF last 6 (the key line)', () => {
     expect(preview(c)).toEqual([
@@ -342,7 +342,7 @@ describe('RB rec yds (Corum 15.5, real) — the receptions page in yards, no lea
     expect(c.mode).toBe('lean');
     expect(e.lean?.verdict).toBe('none');
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 15.5' });
-    expect(c.tally?.text).toBe('Data points: 4 ▲ · 3 ▼ · not tested');
+    expect(c.tally?.text).toBe('4 of 7 data points point over · not tested');
   });
   it('preview: avg (2 of 4 over → no way) · SF allows (fact) · snaps · key = yds after catch / catch', () => {
     expect(preview(c)).toEqual([
@@ -431,7 +431,7 @@ describe('RB anytime TD (Corum, real) — Data only, yes / no', () => {
       [12, 1, true],
       [13, 0, false],
     ]);
-    expect(c.tally?.text).toBe('Data points: 4 ▲ · 2 ▼ (▲ = toward scoring) · not tested');
+    expect(c.tally?.text).toBe('4 of 6 data points point toward scoring · not tested');
     expect(c.dataNote).toBe('One-way price: no over / under.');
   });
   it('preview: scored in · SF RB TDs allowed · red-zone carry share · key = implied points (goal-line carries: no data)', () => {
@@ -505,7 +505,7 @@ describe('render (real fixture)', () => {
     expect(html).toContain('RB rush yds checks');
     expect(html).toContain('data-badge="up"');
     expect(html).toContain('data-badge="down"');
-    expect(html).toContain('Data points: 4 ▲ · 3 ▼ · not tested');
+    expect(html).toContain('4 of 7 data points point over · not tested');
     expect(html).toMatch(/data-line-text[^>]*>O\/U 76\.5</);
     expect(html).toContain('LAR backfield · share of carries, last 3');
     expect(html).toContain('data-checks-weeks');
