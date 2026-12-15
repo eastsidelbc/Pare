@@ -14,10 +14,13 @@
 - **Main folder:** `C:\Users\Soy\Documents\Repos\Pare` has another session's uncommitted Leans work. **Don't switch or touch it.**
 - **Findings:** `AUDIT.md` · **Plan:** `docs/plans/2026-12-15-native-scroll.md` · **Open questions:** `DECISIONS.md` → "Pending"
 
+**Decisions:** all approved 2026-12-15 (`DECISIONS.md`). Home must return exactly where you left, with no replayed animations and no empty area on fast scrolls (phase 1b).
+
 **Next steps:**
-1. Kobe answers the pending decisions (1 = rule change + ADR is the blocker).
+1. ~~Kobe answers the pending decisions~~ done.
 2. Phase 0: ADR, contract section in `design-system.md`, edit `CLAUDE.md:27` + `design-system.md:450`. Merge to `main` (docs only, no deploy).
 3. Phase 1: new branch off `origin/main` → Standings spike → `npm run verify` → ship → Kobe checks on device → go / no-go.
-4. Phases 2–10 per the plan, one branch each.
+4. Phase 1b: Home quick wins (own branch).
+5. Phases 2–10 per the plan, one branch each.
 
 **Resume prompt:** see `PROMPT.md`.

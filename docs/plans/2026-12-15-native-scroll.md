@@ -55,6 +55,7 @@ This becomes a new section in `docs/design-system.md` (the single source) and is
 
 0. **Rules + ADR (docs only).** `docs/adr/2026-12-15-native-navigation.md`; the contract as a new `docs/design-system.md` section; edit `CLAUDE.md:27` and `design-system.md:450` in place; vault brain doc only if Kobe says so. Merge to `main` (docs only: pull on the Mac, no deploy).
 1. **Spike: Standings on document scroll.** `PageShell` (document mode), the `:has()` gate, `--header-h` + `scroll-padding-top`, sticky header, `BackButton` (Standings is a pushed screen), view toggle `window.scrollTo`. Device check: Safari toolbar collapses · status-bar tap to top · PWA fills on 10 cold launches · iOS app · iPad portrait + landscape · back button. **Go / no-go for the whole plan.**
+   - **1b. Home quick wins** (Claude's recommendation; they don't need document scroll, so they ship right after the spike, own branch): cards animate in only the first time they appear, never on a return (AUDIT C5); neighbor weeks load ahead in the background so a fast scroll never reaches an empty area (AUDIT C6).
 2. **Navigation foundations + pushed screens.** Route → tab map, tab memory + tab-tap rules in `BottomNav`, `usePlace`, `useScrollLock` in the 4 overlays. Move About, Privacy, Your Teams, error pages to `PageShell` + `BackButton`. Standings keeps its view and spot.
 3. **Leaders.** Document scroll; `JumpNav` on the window; `LeaderCard` jump via `scroll-padding`; fantasy mode kept; spot kept.
 4. **My Team.** Document scroll; sticky filter row and pinned panel offset by `--header-h`; position filter kept; `LeagueSwitcher` / `PinnedPanel` heights from `dvh`.
@@ -85,6 +86,10 @@ This becomes a new section in `docs/design-system.md` (the single source) and is
   - Unit tests: route → tab map, tab memory, `titleBarBack`, `usePlace` restore rules.
 - **Device (Kobe):** iPhone Safari, PWA cold launches, iOS app, iPad portrait + landscape.
 - **Docs:** CHANGELOG bullet + dev note per phase; `HANDOFF.md` updated.
+
+## Later (Kobe wants to try after this plan)
+
+- **Shrinking nav pill:** Pare's bottom nav shrinks on scroll down and returns on scroll up, like the iOS 26 tab bar in Swift apps. Needs document scroll first (this plan), then a mockup round.
 
 ## Out of scope
 

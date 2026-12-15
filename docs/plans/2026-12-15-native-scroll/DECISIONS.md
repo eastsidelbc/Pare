@@ -7,7 +7,11 @@
 - **2026-12-15 · No load-everything splash.** Kobe proposed loading all data at launch behind an indicator. Claude pushed back: slower first screen, battery and data, stale by the time you look, more ESPN calls, and it doesn't fix the scroll spot; native tab apps load a tab once and keep it in memory. Kobe: "your way is better". → Keep each tab's data for the session, skeleton on first visit, idle warm-up after the first screen. (Plan rule 7–8, phase 8.)
 - **2026-12-15 · Scope widened:** Kobe: "a lot of code is stacked on other code with logic and behavior conflicting… there should be a whole global rule." → Audit (`AUDIT.md`) + one navigation contract (plan). **Still not approval to build.**
 
-## Pending (Claude's recommendation first; ask Kobe)
+- **2026-12-15 · All 14 recommendations below approved** ("Approve recs, Standings first"). Order: phase 0 (ADR + rules) → phase 1 Standings spike. Each later phase still gets Kobe's device check.
+- **2026-12-15 · Which bar shrinks:** Safari's toolbar only, for now. **Later:** experiment with Pare's nav pill shrinking on scroll like the iOS 26 Swift tab bar (plan "Later").
+- **2026-12-15 · Home return:** land **exactly where you left** (same week, spot, open game), instantly, no reload look. Kobe sees cards animate in again and a dark "has to load" area on fast scrolls: "everything should be seamless, load fast" → AUDIT C5, C6, plan phase 1b.
+
+## Approved 2026-12-15 (kept for the record; Claude's recommendation shown)
 
 1. **Rule change + ADR.** Replace "only the content region scrolls, no full-page scroll, no bounce" (`CLAUDE.md:27`, `design-system.md:450`) with the navigation contract; ADR `docs/adr/2026-12-15-native-navigation.md`. **Rec: yes.** Blocker: architecture change.
 2. **Spike page.** **Rec: Standings** (least scroll code; also tests the back button).

@@ -10,4 +10,4 @@ Read, in order:
 
 Goal: make Pare move like a native tab app on pare.gg, the PWA and the iOS app: document scroll (Safari toolbar collapses, screen fills), and one navigation contract (tabs keep spot, filters and data; every pushed screen has a back button; shared pieces instead of per-page logic). Remove workarounds instead of adding them.
 
-First, ask me the pending decisions in DECISIONS.md, starting with #1 (the rule change and ADR). Change no app code until I answer. After that: phase 0 (ADR + rules, docs only), then the phase 1 Standings spike on a new branch off origin/main, then `npm run verify`, then ship. I check on device.
+All decisions are approved (DECISIONS.md, 2026-12-15). Do phase 0 (ADR + rules, docs only; merge to main, no deploy), then the phase 1 Standings spike on a new branch off origin/main, then `npm run verify`, then ship. I check on device. Phase 1b (Home quick wins) comes right after.

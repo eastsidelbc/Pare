@@ -88,6 +88,12 @@ Each works; together there is no one place that says "a tab's data is kept for X
 
 **C4 · Note · No warm-up of other tabs.** Only L4 is prefetched on idle (`Last4StatsProvider.tsx:59`). Next `<Link>` prefetch covers route code and static pages only.
 
+## C (continued). Home smoothness (Kobe's report, 2026-12-15: "cards animate in again… when scrolling down really fast it's dark and has to load")
+
+**C5 · Strong · Home cards replay their entrance on every return.** `components/schedule/MatchupAccordion.tsx:102–103` (`initial={{ opacity: 0, y: 8 }}` → `animate`) runs on every mount. The data is kept (`ScheduleProvider`), but the screen is rebuilt when you come back, so every card fades up again and it reads as a reload. Breaks design-system §9.8 ("play on change, then settle"). Fix: animate a card only the first time it appears in the session, never on a return.
+
+**C6 · Strong · Fast scroll outruns week loading.** The next week is fetched only when you are within `EDGE_PX = 700` px of the bottom (`components/schedule/ScheduleScreen.tsx:50`, `:300`), one week at a time, after you get there. A fast flick reaches the end before `/api/schedule` answers, so you see an empty dark area or skeletons. Fix: keep neighbor weeks ready ahead of you (fetch the next and previous weeks in the background once the current one is shown; schedule data is small), and start earlier than 700 px.
+
 ## D. Overlays and sheets
 
 **D1 · Blocker (once the document scrolls) · No shared scroll lock.** No dialog library; four hand-built fixed overlays: `components/ui/BottomSheet.tsx`, `components/favorites/FirstLaunch.tsx`, `components/mobile/CompactTeamSelector.tsx`, `components/mobile/CompactRankingDropdown.tsx`. Today the page behind can't scroll because nothing scrolls the document. After the switch it will, which is the hardest case on iOS. One `useScrollLock` hook, used by all four.
