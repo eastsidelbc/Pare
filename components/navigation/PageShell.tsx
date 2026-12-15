@@ -11,6 +11,10 @@
  * published as `--header-h` on <html> so jump targets (`scroll-padding-top`) and later sticky
  * rows clear it.
  *
+ * Spot: `usePlace` keeps the window's scroll spot per URL — restored on Back and on a tab return,
+ * once `ready` (pass `ready={false}` while a screen's data is still loading; static pages are
+ * ready at once).
+ *
  * Compare's fit-screen mode joins this file when Compare moves (plan phase 7).
  */
 
@@ -18,19 +22,24 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import SiteFooter from '@/components/SiteFooter';
+import { usePlace } from '@/lib/navigation/usePlace';
 
 export default function PageShell({
   header,
   children,
   bordered = false,
+  ready = true,
 }: {
   /** The header's inner row; PageShell supplies the sticky bar, background and safe-area pad. */
   header: ReactNode;
   children: ReactNode;
   /** Hairline under the header. */
   bordered?: boolean;
+  /** The screen's content has rendered (a returning visit restores its spot after this). */
+  ready?: boolean;
 }) {
   const headerRef = useRef<HTMLElement>(null);
+  usePlace(ready);
 
   useLayoutEffect(() => {
     const el = headerRef.current;

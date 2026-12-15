@@ -12,6 +12,7 @@
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useScrollLock } from '@/lib/navigation/scrollLock';
 import { useFavorites } from '@/components/FavoritesProvider';
 import { MAX_FAVORITES } from '@/lib/favorites/store';
 import type { Conference } from '@/lib/teams';
@@ -22,6 +23,8 @@ export default function FirstLaunch() {
   const { hydrated, onboarded, teams, toggleFavorite, finishOnboarding } = useFavorites();
   const [conf, setConf] = useState<Conference>('NFC');
   const show = hydrated && !onboarded && pathname === '/';
+  // Full-screen overlay: the page behind stays put (navigation contract rule 9).
+  useScrollLock(show);
   const n = teams.length;
 
   return (

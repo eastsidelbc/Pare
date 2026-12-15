@@ -17,6 +17,7 @@
 
 import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useScrollLock } from '@/lib/navigation/scrollLock';
 import { useFloating, flip, shift, offset, autoUpdate, useDismiss, useInteractions, FloatingPortal, size, inline } from '@floating-ui/react';
 import type { TeamData } from '@/lib/useNflStats';
 import { calculateBulkRanking, type RankingOptions } from '@/lib/useRanking';
@@ -119,13 +120,8 @@ function RankingMenu({
     dismiss  // No useClick — open/close is controlled by the parent (isOpen / onToggle / onClose)
   ]);
 
-  // Phase 2H: Body scroll lock (mobile only)
-  useEffect(() => {
-    if (!isOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
-  }, [isOpen]);
+  // The page behind stays put while the menu is open (navigation contract rule 9).
+  useScrollLock(isOpen);
 
   // Calculate rankings for all teams
   const allTeamRankings = useMemo(() => {

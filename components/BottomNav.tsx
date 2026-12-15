@@ -4,8 +4,10 @@
  *
  * Mounted ONCE in the root layout (outside every page/route and outside the
  * compare swipe container), so it never unmounts, re-animates, or "switches"
- * when navigating or swiping comparison tabs. Active state is derived purely
- * from the pathname.
+ * when navigating or swiping comparison tabs. The active tab comes from the route → tab map
+ * (pushed screens light their tab), and taps follow the navigation contract (rule 3,
+ * docs/design-system.md §10; lib/navigation/tabs.ts): another tab → its last screen at its
+ * last spot; the tab you're on → its first screen, then scroll to top.
  *
  * The gold active-highlight is a single shared element (framer-motion
  * `layoutId`), so on each route change it SLIDES from the old tab to the new one
@@ -22,40 +24,55 @@
 
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, type CSSProperties, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CalendarDays, GitCompareArrows, ListOrdered, Scale, Shirt, Trophy, type LucideIcon } from 'lucide-react';
+import { CalendarDays, GitCompareArrows, Scale, Shirt, Trophy, type LucideIcon } from 'lucide-react';
 import ActivePill from '@/components/ui/ActivePill';
-import { recordEntryUrl } from '@/lib/navigation/back';
+import { currentUrl, recordEntryUrl } from '@/lib/navigation/back';
+import { markReturn } from '@/lib/navigation/place';
+import { TAB_ROOTS, tabForPath, tabMemory, tabTapAction, type TabId } from '@/lib/navigation/tabs';
 import { GlassLabel, glassColor, GLASS_COLOR_TRANSITION } from '@/components/ui/glassControl';
 
-export interface NavItem {
-  href: string;
+interface NavItem {
+  tab: TabId;
   label: string;
   icon: LucideIcon;
-  isActive: (pathname: string) => boolean;
 }
 
-/**
- * Standings left the nav for the Leans tab (Leans DECISIONS §2–3, 2026-10-14); it now
- * opens from the Home header's ListOrdered button. Kept here so swapping it back is one
- * line: put `STANDINGS,` in place of the Leans row in ITEMS.
- */
-export const STANDINGS: NavItem = { href: '/standings', label: 'Standings', icon: ListOrdered, isActive: (p) => p.startsWith('/standings') };
-
+/** Standings is a pushed screen of Home (Home header pill), not a tab (contract rule 2). */
 const ITEMS: NavItem[] = [
-  { href: '/', label: 'Home', icon: CalendarDays, isActive: (p) => p === '/' },
-  { href: '/compare', label: 'Compare', icon: GitCompareArrows, isActive: (p) => p.startsWith('/compare') },
-  { href: '/leans', label: 'Leans', icon: Scale, isActive: (p) => p.startsWith('/leans') },
-  { href: '/leaderboards', label: 'Leaders', icon: Trophy, isActive: (p) => p.startsWith('/leaderboards') },
-  { href: '/myteam', label: 'Fantasy', icon: Shirt, isActive: (p) => p.startsWith('/myteam') },
+  { tab: 'home', label: 'Home', icon: CalendarDays },
+  { tab: 'compare', label: 'Compare', icon: GitCompareArrows },
+  { tab: 'leans', label: 'Leans', icon: Scale },
+  { tab: 'leaders', label: 'Leaders', icon: Trophy },
+  { tab: 'fantasy', label: 'Fantasy', icon: Shirt },
 ];
+
+const plainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
 export default function BottomNav() {
   const pathname = usePathname() ?? '/';
+  const activeTab = tabForPath(pathname);
   // Mounted once in the root layout: the first URL of this visit, for every BackButton.
   useEffect(recordEntryUrl, []);
+  // Each screen you land on becomes its tab's last screen (contract rule 3).
+  useEffect(() => tabMemory.remember(currentUrl()), [pathname]);
+
+  /** Contract rule 3. 'switch' and 'root' are the Link's own navigation; 'top' stays put. */
+  const onTap = (e: MouseEvent, tab: TabId, href: string) => {
+    if (!plainClick(e)) return;
+    // The query may have changed since we landed here (a view switch): remember it as it is now.
+    tabMemory.remember(currentUrl());
+    const action = tabTapAction(tab, pathname);
+    if (action === 'switch') {
+      markReturn(href); // back to that tab's last screen, at its last spot
+    } else if (action === 'top') {
+      e.preventDefault();
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduce ? 'instant' : 'smooth' });
+    }
+  };
 
   return (
       // The capsule is pinned on its own (no full-width holder on the bottom edge): iOS 26
@@ -71,24 +88,29 @@ export default function BottomNav() {
           height: 'var(--nav-pill-h)',
           padding: 5,
           gap: 2,
-          // Neon Frame (Round 4 "K"): darkest layer of the surface ladder (--nav-bg)
-          // so the capsule separates from the page, with a faint edge.
-          background: 'var(--nav-bg)',
+          // Glass (Kobe, 2026-12-15): a darker-than-page tint the page shows through, blurred
+          // like Safari's own glass buttons. Pill only; header capsules keep --nav-bg.
+          background: 'var(--nav-pill-bg)',
+          backdropFilter: 'var(--nav-pill-blur)',
+          WebkitBackdropFilter: 'var(--nav-pill-blur)',
           border: '1px solid var(--glass-edge)',
           boxShadow: 'var(--shadow-pop)',
-          // No backdrop-filter blur (perf Pass 4): --nav-bg is 94% opaque, so the
-          // blur was invisible (pixel diff with vs without: max 2/255) but made the
-          // phone re-blur whatever scrolled or animated under the nav every frame.
-        }}
+          // Inactive labels: --glass-off is only 3.3:1 over the thinner tint on a bright row;
+          // the pill's own grey keeps ≥ 4.5:1 (design-system §9.4 Nav).
+          '--glass-off': 'var(--nav-pill-off)',
+        } as CSSProperties}
       >
         {ITEMS.map((item) => {
-          const active = item.isActive(pathname);
+          const active = item.tab === activeTab;
+          // The tab you're on → its first screen; another tab → its last screen.
+          const href = active ? TAB_ROOTS[item.tab] : tabMemory.target(item.tab);
           const color = glassColor(active);
           const Icon = item.icon;
           return (
             <Link
-              key={item.href}
-              href={item.href}
+              key={item.tab}
+              href={href}
+              onClick={(e) => onTap(e, item.tab, href)}
               aria-label={item.label}
               aria-current={active ? 'page' : undefined}
               className="relative flex flex-col items-center justify-center gap-[3px] rounded-full touch-optimized active:opacity-70"

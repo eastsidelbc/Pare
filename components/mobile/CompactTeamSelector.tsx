@@ -14,8 +14,9 @@
 
 'use client';
 
-import { useMemo, useEffect } from 'react';
+import { useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useScrollLock } from '@/lib/navigation/scrollLock';
 import { useFloating, flip, shift, offset, autoUpdate, useDismiss, useInteractions, FloatingPortal, size, inline } from '@floating-ui/react';
 import type { TeamData } from '@/lib/useNflStats';
 import { isAverageTeam, isNonSelectableSpecialTeam, getTeamDisplayLabel } from '@/utils/teamHelpers';
@@ -82,13 +83,8 @@ export default function CompactTeamSelector({
     dismiss
   ]);
 
-  // Phase 2H: Body scroll lock (mobile only)
-  useEffect(() => {
-    if (!isOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
-  }, [isOpen]);
+  // The page behind stays put while the menu is open (navigation contract rule 9).
+  useScrollLock(isOpen);
 
   // Sort teams alphabetically, append average last
   const sortedTeams = useMemo(() => {
