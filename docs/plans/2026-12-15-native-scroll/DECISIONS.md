@@ -17,6 +17,8 @@
 - **2026-12-15 · Floating pill:** the nav pill is pinned on its own (no full-width bottom bar) so iOS 26 Safari runs the page behind its toolbar (`docs/devnotes/2026-12-15-floating-nav-pill.md`). Kobe: "Smooth".
 - **2026-12-15 · Order (Claude's call, flagged):** phase 1b (Home quick wins) moves next to phase 6 (Home), so the pages that fill the screen come first; Kobe asked for the rest of the site.
 
+- **2026-12-15 · Nav glass:** Kobe wants to see more of the page through the nav pill. Picked Claude's rec: ~75% tint + 12px blur on the pill only (not the header capsules), built in phase 2. Risks: label contrast over bright rows, blur cost while scrolling.
+
 ## Approved 2026-12-15 (kept for the record; Claude's recommendation shown)
 
 1. **Rule change + ADR.** Replace "only the content region scrolls, no full-page scroll, no bounce" (`CLAUDE.md:27`, `design-system.md:450`) with the navigation contract; ADR `docs/adr/2026-12-15-native-navigation.md`. **Rec: yes.** Blocker: architecture change.

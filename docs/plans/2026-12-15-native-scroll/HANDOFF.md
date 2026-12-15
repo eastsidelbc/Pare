@@ -1,6 +1,6 @@
 # Handoff: native navigation
 
-**Status (2026-12-15):** phase 0 + phase 1 shipped (Standings on document scroll, `PageShell`, `BackButton`). Kobe's device check in Safari: toolbar shrinks ✓. Follow-up shipped `e585e1b`: nav pill pinned on its own so iOS 26 Safari runs the page behind its toolbar (`docs/devnotes/2026-12-15-floating-nav-pill.md`); Kobe: "Smooth", wants the whole site like this. Still to check: home-screen app + iOS app (pill position) and iPad. Kobe confirmed Standings on device: **go for the whole plan**. Next: **phase 2** (navigation foundations + pushed screens), then 3 Leaders → 4 My Team → 5 Leans → 1b + 6 Home → 7 Compare (order in `DECISIONS.md`).
+**Status (2026-12-15):** phase 0 + phase 1 shipped (Standings on document scroll, `PageShell`, `BackButton`). Kobe's device check in Safari: toolbar shrinks ✓. Follow-up shipped `e585e1b`: nav pill pinned on its own so iOS 26 Safari runs the page behind its toolbar (`docs/devnotes/2026-12-15-floating-nav-pill.md`); Kobe: "Smooth", wants the whole site like this. Still to check: home-screen app + iOS app (pill position) and iPad. Kobe confirmed Standings on device: **go for the whole plan**. Next: **phase 2** (navigation foundations + pushed screens + nav pill glass), then 3 Leaders → 4 My Team → 5 Leans → 1b + 6 Home → 7 Compare (order in `DECISIONS.md`).
 
 **Done before this plan:**
 - Audit `05-bottom-gap-audit` (branch `audit/bottom-gap`, unmerged).

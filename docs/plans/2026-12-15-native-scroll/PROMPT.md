@@ -10,4 +10,4 @@ Read, in order:
 
 Status: Standings is on document scroll and Kobe confirmed it on device (Safari toolbar shrinks, page fills behind it, pill floats above). **Go for the whole plan (Kobe, 2026-12-15): "let's do the rest of the site".**
 
-Do the next phase in HANDOFF.md, one phase per session: own branch off `origin/main` → build on the shared pieces (no page-local scroll fixes) → `npm run verify` → ship (merge, push, CI, deploy on the Mac) → Kobe checks on device. Order: phase 2 (navigation foundations + pushed screens) → 3 Leaders → 4 My Team → 5 Leans → 1b + 6 Home → 7 Compare → 8 data / loading → 9 iOS app → 10 cleanup.
+Do the next phase in HANDOFF.md, one phase per session: own branch off `origin/main` → build on the shared pieces (no page-local scroll fixes) → `npm run verify` → ship (merge, push, CI, deploy on the Mac) → Kobe checks on device. Order: phase 2 (navigation foundations + pushed screens + nav pill glass) → 3 Leaders → 4 My Team → 5 Leans → 1b + 6 Home → 7 Compare → 8 data / loading → 9 iOS app → 10 cleanup.
