@@ -23,6 +23,8 @@ Removing code is the default: the locked shell, the `--app-h` script, per-page s
 
 ## The navigation contract (the global rule set)
 
+**Principle (Kobe, 2026-12-15): "a scrolling site with nav bars to navigate", natural, no redundant code, no conflicting behaviors.** Browser first: the browser scrolls the page, handles Back and restores the spot. Pare adds code only where the browser can't (data that renders after load, remembering each tab). Every phase should end with less scroll/nav code than it started with; a page-local fix is a red flag.
+
 This becomes a new section in `docs/design-system.md` (the single source) and is referenced from `CLAUDE.md`. Every page follows it; exceptions are listed in it.
 
 1. **One scroller: the document.** Pages grow to their content and the window scrolls. Headers are `position: sticky; top: 0` with the safe-area pad. The bottom nav stays `position: fixed`. Content ends with `padding-bottom: calc(var(--nav-reserve) + 16px)`. **Exception:** Compare (phone pager and iPad 2×2) stays a fit-screen page sized from `dvh`. Horizontal carousels keep their own `scrollLeft`.
