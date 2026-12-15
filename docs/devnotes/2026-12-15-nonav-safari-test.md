@@ -19,3 +19,16 @@ Open `pare.gg/standings?nonav=1` in iOS Safari, scroll down. Strip gone → the 
 ## Open risks
 
 None for users: without the query nothing changes. Delete all three pieces after the test.
+
+## Result 1 (`?nonav=1`, Kobe, 2026-12-15)
+
+Strip gone: Safari collapses to its small "pare.gg" pill and Standings fills to the bottom edge. **Cause confirmed: the bottom nav.** Community testing (not Apple docs; [1ar.io](https://1ar.io/updates/safari-26-liquid-glass-web/)) says Safari 26 treats a fixed / sticky element that touches the bottom edge (~3–10px) and spans most of the width (~80–90%) as the page's bar; our holder is `fixed inset-x-0 bottom-0`, full width.
+
+## Test 2: `?navfloat=1` (branch `debug/navfloat-test`)
+
+Kobe wants the screen filled with the nav kept where it is. Unknown: can the page tell where Safari's toolbar is?
+- `app/globals.css`: `html[data-navfloat]` makes the holder static and pins the pill itself (`bottom: var(--nav-bottom)`, centred), so nothing fixed touches the edge.
+- `components/debug/NavFloatReadout.tsx` (rendered by `BottomNav`, shown only with the switch): innerHeight, html clientHeight, visualViewport height / offset, screen height, raw `env(safe-area-inset-bottom)`, screen − innerHeight, pill top / bottom, scrollY; updates on scroll / resize.
+- Same inline head script sets `data-navfloat`; one e2e test.
+
+Read it with two screenshots (toolbar big at the top, small after scrolling): strip gone? pill visible above Safari's buttons? Does safe-area bottom or innerHeight change with the toolbar (→ CSS-only lift) or not (→ measured offset or keep the strip)?

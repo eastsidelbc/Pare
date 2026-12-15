@@ -28,6 +28,7 @@ import { usePathname } from 'next/navigation';
 import { CalendarDays, GitCompareArrows, ListOrdered, Scale, Shirt, Trophy, type LucideIcon } from 'lucide-react';
 import ActivePill from '@/components/ui/ActivePill';
 import { recordEntryUrl } from '@/lib/navigation/back';
+import NavFloatReadout from '@/components/debug/NavFloatReadout';
 import { GlassLabel, glassColor, GLASS_COLOR_TRANSITION } from '@/components/ui/glassControl';
 
 export interface NavItem {
@@ -58,7 +59,8 @@ export default function BottomNav() {
   useEffect(recordEntryUrl, []);
 
   return (
-    // Full-width, click-through wrapper — only the capsule inside captures taps.
+    <>
+    {/* Full-width, click-through wrapper — only the capsule inside captures taps. */}
     <div
       className="bottom-nav fixed inset-x-0 bottom-0 z-40 flex justify-center pointer-events-none"
       style={{ paddingBottom: 'var(--nav-bottom)' }}
@@ -109,5 +111,8 @@ export default function BottomNav() {
         })}
       </nav>
     </div>
+    {/* TEMPORARY: readout for the ?navfloat=1 Safari test. */}
+    <NavFloatReadout />
+    </>
   );
 }

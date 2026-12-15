@@ -7,6 +7,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Temporary test switch `?navfloat=1`** (2026-12-15, branch `debug/navfloat-test`) — pins the nav pill on its own (no full-width holder on the bottom edge) and shows a small readout of Safari's screen numbers (e.g. `pare.gg/standings?navfloat=1`), to learn whether the page can fill behind Safari's toolbar with the nav kept in place. Removed after the test.
+  - See: `docs/devnotes/2026-12-15-nonav-safari-test.md`.
 - **Temporary test switch `?nonav=1`** (2026-12-15, branch `debug/nonav-test`) — hides the bottom nav (e.g. `pare.gg/standings?nonav=1`) to check whether it is why iOS Safari keeps a solid strip under its toolbar on Standings. Removed after the test.
   - See: `docs/devnotes/2026-12-15-nonav-safari-test.md`.
 - **Leans: weather on every prop card** (2026-12-15, branch `ui/prop-row-arrows`) — a strip at the top of each prop card (game screen + prop page) shows the stadium and the pregame forecast ("Lincoln Financial Field · Gusts 14 mph · 51° · 49% rain") or "Indoors · Ford Field". A fact only: no arrow, never moves a lean, gone once the game starts. **Prop price log runs on a schedule** (pm2 `leans-price-log`, Mac mini): this week + next, Sat / Sun / Mon / Tue / Thu at 11:00 · 14:00 · 18:00 Central.
