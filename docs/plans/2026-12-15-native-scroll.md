@@ -1,100 +1,93 @@
-# Plan: native page scroll (screen fill + navigation overhaul + cleanup)
+# Plan: native navigation (document scroll + one navigation contract + cleanup)
 
 Date: 2026-12-15 · Branch: `plan/native-scroll` (worktree `..\Pare-audit-bottom-gap`) · Status: **plan only, not approved to build**
-Folder: [`2026-12-15-native-scroll/`](2026-12-15-native-scroll/) — `PROMPT.md` (resume prompt), `DECISIONS.md`, `HANDOFF.md`
+Folder: [`2026-12-15-native-scroll/`](2026-12-15-native-scroll/): **`AUDIT.md` (findings, read first)**, `DECISIONS.md`, `HANDOFF.md`, `PROMPT.md`
 Background: audit [`leans/reports/05-bottom-gap-audit.md`](leans/reports/05-bottom-gap-audit.md) (branch `audit/bottom-gap`, not merged), dev note [`../devnotes/2026-12-13-viewport-test.md`](../devnotes/2026-12-13-viewport-test.md)
 
 ## Goal
 
-Pare should behave like a native page. On pare.gg in Safari the bottom toolbar should shrink when you scroll and the content should fill the screen, the way it does on other sites. The home-screen app (PWA) and the iOS shell should still fill the screen. The approach takes code away (the locked app shell and its viewport workarounds) rather than adding more.
+Pare should move like a native tab app, on pare.gg, the home-screen app (PWA) and the iOS app (App Store later):
 
-## Root cause (confirmed with on-device readings, 2026-12-14)
+- Safari's toolbar shrinks when you scroll and the content fills the screen.
+- Every tab keeps your spot, your filters and its data while the app is open. Coming back is instant.
+- Every pushed screen has a back button and (in the iOS app) a swipe back.
+- One written rule set decides all of this. Pages use shared pieces instead of their own logic.
 
-- **The document never scrolls.** `body { overflow: hidden }` is in `app/globals.css` (~L234), with `overscroll-behavior-y: none` just above it. Every page is a fixed-height box (`height: var(--app-h, 100dvh)`) with an inner `<main class="flex-1 min-h-0 overflow-y-auto">`.
-- **iOS Safari collapses its toolbar only when the document scrolls.** Pare's inner box scrolls, the document doesn't, so the toolbar stays full size.
-- **Safari readings** (iPhone 14 Pro, from the test page `/debug/viewport`):
-  - `innerHeight` was 695 and `screen` was 852. The toolbar zone is about 98pt.
-  - Bars sized `100lvh`, `100vh` and the screen height were clipped at 695.
-  - **So CSS height alone can't fill the screen.** Only document scroll can.
-- **The "black bar" in Safari** is the area behind Safari's floating toolbar.
+Removing code is the default: the locked shell, the `--app-h` script, per-page scroll memory and duplicate shells go. Nothing loads everything at launch; no extra splash (decided 2026-12-15, `DECISIONS.md`).
 
-## Why this is the native fix
+## Root cause (summary; details and file:line in `AUDIT.md`)
 
-Native document scroll gives us these for free:
+- **Scroll:** the document never scrolls (`globals.css:230,235`); each page scrolls its own `<main>` box, so Safari never collapses its toolbar (A1). The fixed-height shells are copied 9 times (A3).
+- **Navigation:** no rule for tab taps, pushed screens or Back. Standings / About / Privacy have no back button and the iOS app has swipe-back off, so you can get stranded (B1, B2). Each page keeps (or loses) its spot and filters its own way (B4, B5).
+- **Data:** six "keep the data" mechanisms with five timers; no loading screens, so some tab taps look frozen (C1, C2).
 
-- The Safari toolbar collapses.
-- Tapping the status bar scrolls to the top. This is believed to work only with document scroll; **verify on device**.
-- The browser and Next restore the scroll position on Back.
-- The edges bounce like a normal page.
+## The navigation contract (the global rule set)
 
-It also removes several workarounds:
+This becomes a new section in `docs/design-system.md` (the single source) and is referenced from `CLAUDE.md`. Every page follows it; exceptions are listed in it.
 
-- `body { overflow: hidden }` and the `overscroll-behavior` locks.
-- The `--app-h` inline script in `app/layout.tsx` (~L112–125). It works in Safari but stays unset in the PWA.
-- The fixed-height page shells.
-- Possibly the PWA `html { height: 100lvh }` fix at the end of `globals.css`. It exists only because the shell is locked; **retest before removing it**.
-- Possibly most of `useKeepPlace` / `placeMemory`, if native restoration is good enough.
+1. **One scroller: the document.** Pages grow to their content and the window scrolls. Headers are `position: sticky; top: 0` with the safe-area pad. The bottom nav stays `position: fixed`. Content ends with `padding-bottom: calc(var(--nav-reserve) + 16px)`. **Exception:** Compare (phone pager and iPad 2×2) stays a fit-screen page sized from `dvh`. Horizontal carousels keep their own `scrollLeft`.
+2. **Every route belongs to one tab.** Route → tab map in one file. Pushed screens light up their tab: Leans game / prop / player → Leans; Standings, Your Teams, About, Privacy → Home.
+3. **Tab tap:**
+   - Another tab → that tab's **last screen**, at its **last spot**.
+   - The tab you're on, on a pushed screen → the tab's first screen.
+   - The tab you're on, already on its first screen → scroll to top (instant under reduced motion).
+4. **Pushed screens** always have a back button in the header. Back = real history back when you came from inside Pare, else the tab's first screen (today's Leans `titleBarBack`, made global). The iOS app allows edge swipe back.
+5. **Scroll spot** is kept per screen URL for the session (this tab only): restored on Back and on tab return, **after the screen's data has rendered**, and after Next's own jump to top. A fresh visit (a link to a new screen) starts at the top.
+6. **View state** (toggles, filters, sub-tabs) is kept per screen for the session. Shareable state goes in the URL (Leans view and side already do); the rest in memory.
+7. **Data:** once a screen's data loads it is kept in app memory for the session and shown instantly on return, then refreshed in the background when older than the freshness table in `CLAUDE.md`. One shared hook owns "kept + stale + refresh on return/foreground". After the first screen paints, other tabs warm up when the phone is idle. Never load everything up front.
+8. **Loading:** a tap always changes the screen at once: the tab's skeleton (`loading.tsx` or in-screen) on a first visit, kept data after that. No blank or frozen taps.
+9. **Overlays and sheets** lock the page behind them with one shared hook while open, and close with their own control or a swipe down.
+10. **Edges:** native bounce on. Safari's pull-to-refresh is allowed (it's the browser's). The PWA has none.
 
-## Scope: files tied to the inner scroll box
+## Shared pieces (built once, used by every page)
 
-**Files that use `var(--app-h`** (page shells):
+| Piece | Replaces | Notes |
+|---|---|---|
+| `PageShell` (`mode: 'document' \| 'fit'`) | 9 copied shells (A3), `--app-h` heights (A2) | Sticky header slot, content, `SiteFooter`, nav reserve. Sets `--header-h`. |
+| Route → tab map + tab memory (last URL per tab) | nothing today (B3) | Used by `BottomNav` for rule 3. |
+| `usePlace(ready)` | `useKeepPlace` + `placeMemory` (Leans), `ScheduleProvider.scrollTopRef` (Home), nothing on other tabs | Window scroll + carousel `scrollLeft` + extra state, per URL, sessionStorage; restore after `ready` and after Next's top jump. Logic moves from `lib/leans/placeMemory.ts` to `lib/navigation/`. |
+| `BackButton` | `LeansTitleBar` back logic, the `<Link href="/">` in Your Teams | `titleBarBack` moves to `lib/navigation/`. |
+| `useScrollLock` | nothing (D1) | Used by `BottomSheet`, `FirstLaunch`, `CompactTeamSelector`, `CompactRankingDropdown`. |
+| `useKeptData` (or one cache helper) | the per-feature caches and timers (C1) | Phase 8. Data-layer change, own ADR section. |
+| CSS: `html { scroll-padding-top: var(--header-h) }`, `html:has(.doc-scroll) body { overflow: visible }` | `body { overflow: hidden }` during rollout | The `:has()` gate is CSS-only: no flash, no JS. Removed in cleanup. |
 
-- **App pages:** `app/about/page.tsx`, `app/error.tsx`, `app/leaderboards/page.tsx`, `app/not-found.tsx`, `app/privacy/page.tsx`
-- **Page screens:** `components/compare/CompareWorkspace.tsx`, `components/leans/LeansShell.tsx`, `components/myteam/MyTeamShell.tsx`, `components/schedule/ScheduleScreen.tsx`, `components/standings/StandingsScreen.tsx`
-- **Favorites:** `components/favorites/FavoritesSheet.tsx`, `FirstLaunch.tsx`, `YourTeamsScreen.tsx`
-- **My Team:** `components/myteam/LeagueSwitcher.tsx`, `PinnedPanel.tsx`
-- **Not in scope:** `components/debug/ViewportTest.tsx` (test page, goes to `_to-delete`)
+## Phases (each = own branch off `main` → `npm run verify` → ship → Kobe checks on device → CHANGELOG + dev note)
 
-Overlays and sheets might keep a viewport height on purpose; decide per file.
-
-**Code that scrolls the inner box today** (refs, `onScroll`, `scrollIntoView`, IntersectionObserver roots, restore):
-
-- **Compare:** `components/compare/CompareWorkspace.tsx`
-- **Leaders:** `components/leaderboards/JumpNav.tsx`, `LeaderCard.tsx`
-- **Leans:** `components/leans/GameScreen.tsx`, `LeansScreen.tsx`, `LeansShell.tsx`, `useKeepPlace.ts`, `lib/leans/placeMemory.ts`
-- **My Team:** `components/myteam/MyTeamShell.tsx`
-- **Home:** `components/schedule/ScheduleProvider.tsx` (saved scroll spot), `ScheduleScreen.tsx` (week strip collapse, jump to week)
-- **Standings:** `components/standings/StandingsScreen.tsx`
-
-**Chrome:**
-
-- `components/BottomNav.tsx` is already `position: fixed`, so it stays.
-- Page headers become `position: sticky; top: 0` with a `safe-area-inset-top` pad.
-- Content keeps `padding-bottom: calc(var(--nav-reserve) + 16px)`.
-
-**Exception: the Compare swipe pager** (`MobileCompareLayout`) is a horizontal pager. It fits the screen and keeps its own panes. Make it work without `--app-h` (for example `100dvh` minus the header), or leave it as the one locked page. Decide in the spike.
-
-## Approach (phased; each phase = its own branch, verify, Kobe checks on device)
-
-0. **Plan + approval** (this doc). Kobe signs off on the rule change. Record it as an architecture decision record: `docs/adr/2026-12-xx-native-document-scroll.md`. Then update the CLAUDE.md app-shell line. That edit counts as asked for once Kobe approves.
-1. **Spike on Standings** (simplest page). The global part is safe for the other pages because `body` scroll only matters when a page overflows the document:
-   - Drop the body lock behind a page-level class (e.g. `html.doc-scroll`) so the other pages are unaffected.
-   - Turn the Standings shell into normal flow with a sticky header.
-   - Check on device: Safari toolbar collapses · status-bar tap to top · PWA fills on a cold launch (10 launches) · iOS shell (`~/Pare-ios`) · iPad portrait + landscape · Back keeps the scroll spot.
-2. **Rollout, one page per step:** About/Privacy/errors → Leaders (jump nav, restore) → My Team → Leans (place memory) → Home (week strip collapse, jump to week, `ScheduleProvider` scroll spot; Home ↔ Compare keeps its spot) → Compare (pager decision).
-3. **Cleanup** once every page uses document scroll:
-   - Remove `body { overflow: hidden }`, the `html.doc-scroll` gate and the `--app-h` script.
-   - Remove the PWA `100lvh` block if the device retest shows it isn't needed.
-   - Remove the dead `useKeepPlace` / `placeMemory` parts.
-   - Remove the test page: `app/debug/`, `components/debug/`, `e2e/viewport.spec.ts`, the About link, and the `lib/__tests__/pwaFullHeight.test.ts` (if that block goes).
-   - Everything removed goes to `_to-delete/<date>-<what>/`.
-   - Fix the stale PWA standalone utilities in `globals.css` (~L278–325). They hold `overscroll-behavior: contain` and the off-token `rgba` shadow.
-   - Side note: the `manifest.json` colors `#0f172a` are off-token.
+0. **Rules + ADR (docs only).** `docs/adr/2026-12-15-native-navigation.md`; the contract as a new `docs/design-system.md` section; edit `CLAUDE.md:27` and `design-system.md:450` in place; vault brain doc only if Kobe says so. Merge to `main` (docs only: pull on the Mac, no deploy).
+1. **Spike: Standings on document scroll.** `PageShell` (document mode), the `:has()` gate, `--header-h` + `scroll-padding-top`, sticky header, `BackButton` (Standings is a pushed screen), view toggle `window.scrollTo`. Device check: Safari toolbar collapses · status-bar tap to top · PWA fills on 10 cold launches · iOS app · iPad portrait + landscape · back button. **Go / no-go for the whole plan.**
+2. **Navigation foundations + pushed screens.** Route → tab map, tab memory + tab-tap rules in `BottomNav`, `usePlace`, `useScrollLock` in the 4 overlays. Move About, Privacy, Your Teams, error pages to `PageShell` + `BackButton`. Standings keeps its view and spot.
+3. **Leaders.** Document scroll; `JumpNav` on the window; `LeaderCard` jump via `scroll-padding`; fantasy mode kept; spot kept.
+4. **My Team.** Document scroll; sticky filter row and pinned panel offset by `--header-h`; position filter kept; `LeagueSwitcher` / `PinnedPanel` heights from `dvh`.
+5. **Leans.** List + game / prop / player on `PageShell` + `usePlace` (replaces `useKeepPlace`); tab remembers the screen you were on; carousel spot kept.
+6. **Home** (riskiest: week prepend / append with scroll correction, week strip hide, jump to week, toolbar resize events). `ScheduleProvider.scrollTopRef` → `usePlace`; Home ↔ Compare keeps the spot.
+7. **Compare.** `PageShell` fit mode sized from `dvh` (no `--app-h`); tab memory; ambient pause listens on the window.
+8. **Data and loading.** `loading.tsx` per tab; Next client router cache (`staleTimes`, read `node_modules/next/dist/docs` first: it may be experimental in 15.5); one kept-data helper; `MyTeamProvider` moves to the root layout; idle warm-up of Standings and Leaders. ADR section + Kobe's OK (data layer).
+9. **iOS app** (Mac, `~/Pare-ios`, Xcode): `allowsBackForwardNavigationGestures = true`, bounce on. Can run any time after phase 2.
+10. **Cleanup.** Remove the `:has()` gate, `body { overflow: hidden }`, the `--app-h` script, the PWA `100lvh` block (only if the device retest says so), dead `useKeepPlace` / `placeMemory`, dead CSS and the test page (`AUDIT.md` §F). Everything removed goes to `_to-delete/<date>-<what>/`.
 
 ## Risks
 
-- **Pull-to-refresh and bounce come back in Safari.** That's normal browser behavior. Standalone PWAs have no pull-to-refresh.
-- **Sticky header with the Safari toolbar and safe areas:** watch for a gap or jump at the top. In the PWA there's a slight blur at the top today (black-translucent status bar). It's unrelated but worth checking again.
-- **Scroll restoration across tab switches:** the App Router restores on Back/Forward. Switching tabs from the bottom nav is a new navigation, so the scroll spot needs a rule (keep today's behavior per page).
-- **IntersectionObserver `root`:** anything observing the inner box must switch to the viewport (`root: null`).
-- **Fixed overlays and sheets:** need their own scroll lock while open (body scroll now matters).
-- **`next`/`react` aren't changing:** no extra bump gate, but run the full `npm run verify` each phase.
+- **Home is the hard one.** Scroll correction while weeks load above you, plus Safari firing resize while its toolbar shrinks. Done last before Compare; can stay on the inner box behind the gate if it fights back.
+- **Scroll lock on iOS Safari** is fiddly (the page can still move behind a sheet). One hook, tested on device in phase 2.
+- **Next's jump to top** (`layout-router.js:212`) can race the restore. `usePlace` restores after it; covered by e2e.
+- **Sticky header + Safari toolbar + safe areas:** watch for a gap or a jump at the top. The PWA top blur (black-translucent status bar) is a separate issue.
+- **Compare stays fit-screen,** so in Safari it keeps the area behind the toolbar (the "black bar"). Accepted for now; revisit after the rollout.
+- **Memory:** keeping each tab's data is small at Pare's size. Leans already does it.
+- **No `next` / `react` bump.** Full `npm run verify` each phase anyway.
 
 ## Verification (each phase)
 
-- **Automated:** `npm run verify` green. Add or adjust Playwright checks:
-  - The document is scrollable on the migrated page (`scrollHeight > innerHeight`, `window.scrollY` moves).
-  - The header stays visible after scrolling.
-  - The nav doesn't cover the last row.
-- **Device (Kobe):** iPhone Safari, the PWA (cold launches), the iOS shell, iPad portrait and landscape.
-- **Docs:** CHANGELOG bullet + dev note for each phase. HANDOFF.md updated.
+- **Automated:** `npm run verify` green. New `e2e/navigation.spec.ts` grows each phase, on iPhone 393 and iPad 834:
+  - the page scrolls the document (`scrollHeight > innerHeight`, `window.scrollY` moves); the header stays visible; the nav doesn't cover the last row;
+  - scroll, switch tab, come back → same `scrollY`; tap the active tab → top;
+  - pushed screen → back button → previous screen at its spot;
+  - sheet open → the window doesn't scroll.
+  - Unit tests: route → tab map, tab memory, `titleBarBack`, `usePlace` restore rules.
+- **Device (Kobe):** iPhone Safari, PWA cold launches, iOS app, iPad portrait + landscape.
+- **Docs:** CHANGELOG bullet + dev note per phase; `HANDOFF.md` updated.
+
+## Out of scope
+
+- Server data freshness (the freshness table stays as it is).
+- Native (SwiftUI) screens; the iOS app stays a web wrapper.
+- The PWA status-bar style (`black-translucent`), unless Kobe asks.
