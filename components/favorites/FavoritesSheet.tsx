@@ -28,7 +28,7 @@ export default function FavoritesSheet() {
       label="Your teams"
       closeLabel="Close Your teams"
       grab="header"
-      style={{ maxHeight: 'calc(var(--app-h, 100dvh) * 0.88)' }}
+      style={{ maxHeight: '88dvh' }}
       header={
         <>
           <div className="flex items-center justify-between px-4 pt-3">

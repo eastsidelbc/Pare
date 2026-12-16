@@ -83,6 +83,14 @@ test.describe('Standings on document scroll', () => {
     expect(overflowY).toBe('visible');
     const tall = await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight);
     expect(tall).toBe(true);
+    // No locked body, no rollout gate: the document scrolls and bounces natively (rule 10).
+    const root = await page.evaluate(() => ({
+      body: getComputedStyle(document.body).overflowY,
+      // null where the engine has no overscroll-behavior (Playwright's WebKit build on Windows).
+      bounce: CSS.supports('overscroll-behavior-y', 'auto') ? getComputedStyle(document.documentElement).overscrollBehaviorY : null,
+    }));
+    expect(root.body).not.toBe('hidden');
+    if (root.bounce !== null) expect(root.bounce).toBe('auto');
 
     await page.evaluate(() => window.scrollTo(0, 400));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
@@ -186,7 +194,8 @@ test('nothing fixed spans the bottom edge (Safari can run the page behind its to
 test.describe('Pushed screens on PageShell (phase 2)', () => {
   for (const path of ['/about', '/privacy', '/teams', '/no-such-page']) {
     test(`${path}: the window scrolls, sticky header with Back, Home lit in the nav`, async ({ page }) => {
-      await page.setViewportSize({ width: page.viewportSize()?.width ?? 393, height: 400 });
+      // 320 tall: About (the shortest, one paragraph less since phase 10) still runs past the screen.
+      await page.setViewportSize({ width: page.viewportSize()?.width ?? 393, height: 320 });
       await page.goto(path);
       await expect(page.getByRole('button', { name: 'Back' })).toBeVisible();
       await expect(nav(page).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
@@ -1028,12 +1037,18 @@ test.describe('Compare fits the screen (phase 7)', () => {
         y: window.scrollY,
         doc: document.documentElement.scrollHeight,
         vh: window.innerHeight,
-        docScroll: document.querySelector('.doc-scroll') !== null,
+        docScroll: document.querySelector('[data-shell="document"]') !== null,
+        fit: document.querySelector('[data-shell="fit"]') !== null,
+        // null where the engine has no overscroll-behavior (Playwright's WebKit build on Windows).
+        bounce: CSS.supports('overscroll-behavior-y', 'none') ? getComputedStyle(document.documentElement).overscrollBehaviorY : null,
       };
     });
     expect(m.y).toBe(0);
     expect(m.doc).toBeLessThanOrEqual(m.vh + 1);
     expect(m.docScroll).toBe(false);
+    expect(m.fit).toBe(true);
+    // The frame doesn't bounce; only the panes scroll (app/globals.css fit-mode rule).
+    if (m.bounce !== null) expect(m.bounce).toBe('none');
     expect((await page.locator('header').first().boundingBox())?.y).toBe(0);
     const bottom = await pane(page).evaluate((el) => el.getBoundingClientRect().bottom);
     expect(Math.abs(bottom - m.vh)).toBeLessThanOrEqual(1);

@@ -1,0 +1,15 @@
+        {/* Authoritative viewport height for standalone PWAs: iOS can report
+            100dvh taller than the real usable area, clipping the bottom of the
+            fixed app shell. Drive it from window.innerHeight instead. */}
+        <script dangerouslySetInnerHTML={{
+          __html: `
+            (function () {
+              var setH = function () {
+                document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px');
+              };
+              setH();
+              window.addEventListener('resize', setH);
+              window.addEventListener('orientationchange', setH);
+            })();
+          `,
+        }} />

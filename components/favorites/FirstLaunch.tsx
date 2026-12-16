@@ -41,7 +41,7 @@ export default function FirstLaunch() {
           transition={{ duration: 0.25 }}
           className="fixed inset-0 z-[60] flex flex-col"
           style={{
-            height: 'var(--app-h, 100dvh)',
+            height: '100dvh',
             background: 'radial-gradient(120% 60% at 50% 0%, var(--card-deep-b) 0%, var(--bg-deep) 60%)',
           }}
         >

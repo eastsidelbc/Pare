@@ -677,6 +677,9 @@ screen), route → tab map + tab memory (`lib/navigation/tabs.ts`, used by `Bott
 (`lib/navigation/usePlace.ts` + `place.ts`), `useViewState` (rule 6, `lib/navigation/viewState.ts`),
 `useScrollLock` (rule 9, `lib/navigation/scrollLock.ts`).
 
-**Every page is on `PageShell`** (Compare in fit mode). Document-mode pages opt in through the CSS
-gate `html:has(.doc-scroll)`; the gate (and the locked `body` it overrides) goes away in the cleanup
-phase.
+**Every page is on `PageShell`** (Compare in fit mode), so the document scrolls everywhere: no locked
+`body`, no rollout gate, no JS height (`--app-h`); shells size from `dvh`. The one root rule left is
+Compare's: `html:has([data-shell='fit'])` turns the window's bounce off (the frame fits the screen,
+only its panes scroll). The home-screen app keeps `overscroll-behavior-y: contain` (no
+pull-to-refresh) and the standalone `100lvh` root (`app/globals.css`, until a device retest says
+it can go).
