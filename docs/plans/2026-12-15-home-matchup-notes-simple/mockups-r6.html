@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pare matchup notes mockups</title>
+<meta name="claude:search" content="Interactive mockup board of game-card designs for a dark-mode NFL stat app's home screen. Switch note styles, expander behavior, device width and rule toggles, tap game cards to open them, and answer a short tap-to-pick questionnaire with a copy button. Looks like a dark iOS sports schedule list with gold, red and slate rank badges.">
+<style>
+:root{color-scheme:dark;--bg:#0a0d14;--ink:#f1f5f9;--sub:#94a3b8;--mut:#6b7280;--gold:#f5c842;--pn:#111620;--line:rgba(255,255,255,.09)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h1{font-size:30px;line-height:1.1;margin:0 0 4px;font-weight:800}h2{font-size:18px;margin:0 0 8px}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 60px}.sub{color:var(--sub);margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="wrap">
+<h1>Home matchup notes</h1>
+<p class="sub">Round 6 · Week 15 · ranks as of Dec 16 · tap a card to open it</p>
+
+<style>
+.cg{margin:14px 0 0}.cl{font-size:12px;font-weight:700;color:var(--sub);margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#121826;font-size:14px;font-weight:600}
+.seg button[aria-pressed=true]{background:#2a2410;border-color:var(--gold);color:var(--gold)}
+.lay{display:grid;gap:24px;margin-top:18px}
+@media(min-width:1000px){.lay{grid-template-columns:minmax(0,1fr) 400px;align-items:start}}
+#stage{position:relative;width:100%}
+#scaler{position:relative}
+.cap{font-size:12px;color:var(--sub);margin-top:8px;text-align:center}
+.real #stage{overflow-x:auto}
+</style>
+<div id="ctl"></div>
+
+<div class="lay">
+<div>
+<style>
+.dev{position:absolute;top:0;left:0;transform-origin:0 0;border:10px solid #1d2330;border-radius:46px;overflow:hidden;background:var(--bg)}
+.dev.ph .scr{width:393px;height:759px}.dev.pd .scr{width:834px;height:1194px}.dev.pl .scr{width:1194px;height:834px}
+.dev.pd,.dev.pl{border-radius:30px}
+.scr{overflow-y:auto;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+.sb{display:flex;justify-content:space-between;padding:14px 28px 4px;font-size:15px;font-weight:600}
+.col{max-width:600px;margin:0 auto;padding:0 16px 40px}
+.ah{padding:8px 0 2px}.at{font-size:28px;font-weight:800;line-height:1.1}.aw{font-size:13px;color:var(--sub)}
+.dh{font-size:13px;font-weight:700;color:var(--sub);margin:18px 0 0}
+.gm{margin-top:10px}
+.cd{border-radius:14px;padding:1.5px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cd.op{background:var(--gold)!important;box-shadow:0 0 18px rgba(245,200,66,.28)}
+.in{border-radius:12.5px;background:linear-gradient(90deg,#151520,#0f121a 50%,#121724);overflow:hidden}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) 36px 64px 36px minmax(0,1fr);align-items:center;min-height:64px;padding:9px 12px}
+.ab{font-size:24px;font-weight:900;line-height:1}.nk{font-size:10px;color:var(--sub);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm{text-align:right}.lg{width:26px;height:26px;border-radius:50%;justify-self:center;opacity:.35}
+.ce{text-align:center;line-height:1.25}.tm{font-size:12px;font-weight:700}.nw{font-size:9px;letter-spacing:.12em;color:var(--sub)}.sp{font-size:9px;color:var(--mut);white-space:nowrap}
+.nt{border-top:1px solid var(--line);padding:9px 12px 10px;display:flex;gap:8px;align-items:flex-start}
+.nb{flex:1;display:grid;gap:10px}
+.n{font-size:12px;font-weight:600;line-height:1.45}.n b{font-weight:800}.tn{font-weight:700}
+.lab{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--gold);text-transform:uppercase;margin-right:6px}
+div.lab{margin:0 0 4px}.sg+.sg{margin-top:3px}
+.vl{font-size:11px;font-weight:500;color:var(--sub);margin-top:3px}
+.vs2{display:flex;justify-content:space-between;gap:10px}.vs2 span+span{text-align:right}
+.fl{color:var(--sub);font-weight:500}
+.mc{font-size:11px;font-weight:800;color:var(--sub);background:rgba(255,255,255,.07);border-radius:99px;padding:2px 8px;flex:none;margin-top:1px}
+.xb{min-width:56px;min-height:44px;border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:10px;font-size:12px;font-weight:800;flex:none;margin:-6px -4px -6px 0;position:relative}
+.sm .xb{min-width:0;min-height:0;height:22px;padding:0 8px;border-radius:99px;font-size:11px;margin:0;color:var(--sub)}
+.sm .xb::after{content:"";position:absolute;inset:-11px -8px}
+.sx{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:baseline}.sx+.sx{margin-top:4px}
+.s6.rt{text-align:right}.s6.full{grid-column:1/-1}.sv{font-size:11px;color:var(--sub);font-weight:700}
+.bd{display:inline-block;font-size:11px;font-weight:800;border-radius:5px;padding:1px 5px;line-height:1.35;font-style:normal}
+.g{background:#e8b923;color:#1a1400}.r{background:#e5484d;color:#fff}.s{background:#7c8698;color:#fff}
+.aa .r{background:#d13438}.aa .s{color:#0a0d14}
+.cw{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px}.cw+.cw{margin-top:5px}
+.ch{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:8px;padding:3px 8px 3px 3px;white-space:nowrap}
+.vs{font-size:11px;color:var(--sub);font-weight:700}
+.tk{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px}
+.sl{font-size:11px;font-weight:800;color:var(--sub);text-transform:uppercase;letter-spacing:.03em;line-height:1.2}.gl{color:var(--gold)}
+.ln{position:relative;height:46px;margin:0 6px}
+.ln::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:rgba(255,255,255,.14);border-radius:2px}
+.zg,.zr{position:absolute;top:50%;height:6px;margin-top:-3px;border-radius:3px}
+.zg{left:0;width:12.9%;background:rgba(232,185,35,.45)}.zr{right:0;width:12.9%;background:rgba(229,72,77,.45)}
+.dt{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid #0f121a}
+.dl{position:absolute;font-size:11px;font-weight:800;white-space:nowrap;font-style:normal;color:var(--ink)}
+.dl.u{bottom:12px}.dl.d{top:12px}.dl.mid{left:50%;transform:translateX(-50%)}.dl.lft{left:-2px}.dl.rgt{right:-2px}
+.cp{font-size:11px;color:var(--sub);font-weight:600;margin-top:2px}
+.ty{margin:0 12px;background:#10141d;border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:9px 12px 10px;display:flex;gap:8px;align-items:flex-start}
+.mr{display:grid;grid-template-columns:minmax(0,1fr) 80px minmax(0,1fr);align-items:center;gap:6px}
+.ms{display:grid;gap:4px}.ms.rt{justify-items:end;text-align:right}
+.ml{text-align:center;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:var(--sub);line-height:1.2}
+.pk{margin:8px 4px 2px;border:1px dashed rgba(255,255,255,.2);border-radius:12px;padding:10px 12px;display:grid;gap:9px}
+.pt{font-size:11px;color:var(--sub);font-weight:700}
+.bb{display:flex;gap:3px;height:8px}.bb i{display:block;border-radius:4px;opacity:.55}
+</style>
+<div id="stage"><div id="scaler"><div id="dev" class="dev ph"><div class="scr" id="scr"></div></div></div></div>
+<div class="cap" id="cap"></div>
+</div>
+
+<div>
+<style>
+.pn{background:var(--pn);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+.sc{display:grid;gap:6px;margin:8px 0 10px;font-size:14px}
+.sc div{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px}
+.ok{color:#7ee2a8;font-weight:800}.wa{color:var(--gold);font-weight:800}.no{color:#ff8a8d;font-weight:800}
+.mn{font-size:14px;color:var(--sub);border-left:3px solid var(--gold);padding-left:10px}
+.pn ul{margin:0;padding-left:18px;font-size:14px;display:grid;gap:8px}
+.q{padding:12px 0;border-top:1px solid var(--line)}.q:first-of-type{border-top:0}
+.qt{font-weight:700;font-size:15px;margin-bottom:8px}.qh{font-size:12px;color:var(--sub);font-weight:500}
+.qo{display:flex;flex-wrap:wrap;gap:6px}
+.qo button{min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:#121826;text-align:left;font-size:14px}
+.qo button[aria-pressed=true]{background:#2a2410;border-color:var(--gold);color:var(--gold)}
+.rec{font-size:11px;font-weight:800;color:#1a1400;background:#e8b923;border-radius:4px;padding:1px 5px;margin-left:6px}
+.pn input,.pn textarea{width:100%;font:16px/1.4 inherit;color:var(--ink);background:#0b0f17;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px}
+.cpy{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--gold);color:#1a1400;font-weight:800;font-size:16px;margin-top:12px}
+#out{white-space:pre-wrap;font-size:13px;color:var(--sub);margin:10px 0 0;display:none}
+</style>
+<div class="pn" id="info"></div>
+
+<div class="pn">
+<h2>Before you pick — flags</h2>
+<ul>
+<li><b>Date:</b> Dec 19, 2026 is a Saturday. The brief says Fri; the mockup shows Sat.</li>
+<li><b>Badge contrast:</b> white on red #e5484d ≈ 3.9:1 and white on slate #7c8698 ≈ 3.7:1 — both under 4.5:1 for 11px text. Fix: red #d13438 (≈ 4.9:1) + dark text on slate (≈ 5.3:1). Try the “AA badge colors” toggle.</li>
+<li><b>Team row is under your own floor:</b> network/spread are 9px, nickname 10px, and muted #6b7280 on the card ≈ 3.7:1. Notes here stay ≥ 11px and use #94a3b8 for value lines.</li>
+<li><b>Story rule clash, SEA @ PHI:</b> the plain Scoring note and the Momentum note are both about the Eagles' scoring offense. “Hold 1 combo slot” hides the clash today; decide whether Momentum counts as that offense's Scoring story.</li>
+<li><b>MIA @ GB:</b> Funnel (Dolphins 31st pass defense) + One-dimensional (Packers 7th passing offense) tell one story from two sides — merge candidate.</li>
+<li><b>Expander B</b> puts a button inside a tappable card. In this mockup B gives the button role to the team row only, so VoiceOver doesn't hit nested controls.</li>
+<li>Only 7 of the 16 games are in the brief, so only those 7 are drawn.</li>
+</ul>
+</div>
+
+<div class="pn" id="qs"><h2>Questions</h2><div id="ql"></div>
+<div class="q"><div class="qt">Anything else?</div><textarea id="qn" rows="3" placeholder="Extra notes for Claude Code"></textarea></div>
+<button class="cpy" id="cpy">Copy my picks</button><pre id="out"></pre></div>
+</div>
+</div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const T={SEA:['Seahawks','#96D269'],PHI:['Eagles','#4D9CA4'],CHI:['Bears','#D9744F'],BUF:['Bills','#4D85E9'],CIN:['Bengals','#FC845B'],CAR:['Panthers','#4DAADA'],NO:['Saints','#E0D0AF'],TB:['Buccaneers','#E25454'],MIA:['Dolphins','#4DB0B6'],GB:['Packers','#FFCC59'],DAL:['Cowboys','#4D86EE'],LAR:['Rams','#FFBF4D'],DET:['Lions','#4D9FCC'],MIN:['Vikings','#A278D8']};
+function rn(r){return parseInt(String(r).replace('T-',''),10)}
+const I=(t,r,s,x)=>({t,r:String(r),s,x});
+const P=(st,a,b,v)=>({k:'p',st,segs:[[a,'vs.',b]],v,gap:Math.abs(rn(a.r)-rn(b.r))});
+const C=(lab,sh,segs)=>({k:'c',lab,sh,segs});
+const B=(st,a,b)=>({k:'b',lab:'Best vs. best',sh:'Best vs. best',st,segs:[[a,'vs.',b]]});
+const GAMES=[
+{d:'Saturday, Dec 19',a:'SEA',ar:'8–5',h:'PHI',hr:'4–9',tm:'5:00 PM',nw:'FOX',sp:'SEA -11.5',ou:'39.5',n:[
+ P('Passing',I('SEA',1,'pass defense'),I('PHI',32,'passing offense'),'Seahawks allow 4.7 net yds/att · Eagles gain 4.9'),
+ P('Scoring',I('SEA',2,'scoring defense'),I('PHI',29,'scoring offense'),'Seahawks allow 16.5 pts/game · Eagles score 18.8'),
+ P('Big plays',I('SEA',1,'big-play defense'),I('PHI','T-30','big-play offense')),
+ C('Momentum','Momentum',[[I('PHI',29,'scoring offense','this season'),',',I('PHI',11,'','over the last 4 games')]])]},
+{d:'Saturday, Dec 19',a:'CHI',ar:'11–2',h:'BUF',hr:'11–2',tm:'8:20 PM',nw:'CBS',sp:'BUF -2.5',ou:'56.5',n:[
+ P('Rushing',I('BUF','T-4','rushing offense'),I('CHI',30,'run defense'),'Bills gain 4.6 yds/carry · Bears allow 4.8'),
+ C('Firepower on both sides','Firepower',[[I('BUF',2,'scoring offense'),',',I('CHI','T-7','scoring offense')]]),
+ B('Downs',I('BUF',4,'3rd-down offense'),I('CHI',1,'3rd-down defense'))]},
+{d:'Sunday, Dec 20',a:'CIN',ar:'9–4',h:'CAR',hr:'7–6',tm:'1:00 PM',nw:'FOX',sp:'CIN -3.5',ou:'55.5',n:[
+ P('Downs',I('CIN',2,'3rd-down offense'),I('CAR',32,'3rd-down defense'),'Bengals convert 47.7% · Panthers allow 47.4%'),
+ P('Red zone',I('CIN',5,'red-zone offense'),I('CAR',31,'red-zone defense'),'Bengals 68.8% TDs · Panthers allow 72.5%'),
+ C('Perfect fit','Perfect fit',[[I('CIN','T-7','scoring offense'),'meets',I('CAR',27,'scoring defense')],[I('CAR','T-6','big-play offense'),'meets',I('CIN','T-30','big-play defense')]]),
+ C('Glass cannon','Glass cannon',[[I('CAR',5,'scoring offense'),',',I('CAR',27,'scoring defense')]]),
+ B('Red zone',I('CAR',3,'red-zone offense'),I('CIN',1,'red-zone defense'))]},
+{d:'Sunday, Dec 20',a:'NO',ar:'3–10',h:'TB',hr:'5–8',tm:'1:00 PM',nw:'FOX',sp:'TB -6.5',ou:'42.5',n:[
+ P('Turnovers',I('NO','T-30','ball security'),I('TB',1,'takeaways'),'Saints 25 giveaways · Buccaneers 27 takeaways'),
+ P('Possession',I('TB',2,'time-of-possession offense'),I('NO',28,'time-of-possession defense')),
+ C('One-dimensional','One-dimensional',[[I('TB','T-1','rushing offense'),',',I('TB',30,'passing offense')]])]},
+{d:'Sunday, Dec 20',a:'MIA',ar:'1–12',h:'GB',hr:'7–6',tm:'1:00 PM',nw:'FOX',sp:'GB -13.5',ou:'42.5',n:[
+ P('Passing',I('GB',5,'pass defense'),I('MIA',28,'passing offense')),
+ C('Funnel','Funnel',[[I('MIA',7,'run defense'),',',I('MIA',31,'pass defense')]]),
+ C('One-dimensional','One-dimensional',[[I('GB',7,'passing offense'),',',I('GB',31,'rushing offense')]])]},
+{d:'Sunday, Dec 20',a:'DAL',ar:'5–8',h:'LAR',hr:'7–6',tm:'4:25 PM',nw:'CBS',sp:'LAR -3.5',ou:'51.5',n:[
+ P('Rushing',I('LAR','T-1','rushing offense'),I('DAL',32,'run defense'),'Rams gain 4.8 yds/carry · Cowboys allow 5.1'),
+ C('Glass cannon','Glass cannon',[[I('DAL',3,'scoring offense'),',',I('DAL',31,'scoring defense')]]),
+ B('Red zone',I('DAL',2,'red-zone offense'),I('LAR',5,'red-zone defense'))]},
+{d:'Sunday, Dec 20',a:'DET',ar:'10–3',h:'MIN',hr:'10–3',tm:'8:20 PM',nw:'NBC',sp:'MIN -4.5',ou:'45.5',n:[
+ B('Scoring',I('DET',4,'scoring offense'),I('MIN',1,'scoring defense')),
+ B('Passing',I('DET',2,'passing offense'),I('MIN',2,'pass defense')),
+ B('Big plays',I('DET','T-3','big-play offense'),I('MIN','T-3','big-play defense'))]}
+];
+
+let S={style:'v1',exp:'b',od:false,sm:true,side:true,bdg:false,dev:'ph',bvb:true,hold:true,val:true,max5:false,top3:false,fill:false,aa:false,real:false,open:{g0:true},notes:{g0:true},peek:{g0:true},picks:{},other:'',rename:'',qn:''};
+
+function ord(r){const n=rn(r),m=n%100,s=(m>10&&m<14)?'th':(['th','st','nd','rd'][n%10]||'th');return (String(r).startsWith('T-')?'T-':'')+n+s}
+const word=r=>r==='1'?'best':r==='32'?'worst':ord(r);
+const cls=r=>{const n=rn(r);return n<=5?'g':n>=28?'r':'s'};
+const nm=t=>`<span class="tn" style="color:${T[t][1]}">${T[t][0]}</span>`;
+const sst=s=>S.od&&s?s.replace(/\boffense\b/,'O').replace(/\bdefense\b/,'D'):(s||'');
+const one=(i,show,nos)=>(show?nm(i.t)+' ':'')+`<b>${word(i.r)}</b>`+(i.s&&!nos?' '+sst(i.s):'')+(i.x?' '+i.x:'');
+function seg1([a,j,b]){if(j===','&&a.t!==b.t&&a.s===b.s)return one(a,1,1)+', '+one(b,1,1)+' in '+sst(a.s);return one(a,1)+(j===','?', ':' '+j+' ')+one(b,b.t!==a.t)}
+const lab=n=>n.lab?`<span class="lab">${n.lab}</span>`:'';
+const v1=n=>(n.lab?`<div class="lab">${n.lab}</div>`:'')+n.segs.map(s=>`<div class="sg">${seg1(s)}.</div>`).join('');
+const XS={'this season':'season','over the last 4 games':'last 4 games'};
+const bd=r=>`<b class="bd ${cls(r)}">${ord(r)}</b>`;
+const tail=i=>sst(i.s)+(i.x?(i.s?' · ':'')+XS[i.x]:'');
+const r6=i=>S.bdg?bd(i.r):`<b style="color:${T[i.t][1]}">${word(i.r)}</b>`;
+const side6=L=>L.map(i=>r6(i)+' '+tail(i)).join(' · ');
+function v6(n,g){return (n.lab?`<div class="lab">${n.lab}</div>`:'')+n.segs.map(([a,j,b])=>{const it=[a,b],L=it.filter(i=>i.t===g.a),R=it.filter(i=>i.t===g.h);
+ if(!L.length||!R.length)return `<div class="sx"><div class="s6 full${L.length?'':' rt'}">${side6(L.length?L:R)}</div></div>`;
+ return `<div class="sx"><div class="s6">${side6(L)}</div><div class="sv">${j===','?'·':j}</div><div class="s6 rt">${side6(R)}</div></div>`}).join('')}
+const chip=i=>`<span class="ch">${bd(i.r)}<span><b style="color:${T[i.t][1]}">${i.t}</b> ${tail(i)}</span></span>`;
+const v2=n=>(n.lab?`<div class="lab">${n.lab}</div>`:'')+n.segs.map(([a,j,b])=>`<div class="cw">${chip(a)}<span class="vs">${j===','?'·':j}</span>${chip(b)}</div>`).join('');
+function dot(i,up){const p=(rn(i.r)-1)/31*100,al=p<14?'lft':p>86?'rgt':'mid';return `<i class="dt" style="left:${p}%;background:${T[i.t][1]}"><span class="dl ${up?'u':'d'} ${al}">${i.t} ${ord(i.r)}</span></i>`}
+const v3=n=>n.segs.map(([a,j,b],k)=>`<div class="tk"><div class="sl${n.lab?' gl':''}">${k?'':(n.sh||n.st)}</div><div class="ln"><span class="zg"></span><span class="zr"></span>${dot(a,1)}${dot(b,0)}</div></div>`).join('')+`<div class="cp">${n.segs.map(x=>`<div>${seg1(x)}.</div>`).join('')}</div>`;
+function v5(n,g){const all=n.segs.flat().filter(x=>typeof x==='object');const side=t=>all.filter(i=>i.t===t).map(i=>`<div>${bd(i.r)} ${tail(i)}</div>`).join('');return `<div class="mr"><div class="ms">${side(g.a)}</div><div class="ml${n.lab?' gl':''}">${n.sh||n.st}</div><div class="ms rt">${side(g.h)}</div></div>`}
+function flip(n,g){let sw=false;const segs=n.segs.map(([a,j,b])=>{if(a.t===g.h&&b.t===g.a){sw=true;return[b,j,a]}return[a,j,b]});return{...n,segs,v:n.v&&sw?n.v.split(' · ').reverse().join(' · '):n.v}}
+function note(n,g,open){if(S.side)n=flip(n,g);const s=S.style,inner=s==='v6'?v6(n,g):s==='v2'?v2(n):s==='v3'?v3(n):s==='v5'?v5(n,g):v1(n);
+ const vp=n.v?n.v.split(' · '):[];const v=open&&S.val&&n.v?(S.side&&vp.length===2?`<div class="vl vs2"><span>${vp[0]}</span><span>${vp[1]}</span></div>`:`<div class="vl">${n.v}</div>`):'';return `<div class="n">${inner}${v}</div>`}
+
+const ok3p=n=>{const[a,,b]=n.segs[0];return Math.min(rn(a.r),rn(b.r))<=3&&Math.max(rn(a.r),rn(b.r))>=30};
+const ok3b=n=>{const[a,,b]=n.segs[0];return rn(a.r)<=3&&rn(b.r)<=3};
+function pick(g){
+ const max=S.max5?5:3;
+ const pl=g.n.filter(n=>n.k==='p'&&(!S.top3||ok3p(n))).sort((a,b)=>b.gap-a.gap);
+ const lb=g.n.filter(n=>n.k==='c').concat(S.bvb?g.n.filter(n=>n.k==='b'&&(!S.top3||ok3b(n))):[]);
+ if(S.hold&&lb.length){const out=pl.slice(0,max-1).concat(lb).slice(0,max);for(const p of pl)if(out.length<max&&!out.includes(p))out.push(p);return out}
+ return pl.concat(lb).slice(0,max);
+}
+function peek(g){const w=[[56,44],[38,62],[51,49]];return `<div class="pk"><div class="pt">Head-to-head compare peek — existing, unchanged (placeholder)</div>${w.map(([x,y])=>`<div class="bb"><i style="width:${x}%;background:${T[g.a][1]}"></i><i style="width:${y}%;background:${T[g.h][1]}"></i></div>`).join('')}</div>`}
+function card(g,i){
+ const id='g'+i,ns=pick(g),A=S.exp==='a';
+ const nO=A?!!S.open[id]:!!S.notes[id],pO=A?!!S.open[id]:!!S.peek[id];
+ const ex=ns.length-1;
+ let row='';
+ if(ns.length){
+  const body=(nO?ns:ns.slice(0,1)).map(n=>note(n,g,nO)).join('');
+  let c='';
+  if(ex>0)c=A?(nO?'':`<span class="mc" aria-hidden="true">+${ex}</span>`):`<button class="xb" data-n="${id}" aria-expanded="${nO}" aria-label="${nO?'Hide':'Show'} ${ex} more notes">${nO?'▴':'+'+ex+' ▾'}</button>`;
+  row=`<div class="nb">${body}</div>${c}`;
+ }else if(S.fill)row=`<div class="nb"><div class="n fl">No top-5 vs. bottom-5 matchups</div></div>`;
+ const v4=S.style==='v4';
+ const tr=`<div class="tr"${A?'':` role="button" tabindex="0" aria-expanded="${pO}" aria-label="${T[g.a][0]} at ${T[g.h][0]}, compare peek"`}>
+  <div><div class="ab" style="color:${T[g.a][1]}">${g.a}</div><div class="nk">${T[g.a][0]} ${g.ar}</div></div>
+  <div class="lg" style="background:${T[g.a][1]}"></div>
+  <div class="ce"><div class="tm">${g.tm}</div><div class="nw">${g.nw}</div><div class="sp">${g.sp}</div><div class="sp">O/U ${g.ou}</div></div>
+  <div class="lg" style="background:${T[g.h][1]}"></div>
+  <div class="hm"><div class="ab" style="color:${T[g.h][1]}">${g.h}</div><div class="nk">${T[g.h][0]} ${g.hr}</div></div></div>`;
+ return `<div class="gm"><div class="cd${nO||pO?' op':''}" data-c="${id}" style="background:linear-gradient(90deg,${T[g.a][1]},rgba(255,255,255,.15) 50%,${T[g.h][1]})"${A?` role="button" tabindex="0" aria-expanded="${nO}"`:''}><div class="in">${tr}${row&&!v4?`<div class="nt">${row}</div>`:''}</div></div>${row&&v4?`<div class="ty">${row}</div>`:''}${pO?peek(g):''}</div>`;
+}
+const DEV={ph:['iPhone',393,759],pd:['iPad',834,1194],pl:['iPad landscape',1194,834]};
+function screen(){let h=`<div class="sb"><span>9:41</span><span aria-hidden="true">●●● ▮</span></div><div class="col"><div class="ah"><div class="at">Home</div><div class="aw">Week 15</div></div>`,d='';
+ GAMES.forEach((g,i)=>{if(g.d!==d){d=g.d;h+=`<div class="dh">${d}</div>`}h+=card(g,i)});return h+'</div>'}
+function fit(){const st=$('stage'),dv=$('dev'),sc=$('scaler');const W=dv.offsetWidth,H=dv.offsetHeight,w=st.clientWidth;const k=S.real?1:Math.min(1,w/W);dv.style.transform=`scale(${k})`;dv.style.left=Math.max(0,(w-W*k)/2)+'px';sc.style.height=H*k+'px';sc.style.width=S.real?W+'px':'';const[n,x,y]=DEV[S.dev];$('cap').textContent=`${n} ${x} × ${y} pt · ${Math.round(k*100)}% scale`}
+function draw(){const sc=$('scr'),t=sc.scrollTop;document.body.classList.toggle('aa',S.aa);document.body.classList.toggle('real',S.real);document.body.classList.toggle('sm',S.sm);$('dev').className='dev '+S.dev;sc.innerHTML=screen();sc.scrollTop=t;fit();sync();info();snap()}
+
+const SEG=[['style','Note style',[['v6','V6 Split line (round 2)'],['v1','V1 Text line'],['v2','V2 Rank chips'],['v3','V3 Rank track'],['v4','V4 Strip below'],['v5','V5 Mirrored sides (new)']]],['exp','Expander',[['a','A · inside the accordion'],['b','B · own arrow']]],['dev','Device',[['ph','iPhone 393'],['pd','iPad 834'],['pl','iPad landscape 1194']]]];
+const TG=[['side','Match card sides (away left, home right)'],['od','Short O / D'],['sm','Small “+2” button'],['bdg','Rank badges in V6'],['bvb','Best vs. best'],['hold','Hold 1 slot for a combo'],['val','Value line when open'],['max5','Max 5 notes'],['top3','Top 3 threshold'],['fill','Filler on empty game'],['aa','AA badge colors'],['real','1:1 size']];
+$('ctl').innerHTML=SEG.map(([k,l,o])=>`<div class="cg"><div class="cl">${l}</div><div class="seg">${o.map(([v,t])=>`<button data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('')+`<div class="cg"><div class="cl">Rules &amp; view</div><div class="seg">${TG.map(([k,t])=>`<button data-t="${k}">${t}</button>`).join('')}</div></div>`;
+function sync(){document.querySelectorAll('#ctl [data-k]').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.k]===b.dataset.v));document.querySelectorAll('#ctl [data-t]').forEach(b=>b.setAttribute('aria-pressed',!!S[b.dataset.t]))}
+$('ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k)S[b.dataset.k]=b.dataset.v;else S[b.dataset.t]=!S[b.dataset.t];draw()});
+
+function toggle(el){const x=el.closest('.xb');if(x){S.notes[x.dataset.n]=!S.notes[x.dataset.n];return true}const c=el.closest('[data-c]');if(c){const id=c.dataset.c;if(S.exp==='a')S.open[id]=!S.open[id];else S.peek[id]=!S.peek[id];return true}}
+$('scr').addEventListener('click',e=>{if(toggle(e.target))draw()});
+$('scr').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button],.xb')){e.preventDefault();if(toggle(e.target))draw()}});
+
+const INFO={
+v6:{t:'V6 · Split line (from your comments)',sc:[['ok','No team names: each stat sits on its team\'s side, rank in team color'],['ok','“O” / “D” saves ~40% width — most plain notes fit one line on 393'],['ok','Small “+2” pill keeps a 44pt invisible hit area (Apple HIG)'],['wa','VoiceOver reads “O” as “oh” — Swift side needs a full-word accessibilityLabel'],['wa','Rank in team color only: turn on “Rank badges in V6” for grayscale-safe tiers']],m:'Like a box score: away numbers on the left, home on the right — you never need the names repeated because the side tells you.'},
+v1:{t:'V1 · Text line',sc:[['ok','44pt target: whole card (A)'],['ok','12px / 600, ranks bold'],['ok','Team colors ≥ 4.5:1 on card'],['ok','Grayscale: rank is a word, not a color'],['wa','Slowest to scan — must be read left to right']],m:'Reads like a photo caption: friendly, but your eye has to walk the whole sentence to find the numbers.'},
+v2:{t:'V2 · Rank chips  ★ my pick',sc:[['ok','Same gold/red/slate badges as Compare — one visual language'],['ok','Grayscale: rank is printed inside the badge'],['ok','Fits 393 with team abbreviations (wraps to 2 lines on long stats)'],['no','Red + slate badges fail 4.5:1 with white text — turn on “AA badge colors”'],['ok','Min text 11px']],m:'Like price tags on a shelf: you see the number first, then read the label only if you care.'},
+v3:{t:'V3 · Rank track',sc:[['ok','Shows the size of the gap at a glance'],['wa','Needs a caption to name the stat → tallest option'],['wa','Ties overlap (DET/MIN T-3rd sit on one spot)'],['ok','Dots labelled, so not color-only'],['wa','Dense on closed cards — each preview ~70px']],m:'A thermometer for each stat: great for “how far apart”, but a thermometer alone doesn\'t say what it\'s measuring.'},
+v4:{t:'V4 · Strip below',sc:[['ok','Keeps the team row exactly as it is today'],['wa','Breaks the one-frame card look'],['no','Stacks under the card where the compare peek also hangs — two trays fight'],['ok','Text rules same as V1']],m:'Like a receipt hanging under the register: clearly attached, but it reads as a separate thing.'},
+v5:{t:'V5 · Mirrored sides (new)',sc:[['ok','Each stat sits under its own team — no team names to read'],['ok','Echoes the head-to-head layout of the team row'],['wa','Columns ~120px wide → long stat names wrap'],['wa','Single-team combos leave one side empty'],['ok','Badges carry the rank (grayscale-safe)']],m:'A scoreboard: home on one side, away on the other, the label in the middle.'}};
+const IC={ok:'✓',wa:'!',no:'✕'};
+function info(){const f=INFO[S.style];$('info').innerHTML=`<h2>${f.t}</h2><div class="sc">${f.sc.map(([c,t])=>`<div><span class="${c}">${IC[c]}</span><span>${t}</span></div>`).join('')}</div><div class="mn">${f.m}</div>`}
+
+const Q=[
+['exp','Expander',[['A','A · inside the accordion',1],['B','B · own arrow']]],
+['style','Note style',[['V1','V1 Text line (full)',1],['V6','V6 Split line'],['V2','V2 Rank chips'],['V3','V3 Rank track'],['V4','V4 Strip below'],['V5','V5 Mirrored sides'],['other','Other']]],
+['max','Max notes',[['3','3',1],['5','5']]],
+['thr','Threshold',[['top 5 vs bottom 5','Top 5 vs bottom 5',1],['top 3 vs bottom 3','Top 3 vs bottom 3']]],
+['ord','Order',[['plain first by biggest rank gap + hold 1 combo slot','Plain first by biggest gap + hold 1 combo slot',1],['strictly biggest gap','Strictly biggest gap']]],
+['empty','Empty game',[['no row','No row',1],['filler line','Filler line']]],
+['bvb','Best vs. best',[['yes','Yes',1],['no','No']],'Without it, DET @ MIN shows nothing.'],
+['fin','Finished games',[['upcoming + live only','Upcoming + live only',1],['finals too','On finals too']],'Tables move after games.'],
+['name','Stat naming',[['short name + value line when open','Short name + value line when open',1],['unit on the row','Say “yards per carry” on the row']]],
+['lab','Combo labels “Perfect fit” / “Momentum”',[['keep','Keep',1],['rename','Rename']]],
+['side','Note order',[['match card sides','Match card sides: away team first, values split left/right',1],['strongest side first','Strongest side first (as in the brief)']]],
+['od','Stat words',[['full offense / defense','Full “offense” / “defense”',1],['short O / D','Short “O” / “D”']]],
+['sm','“+2” button',[['small pill, 44pt hit area','Small pill, 44pt invisible hit area',1],['full 44pt button','Full-size 44pt button']]],
+['bdg','V6 rank look',[['team-color text','Rank in team color',1],['rank badges','Gold/red/slate badges']]],
+['br','Branch',[['commit the study code first, then a new branch','Commit study code first, then new branch',1],['build on feat/matchup-notes-study','Build on feat/matchup-notes-study']]]];
+const APPLY={exp:v=>S.exp=v.toLowerCase(),style:v=>{if(v!=='other')S.style=v.toLowerCase()},max:v=>S.max5=v==='5',thr:v=>S.top3=v.includes('3'),ord:v=>S.hold=v.includes('hold'),empty:v=>S.fill=v==='filler line',bvb:v=>S.bvb=v==='yes',name:v=>S.val=v.startsWith('short'),od:v=>S.od=v.startsWith('short'),side:v=>S.side=v==='match card sides',sm:v=>S.sm=v.startsWith('small'),bdg:v=>S.bdg=v==='rank badges'};
+function qs(){$('ql').innerHTML=Q.map(([k,t,o,h],i)=>`<div class="q"><div class="qt">${i+1}. ${t}${h?` <span class="qh">${h}</span>`:''}</div><div class="qo">${o.map(([v,l,r])=>`<button data-q="${k}" data-v="${v}" aria-pressed="${S.picks[k]===v}">${l}${r?`<span class="rec">${r===2?'Claude’s pick':'Rec'}</span>`:''}</button>`).join('')}</div>${k==='style'&&S.picks.style==='other'?`<input id="qo1" placeholder="Describe the style" value="${esc(S.other)}">`:''}${k==='lab'&&S.picks.lab==='rename'?`<input id="qo2" placeholder="New names" value="${esc(S.rename)}">`:''}</div>`).join('')}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('ql').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const k=b.dataset.q,v=b.dataset.v;S.picks[k]=v;if(APPLY[k])APPLY[k](v);qs();draw();save()});
+$('ql').addEventListener('input',e=>{if(e.target.id==='qo1')S.other=e.target.value;if(e.target.id==='qo2')S.rename=e.target.value;save();snap()});
+$('qn').addEventListener('input',e=>{S.qn=e.target.value;save();snap()});
+function summary(){const L=Q.map(([k,t,o],i)=>{let v=S.picks[k];const l=v?(o.find(x=>x[0]===v)||[])[1]:'—';let s=`${i+1}. ${t.replace(/[“”]/g,'"')}: ${l}`;if(k==='style'&&v==='other'&&S.other)s+=` — ${S.other}`;if(k==='lab'&&v==='rename'&&S.rename)s+=` — ${S.rename}`;return s});
+ const st=S.style.toUpperCase();
+ return `Pare — Home matchup notes: my picks (mockup round 2, Dec 16 2026)\n${L.join('\n')}\n\nLast view: ${st}, expander ${S.exp.toUpperCase()}, match card sides ${S.side?'on':'off'}, O/D ${S.od?'short':'full'}, small +2 ${S.sm?'on':'off'}, V6 badges ${S.bdg?'on':'off'}, best-vs-best ${S.bvb?'on':'off'}, hold combo slot ${S.hold?'on':'off'}, value line ${S.val?'on':'off'}, AA badges ${S.aa?'on':'off'}${S.qn?`\n\nNotes: ${S.qn}`:''}`}
+$('cpy').addEventListener('click',async()=>{const t=summary(),o=$('out');o.textContent=t;o.style.display='block';try{await navigator.clipboard.writeText(t);$('cpy').textContent='Copied ✓'}catch(_){$('cpy').textContent='Copy blocked — select the text below';const r=document.createRange();r.selectNodeContents(o);const s=getSelection();s.removeAllRanges();s.addRange(r)}setTimeout(()=>$('cpy').textContent='Copy my picks',2500)});
+
+function save(){try{localStorage.setItem('pare-notes-picks',JSON.stringify({picks:S.picks,other:S.other,rename:S.rename,qn:S.qn}))}catch(_){}}
+function snap(){window.claude?.hot?.snapshot?.(()=>({S}))}
+function start(d){if(d&&d.S)S=Object.assign(S,d.S);else{try{const p=JSON.parse(localStorage.getItem('pare-notes-picks')||'null');if(p)Object.assign(S,p)}catch(_){}}
+ $('qn').value=S.qn||'';qs();draw();const ro=new ResizeObserver(fit);ro.observe($('stage'))}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body></html>

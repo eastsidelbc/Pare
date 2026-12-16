@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home matchup notes — round 2 (tap to try)</title>
+<style>
+:root{--bg:#0a0d14;--text:#f1f5f9;--sub:#94a3b8;--muted:#6b7280;--gold:#f5c842;--bgold:#e8b923;--bgoldt:#1a1400;--bred:#e5484d;--bslate:#7c8698;--a:#151520;--m:#0f121a;--b:#121724;--fm:rgba(255,255,255,.15)}
+*{box-sizing:border-box}body{margin:0;background:#05070c;color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;color:inherit;cursor:pointer}
+.top{position:sticky;top:0;z-index:5;background:rgba(5,7,12,.94);backdrop-filter:blur(8px);border-bottom:1px solid #1b2030;padding:10px 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0}
+.lbl{font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--sub);text-transform:uppercase;min-width:64px}
+.seg{display:inline-flex;background:#0d1118;border:1px solid #232a3b;border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;border-radius:999px;min-height:36px;padding:0 12px;font-size:13px;font-weight:700;color:#8b93a3}
+.seg button.on{background:rgba(245,200,66,.12);color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.chk{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #232a3b;background:#0d1118;font-size:13px;font-weight:700;color:#8b93a3}
+.chk.on{color:var(--gold);border-color:var(--gold)}
+.desc{font-size:12.5px;color:#cbd5e1;line-height:1.45;margin:6px 0 0;max-width:820px}
+.stage{display:flex;justify-content:center;padding:18px 10px 40px}
+.device{background:var(--bg);border-radius:28px;outline:1px solid #2a3450;overflow:hidden;transition:width .2s}
+.hdr{height:52px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid #1b2030}
+.hdr>div{width:100%;max-width:600px;padding:0 16px;display:flex;justify-content:space-between;align-items:center}
+.col{max-width:600px;margin:0 auto;padding:0 16px 28px}
+.day{font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--gold);text-transform:uppercase;margin:16px 0 8px}
+.card{margin-bottom:12px}
+.frame{padding:1.5px;border-radius:14px;transition:box-shadow .2s}
+.inner{border-radius:12.5px;background:linear-gradient(90deg,var(--a),var(--m) 50%,var(--b));overflow:hidden}
+.tap{display:block;width:100%;border:0;background:transparent;padding:0;text-align:left}
+.tap:active{transform:scale(.985)}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 36px 64px 36px minmax(0,1fr);column-gap:6px;align-items:center;min-height:64px;padding:9px 12px}
+.abbr{font-size:24px;font-weight:900;line-height:1;letter-spacing:.01em}
+.nick{margin-top:4px;font-size:10px;font-weight:600;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctr{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;line-height:1}
+.ctr .t{font-size:12px;font-weight:700}.ctr .n{font-size:9px;font-weight:700;letter-spacing:.16em;color:var(--sub)}.ctr .o{font-size:9px;font-weight:500;color:var(--muted)}
+.notes{border-top:1px solid rgba(255,255,255,.08);padding:8px 12px 10px;display:flex;flex-direction:column;gap:9px}
+.note{font-size:12px;font-weight:600;line-height:1.38}
+.clab{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);line-height:1;margin-bottom:4px}
+.more{flex:none;font-size:11px;font-weight:700;color:var(--sub);border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:4px 6px;line-height:1}
+.prev{display:flex;gap:8px;align-items:flex-start}
+.prev>.note,.prev>div:first-child{flex:1;min-width:0}
+.arrowbtn{flex:none;width:52px;min-height:44px;border:0;border-left:1px solid rgba(255,255,255,.08);background:transparent;display:flex;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;color:var(--sub)}
+.arrowbtn svg{transition:transform .2s}
+.peek{margin-top:8px;border:1px solid var(--fm);border-radius:14px;background:linear-gradient(90deg,var(--a),var(--m) 50%,var(--b));padding:12px}
+.peek .h{font-size:10px;font-weight:800;letter-spacing:.2em;color:var(--sub);text-align:center;margin-bottom:10px}
+.bar{display:grid;grid-template-columns:1fr 90px 1fr;gap:8px;align-items:center;margin-bottom:8px}
+.bar i{display:block;height:8px;border-radius:4px}
+.bar span{font-size:11px;font-weight:600;color:var(--sub);text-align:center}
+/* V2 chips */
+.chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:3px 8px 3px 4px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:12px;font-weight:600}
+.rb{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:20px;padding:0 5px;border-radius:6px;font-size:11px;font-weight:800}
+.rb.g{background:linear-gradient(180deg,var(--bgold),#c99a12);color:var(--bgoldt)}.rb.r{background:linear-gradient(180deg,var(--bred),#c93b40);color:#fff}.rb.s{background:var(--bslate);color:#0a0d14}
+.vs{font-size:11px;font-weight:700;color:var(--sub)}
+/* V3 meter */
+.mt{display:grid;grid-template-columns:76px 1fr;gap:8px;align-items:center}
+.mt .k{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--sub);text-transform:uppercase;line-height:1.15}
+.track{position:relative;height:30px}
+.track .ln{position:absolute;left:0;right:0;top:14px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(232,185,35,.6),rgba(124,134,152,.35) 18%,rgba(124,134,152,.35) 82%,rgba(229,72,77,.6))}
+.track .dot{position:absolute;top:9px;width:12px;height:12px;border-radius:50%;transform:translateX(-50%);box-shadow:0 0 0 2px #0f121a}
+.track .tx{position:absolute;font-size:11px;font-weight:800;white-space:nowrap;transform:translateX(-50%)}
+.track .up{top:-3px}.track .dn{top:20px}
+.ends{display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:var(--muted);margin-top:2px}
+/* V4 strip */
+.strip{margin:6px 6px 0;padding:8px 12px;border-radius:0 0 12px 12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-top:0}
+.qs{max-width:820px;margin:0 auto;padding:0 14px 80px}
+.q{border:1px solid #1b2030;border-radius:14px;padding:12px 14px;margin:0 0 10px;background:#0a0d14}
+.q h3{font-size:14px;margin:0 0 4px}.q p{font-size:12.5px;color:#cbd5e1;margin:0 0 8px;line-height:1.45}
+.opt{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;margin:0 6px 6px 0;border-radius:10px;border:1px solid #2a3450;background:#0d1118;font-size:13px;font-weight:700;color:#cbd5e1}
+.opt.on{border-color:var(--gold);color:var(--gold);background:rgba(245,200,66,.08)}
+.out{white-space:pre-wrap;font:12px/1.5 ui-monospace,Consolas,monospace;background:#0d1118;border:1px solid #2a3450;border-radius:10px;padding:12px;color:#e2e8f0}
+.big{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--gold);background:rgba(245,200,66,.1);color:var(--gold);font-weight:800;font-size:14px}
+h2.sec{font-size:18px;margin:8px 0 10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="top">
+  <div class="row"><span class="lbl">Style</span><div class="seg" id="sStyle"></div></div>
+  <div class="row"><span class="lbl">Expand</span><div class="seg" id="sExp"></div><span class="lbl" style="min-width:0;margin-left:6px">Device</span><div class="seg" id="sDev"></div></div>
+  <div class="row"><span class="lbl">Rules</span><button class="chk" id="tSvs">Best vs best (Q6)</button><button class="chk" id="tCombo">Hold 1 slot for combo (Q4)</button><button class="chk" id="tVal">Value line when open (Q8)</button></div>
+  <p class="desc" id="desc"></p>
+</div>
+<div class="stage"><div class="device" id="dev"><div class="hdr"><div><b style="font-size:20px">Home</b><span style="font-size:12px;font-weight:700;color:var(--sub)">Week 15 · tap a card</span></div></div><div class="col" id="list"></div></div></div>
+<div class="qs"><h2 class="sec">Your picks — tap an answer (recommended = first)</h2><div id="qs"></div>
+<button class="big" id="copy">Copy my picks</button><p class="desc" id="copied"></p><div class="out" id="out"></div></div>
+<script>
+// Real Week 15 (live pare.gg tables 2026-12-16; value lines checked against /api/nfl-2025/offense+defense). r = app rank (1 best … 32 worst), t = tied.
+const TM={CIN:['Bengals','#FC845B'],CAR:['Panthers','#4DAADA'],DAL:['Cowboys','#4D86EE'],LAR:['Rams','#FFBF4D'],NO:['Saints','#E0D0AF'],TB:['Buccaneers','#E25454'],DET:['Lions','#4D9FCC'],MIN:['Vikings','#A278D8'],SEA:['Seahawks','#96D269'],PHI:['Eagles','#4D9CA4'],CHI:['Bears','#D9744F'],BUF:['Bills','#4D85E9'],MIA:['Dolphins','#4DB0B6'],GB:['Packers','#FFCC59']};
+const F=(story,x,xr,xs,y,yr,ys,val,kind='fact')=>({kind,story,a:{t:x,r:xr[0],tie:!!xr[1],s:xs},b:{t:y,r:yr[0],tie:!!yr[1],s:ys},val});
+const K=(label,lines)=>({kind:'combo',label,lines});
+const GAMES=[
+ {day:'Fri, Dec 19',a:['SEA','8–5'],h:['PHI','4–9'],t:'5:00 PM',n:'FOX',o:['SEA -11.5','O/U 39.5'],notes:[
+  F('Passing','SEA',[1],'pass defense','PHI',[32],'passing offense','Seahawks allow 4.7 net yds/att · Eagles gain 4.9'),
+  F('Scoring','SEA',[2],'scoring defense','PHI',[29],'scoring offense','Seahawks allow 16.5 pts/game · Eagles score 18.8'),
+  F('Big plays','SEA',[1],'big-play defense','PHI',[30,1],'big-play offense',''),
+  K('Momentum',[['PHI',' : ',[29],' scoring offense this season, ',[11],' over the last 4 games.']])]},
+ {day:'Fri, Dec 19',a:['CHI','11–2'],h:['BUF','11–2'],t:'8:20 PM',n:'CBS',o:['BUF -2.5','O/U 56.5'],notes:[
+  F('Rushing','BUF',[4,1],'rushing offense','CHI',[30],'run defense','Bills gain 4.6 yds/carry · Bears allow 4.8'),
+  K('Firepower on both sides',[['BUF',' ',[2],', ','CHI',' ',[7,1],' in scoring offense.']])],
+  svs:[F('Downs','BUF',[4],'3rd-down offense','CHI',[1],'3rd-down defense','','svs')]},
+ {day:'Sun, Dec 20',a:['CIN','9–4'],h:['CAR','7–6'],t:'1:00 PM',n:'FOX',o:['CIN -3.5','O/U 55.5'],notes:[
+  F('Downs','CIN',[2],'3rd-down offense','CAR',[32],'3rd-down defense','Bengals convert 47.7% · Panthers allow 47.4%'),
+  F('Red zone','CIN',[5],'red-zone offense','CAR',[31],'red-zone defense','Bengals 68.8% TDs · Panthers allow 72.5%'),
+  K('Perfect fit',[['CIN',' ',[7,1],' scoring offense meets ','CAR',' ',[27],' scoring defense.'],['CAR',' ',[6,1],' big-play offense meets ','CIN',' ',[30,1],' big-play defense.']]),
+  K('Glass cannon',[['CAR',': ',[5],' scoring offense, ',[27],' scoring defense.']])],
+  svs:[F('Red zone','CAR',[3],'red-zone offense','CIN',[1],'red-zone defense','','svs')]},
+ {day:'Sun, Dec 20',a:['NO','3–10'],h:['TB','5–8'],t:'1:00 PM',n:'FOX',o:['TB -6.5','O/U 42.5'],notes:[
+  F('Turnovers','NO',[30,1],'ball security','TB',[1],'takeaways','Saints 25 giveaways · Buccaneers 27 takeaways'),
+  F('Possession','TB',[2],'time-of-possession offense','NO',[28],'time-of-possession defense',''),
+  K('One-dimensional',[['TB',': ',[1,1],' rushing offense, ',[30],' passing offense.']])]},
+ {day:'Sun, Dec 20',a:['MIA','1–12'],h:['GB','7–6'],t:'1:00 PM',n:'FOX',o:['GB -13.5','O/U 42.5'],notes:[
+  F('Passing','GB',[5],'pass defense','MIA',[28],'passing offense',''),
+  K('Funnel',[['MIA',': ',[7],' run defense, ',[31],' pass defense.']]),
+  K('One-dimensional',[['GB',': ',[7],' passing offense, ',[31],' rushing offense.']])]},
+ {day:'Sun, Dec 20',a:['DAL','5–8'],h:['LAR','7–6'],t:'4:25 PM',n:'CBS',o:['LAR -3.5','O/U 51.5'],notes:[
+  F('Rushing','LAR',[1,1],'rushing offense','DAL',[32],'run defense','Rams gain 4.8 yds/carry · Cowboys allow 5.1'),
+  K('Glass cannon',[['DAL',': ',[3],' scoring offense, ',[31],' scoring defense.']])],
+  svs:[F('Red zone','DAL',[2],'red-zone offense','LAR',[5],'red-zone defense','','svs')]},
+ {day:'Sun, Dec 20',a:['DET','10–3'],h:['MIN','10–3'],t:'8:20 PM',n:'NBC',o:['MIN -4.5','O/U 45.5'],notes:[],
+  svs:[F('Scoring','DET',[4],'scoring offense','MIN',[1],'scoring defense','','svs'),F('Passing','DET',[2],'passing offense','MIN',[2],'pass defense','','svs'),F('Big plays','DET',[3,1],'big-play offense','MIN',[3,1],'big-play defense','','svs')]},
+];
+const S={style:'text',exp:'A',dev:'phone',svs:true,combo:true,val:true,open:{},arr:{}};
+const STYLES={text:['V1 Text line','Round 1 look: one sentence, team names in team color. Most words per line, least visual.'],chips:['V2 Rank chips','Each side is a chip with the app rank badge (gold top 5, red bottom 5, slate middle). Scans fast, same badge language as Compare/Leaders.'],meter:['V3 Rank track','Story label left, both teams as dots on a 1st→32nd track. Shows the gap at a glance; most vertical space.'],strip:['V4 Strip below','Note hangs under the card as its own tray (outside the frame). Card stays exactly as today; note reads as an add-on.']};
+const EXP={A:'A — inside accordion: tap the card → notes + compare peek open together. "+N" is info only.',B:'B — own arrow: tap "+N ▾" → only notes; tap the card → compare peek. Two separate states.'};
+const ord=(r,t)=>{const s=(r%100>=11&&r%100<=13)?'th':({1:'st',2:'nd',3:'rd'})[r%10]||'th';return (t?'T‑':'')+r+s};
+const word=(r,t)=>!t&&r===1?'best':!t&&r===32?'worst':ord(r,t);
+const tn=(ab,c=':')=>`<b style="color:${TM[ab][1]};font-weight:800">${TM[ab][0]}${c}</b>`;
+const W=x=>`<b style="font-weight:800">${x}</b>`, St=x=>`<span style="color:#cbd5e1">${x.replace(/-/g,'‑')}</span>`;
+const bcls=r=>r<=5?'g':r>=28?'r':'s';
+const isGame=v=>typeof v==='string'&&TM[v];
+function comboLine(parts){return parts.map(p=>Array.isArray(p)?W(word(p[0],p[1])):isGame(p)?`<b style="color:${TM[p][1]};font-weight:800">${TM[p][0]}</b>`:St(p)).join('')}
+function comboChips(parts){return '<div class="chips">'+parts.map(p=>Array.isArray(p)?`<span class="rb ${bcls(p[0])}">${ord(p[0],p[1])}</span>`:isGame(p)?`<b style="color:${TM[p][1]};font-weight:800;font-size:12px">${TM[p][0]}</b>`:`<span style="font-size:12px;font-weight:600;color:#cbd5e1">${p.replace(/^[:,.] ?|[,.]$/g,'').trim()}</span>`).join(' ')+'</div>'}
+function noteHTML(n,opened){
+  const st=S.style;
+  if(n.kind==='combo'){
+    const body=n.lines.map(l=>st==='chips'?comboChips(l):`<div>${comboLine(l)}</div>`).join(st==='chips'?'<div style="height:4px"></div>':'');
+    return `<div class="note"><div class="clab">${n.label}</div>${body}</div>`;
+  }
+  const tag=n.kind==='svs'?`<div class="clab" style="color:var(--sub)">Best vs. best</div>`:'';
+  const val=opened&&S.val&&n.val?`<div style="font-size:11px;font-weight:600;color:var(--sub);margin-top:3px">${n.val}</div>`:'';
+  if(st==='chips'){
+    const c=s=>`<span class="chip"><span class="rb ${bcls(s.r)}">${ord(s.r,s.tie)}</span><b style="color:${TM[s.t][1]};font-weight:800">${s.t}</b><span style="color:#cbd5e1">${s.s.replace(/-/g,'‑')}</span></span>`;
+    return `<div class="note">${tag}<div class="chips">${c(n.a)}<span class="vs">vs.</span>${c(n.b)}</div>${val}</div>`;
+  }
+  if(st==='meter'){
+    const pos=r=>4+((r-1)/31)*92;
+    const d=(s,cls)=>`<span class="dot" style="left:${pos(s.r)}%;background:${TM[s.t][1]}"></span><span class="tx ${cls}" style="left:${Math.min(86,Math.max(12,pos(s.r)))}%;color:${TM[s.t][1]}">${s.t} ${ord(s.r,s.tie)} ${s.s.split(' ').slice(-1)[0]==='offense'||/offense|security/.test(s.s)?'O':'D'}</span>`;
+    return `<div class="note">${tag}<div class="mt"><div class="k">${n.story}</div><div><div class="track"><div class="ln"></div>${d(n.a,'up')}${d(n.b,'dn')}</div><div class="ends"><span>1st</span><span>32nd</span></div></div></div>${val}</div>`;
+  }
+  return `<div class="note">${tag}${tn(n.a.t)} ${W(word(n.a.r,n.a.tie))} ${St(n.a.s)}<span style="color:var(--sub)"> vs. </span>${tn(n.b.t)} ${W(word(n.b.r,n.b.tie))} ${St(n.b.s)}${val}</div>`;
+}
+function pickNotes(g){
+  let facts=g.notes.filter(n=>n.kind==='fact');const combos=g.notes.filter(n=>n.kind==='combo');
+  if(S.svs&&g.svs)facts=facts.concat(g.svs);
+  let out;
+  if(S.combo&&combos.length){out=facts.slice(0,2).concat(combos.slice(0,1));out=out.concat(facts.slice(2)).slice(0,3)}
+  else out=facts.concat(combos).slice(0,3);
+  if(!facts.length&&combos.length)out=combos.slice(0,3);
+  return out;
+}
+const chev=o=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${o?180:0}deg)"><path d="m6 9 6 6 6-6"/></svg>`;
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',');
+function cardHTML(g,i){
+  const A=TM[g.a[0]],H=TM[g.h[0]],notes=pickNotes(g),more=Math.max(0,notes.length-1);
+  const open=!!S.open[i],arr=!!S.arr[i];
+  const ring=open?`0 0 0 1.5px var(--gold),0 0 14px rgba(245,200,66,.25)`:`-9px 0 14px -10px rgba(${rgb(A[1])},.25),9px 0 14px -10px rgba(${rgb(H[1])},.25)`;
+  const team=(ab,rec,right)=>`<div style="min-width:0;text-align:${right?'right':'left'}"><div class="abbr" style="color:${TM[ab][1]}">${ab}</div><div class="nick">${right?`<span style="color:var(--muted)">${rec} </span>${TM[ab][0]}`:`${TM[ab][0]} <span style="color:var(--muted)">${rec}</span>`}</div></div>`;
+  const trow=`<div class="trow">${team(g.a[0],g.a[1])}<span></span><div class="ctr"><span class="t">${g.t}</span><span class="n">${g.n}</span><span class="o">${g.o[0]}</span><span class="o">${g.o[1]}</span></div><span></span>${team(g.h[0],g.h[1],true)}</div>`;
+  let notesBlock='';
+  if(notes.length){
+    const showAll=S.exp==='A'?open:arr;
+    const first=noteHTML(notes[0],showAll), rest=notes.slice(1).map(n=>noteHTML(n,true)).join('');
+    if(S.exp==='A'){
+      notesBlock=showAll?`<div class="notes">${first}${rest}</div>`:`<div class="notes"><div class="prev"><div>${first}</div>${more?`<span class="more">+${more}</span>`:''}</div></div>`;
+    } else {
+      notesBlock=`<div class="notes" style="padding:0 0 ${showAll&&more?10:0}px 12px;gap:0"><div class="prev" style="align-items:center;min-height:44px"><div style="padding:7px 0">${first}</div>${more?`<button class="arrowbtn" data-arr="${i}" aria-expanded="${arr}">+${more}${chev(arr)}</button>`:'<span style="width:12px"></span>'}</div>${showAll&&more?`<div style="display:flex;flex-direction:column;gap:9px;padding-right:12px;padding-top:2px">${rest}</div>`:''}</div>`;
+    }
+  }
+  const strip=S.style==='strip';
+  const inside=strip?'':notesBlock;
+  const below=strip&&notesBlock?`<div class="strip">${notesBlock.replace('class="notes"','class="notes" style="border:0;padding:0"')}</div>`:'';
+  const peek=open?`<div class="peek"><div class="h">EXISTING HEAD-TO-HEAD PEEK (UNCHANGED)</div>${[['Points / G',62,38],['Yards / G',48,52],['3rd down %',70,30]].map(([l,x,y])=>`<div class="bar"><i style="background:linear-gradient(270deg,${A[1]},rgba(${rgb(A[1])},.2));width:${x}%;margin-left:auto"></i><span>${l}</span><i style="background:linear-gradient(90deg,${H[1]},rgba(${rgb(H[1])},.2));width:${y}%"></i></div>`).join('')}</div>`:'';
+  return `<div class="card"><div class="frame" style="background:linear-gradient(90deg,${A[1]},var(--fm) 50%,${H[1]});box-shadow:${ring}"><div class="inner"><div class="tap" role="button" tabindex="0" data-open="${i}" aria-expanded="${open}">${trow}${S.exp==='A'?inside:''}</div>${S.exp==='B'?inside:''}</div></div>${below}${peek}</div>`;
+}
+function render(){
+  document.getElementById('dev').style.width=S.dev==='phone'?'393px':S.dev==='ipad'?'834px':'1194px';
+  let html='',day='';GAMES.forEach((g,i)=>{if(g.day!==day){day=g.day;html+=`<div class="day">${day}</div>`}html+=cardHTML(g,i)});
+  document.getElementById('list').innerHTML=html;
+  document.getElementById('desc').innerHTML=`<b>${STYLES[S.style][0]}:</b> ${STYLES[S.style][1]}<br><b>${EXP[S.exp]}</b>`;
+  seg('sStyle',Object.keys(STYLES).map(k=>[k,STYLES[k][0]]),'style');seg('sExp',[['A','A · Accordion'],['B','B · Own arrow']],'exp');seg('sDev',[['phone','iPhone 393'],['ipad','iPad 834'],['land','iPad land 1194']],'dev');
+  for(const [id,k] of [['tSvs','svs'],['tCombo','combo'],['tVal','val']])document.getElementById(id).classList.toggle('on',S[k]);
+}
+function seg(id,opts,key){document.getElementById(id).innerHTML=opts.map(([v,l])=>`<button class="${S[key]===v?'on':''}" data-k="${key}" data-v="${v}">${l}</button>`).join('')}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-arr]');if(a){S.arr[a.dataset.arr]=!S.arr[a.dataset.arr];render();return}
+  const o=e.target.closest('[data-open]');if(o){S.open[o.dataset.open]=!S.open[o.dataset.open];render();return}
+  const s=e.target.closest('[data-k]');if(s){S[s.dataset.k]=s.dataset.v;render();return}
+  const t=e.target.closest('.chk');if(t){const k={tSvs:'svs',tCombo:'combo',tVal:'val'}[t.id];S[k]=!S[k];render();return}
+  const q=e.target.closest('[data-q]');if(q){P[q.dataset.q]=q.dataset.a;renderQ();return}
+});
+// Questions
+const Q=[
+ ['Expander','Card tap opens notes + compare together (A), or a separate arrow for notes (B)?',['A — inside accordion','B — own arrow']],
+ ['Note look','Which note style? (try the Style switch above)',['V1 Text line','V2 Rank chips','V3 Rank track','V4 Strip below']],
+ ['Max notes','Only 1 of 16 Week 15 games had more than 3 plain facts.',['3','5']],
+ ['Threshold','Top 5 vs bottom 5 = 10 of 16 games get a note; top 3 = 5 of 16.',['Top 5 vs bottom 5','Top 3 vs bottom 3']],
+ ['Order','Plain first by biggest gap, 1 of 3 slots held for a combo (toggle above).',['Plain first + hold 1 combo slot','Strictly biggest gap first']],
+ ['Empty game','Game with nothing to say (IND @ TEN, NYJ @ ARI).',['No row','Filler line']],
+ ['Best vs best','Without it DET @ MIN (marquee game) shows nothing. Toggle above.',['Yes, add it','No']],
+ ['Finished games','Tables move after every game, so a final\'s note no longer matches kickoff.',['Upcoming + live only','Show on finals too']],
+ ['Stat naming','Row says "rushing offense", rank is yards per carry.',['Short name + value line when open','Say "yards per carry" on the row']],
+ ['Combo labels','"Perfect fit", "Momentum" — setup words or too verdict-y?',['Keep them','Rename']],
+ ['Branch','Study code is uncommitted on feat/matchup-notes-study.',['Commit study first, new branch','Build on the study branch']],
+];
+const P={};
+function renderQ(){
+  document.getElementById('qs').innerHTML=Q.map(([h,p,opts],i)=>`<div class="q"><h3>${i+1}. ${h}</h3><p>${p}</p>${opts.map(o=>`<button class="opt ${P[i]===o?'on':''}" data-q="${i}" data-a="${o}">${o}</button>`).join('')}</div>`).join('');
+  const lines=Q.map(([h],i)=>`${i+1}. ${h}: ${P[i]||'—'}`);
+  document.getElementById('out').textContent='My picks (matchup notes round 2):\n'+lines.join('\n');
+}
+document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById('out').textContent);document.getElementById('copied').textContent='Copied — paste it to Claude.'}catch{document.getElementById('copied').textContent='Copy blocked here — select the box below and copy.'}};
+render();renderQ();
+</script></body></html>

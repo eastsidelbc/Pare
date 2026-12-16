@@ -1,0 +1,85 @@
+Week 15 — tables 2026-12-16T03:14:35.687Z — top 5 vs bottom 5
+
+=== SF @ LAC (12/17 - 8:15 PM EST)
+  FACT gap 26: Chargers: T-30th ball security vs. 49ers: 4th takeaways
+  FACT gap 22: 49ers: 5th big-play defense vs. Chargers: T-27th big-play offense
+
+=== SEA @ PHI (12/19 - 5:00 PM EST)
+  FACT gap 31: Seahawks: best pass defense vs. Eagles: worst passing offense
+  FACT gap 29: Seahawks: best big-play defense vs. Eagles: T-30th big-play offense
+  FACT gap 27: Seahawks: 2nd scoring defense vs. Eagles: 29th scoring offense
+  FACT gap 25: Seahawks: 5th 3rd-down defense vs. Eagles: 30th 3rd-down offense
+  COMBO MOMENTUM: Eagles points season 29th → last 4 11th
+  COMBO MOMENTUM: Eagles rush_yds_per_att season T-24th → last 4 T-9th
+
+=== CHI @ BUF (12/19 - 8:20 PM EST)
+  SVS Bills: 4th 3rd-down offense vs. Bears: best 3rd-down defense
+  FACT gap 26: Bills: T-4th rushing offense vs. Bears: 30th run defense
+  COMBO FIREPOWER BOTH SIDES: Bears T-7th / Bills 2nd scoring offense
+
+=== MIA @ GB (12/20 - 1:00 PM EST)
+  FACT gap 23: Packers: 5th pass defense vs. Dolphins: 28th passing offense
+  COMBO FUNNEL: Dolphins defense 31st pass defense / 7th run defense
+  COMBO ONE-DIM: Packers offense 7th passing / 31st rushing
+
+=== IND @ TEN (12/20 - 1:00 PM EST)
+
+=== CLE @ NYG (12/20 - 1:00 PM EST)
+  COMBO MOMENTUM: Browns points season 26th → last 4 T-12th
+  COMBO MOMENTUM: Browns rush_yds_per_att season T-21st → last 4 6th
+
+=== BAL @ PIT (12/20 - 1:00 PM EST)
+  SVS Ravens: T-4th rushing offense vs. Steelers: 2nd run defense
+  FACT gap 22: Steelers: 5th ball security vs. Ravens: T-27th takeaways
+  COMBO MOMENTUM: Steelers rush_yds_per_att season T-11th → last 4 worst
+
+=== NO @ TB (12/20 - 1:00 PM EST)
+  FACT gap 29: Saints: T-30th ball security vs. Buccaneers: best takeaways
+  FACT gap 26: Buccaneers: 2nd time-of-possession offense vs. Saints: 28th time-of-possession defense
+  COMBO ONE-DIM: Buccaneers offense 30th passing / T-1st rushing
+  COMBO MOMENTUM: Saints rush_yds_per_att season T-24th → last 4 4th
+
+=== ATL @ WAS (12/20 - 1:00 PM EST)
+  SVS Falcons: T-4th rushing offense vs. Commanders: 4th run defense
+  FACT gap 25: Falcons: T-30th ball security vs. Commanders: T-5th takeaways
+  FACT gap 24: Commanders: 3rd ball security vs. Falcons: T-27th takeaways
+  COMBO GROUND TWICE: Falcons T-4th / Commanders T-4th rushing offense
+
+=== CIN @ CAR (12/20 - 1:00 PM EST)
+  SVS Panthers: 3rd red-zone offense vs. Bengals: best red-zone defense
+  FACT gap 30: Bengals: 2nd 3rd-down offense vs. Panthers: worst 3rd-down defense
+  FACT gap 26: Bengals: 5th red-zone offense vs. Panthers: 31st red-zone defense
+  COMBO PERFECT FIT: Bengals T-7th scoring offense meets Panthers 27th scoring defense; Panthers T-6th big-play offense meets Bengals T-30th big-play defense
+  COMBO PERFECT FIT: Bengals 2nd 3rd-down offense meets Panthers worst 3rd-down defense; Panthers T-6th big-play offense meets Bengals T-30th big-play defense
+  COMBO PERFECT FIT: Bengals 5th red-zone offense meets Panthers 31st red-zone defense; Panthers T-6th big-play offense meets Bengals T-30th big-play defense
+  COMBO ONE-DIM: Bengals offense 5th passing / 28th rushing
+  COMBO GLASS CANNON: Panthers 5th scoring offense / 27th scoring defense
+  COMBO FIREPOWER BOTH SIDES: Bengals T-7th / Panthers 5th scoring offense
+  COMBO MOMENTUM: Bengals points season T-7th → last 4 25th
+
+=== JAX @ HOU (12/20 - 1:00 PM EST)
+  COMBO MOMENTUM: Jaguars pass_net_yds_per_att season 6th → last 4 25th
+
+=== NYJ @ ARI (12/20 - 4:05 PM EST)
+
+=== DEN @ LV (12/20 - 4:25 PM EST)
+  FACT gap 28: Broncos: 4th red-zone offense vs. Raiders: worst red-zone defense
+  COMBO FUNNEL: Broncos defense 4th pass defense / 25th run defense
+  COMBO MOMENTUM: Raiders points season T-12th → last 4 28th
+  COMBO MOMENTUM: Raiders pass_net_yds_per_att season 15th → last 4 31st
+
+=== DAL @ LAR (12/20 - 4:25 PM EST)
+  SVS Cowboys: 2nd red-zone offense vs. Rams: 5th red-zone defense
+  FACT gap 31: Rams: T-1st rushing offense vs. Cowboys: worst run defense
+  COMBO GLASS CANNON: Cowboys 3rd scoring offense / 31st scoring defense
+
+=== DET @ MIN (12/20 - 8:20 PM EST)
+  SVS Lions: 4th scoring offense vs. Vikings: best scoring defense
+  SVS Lions: 2nd passing offense vs. Vikings: 2nd pass defense
+  SVS Lions: T-3rd big-play offense vs. Vikings: T-3rd big-play defense
+
+=== NE @ KC (12/21 - 8:15 PM EST)
+  SVS Patriots: T-3rd big-play offense vs. Chiefs: 2nd big-play defense
+  COMBO MOMENTUM: Patriots pass_net_yds_per_att season 10th → last 4 30th
+  COMBO MOMENTUM: Chiefs rush_yds_per_att season T-4th → last 4 29th
+
