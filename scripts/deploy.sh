@@ -17,6 +17,11 @@
 # Tests: PARE_DEPLOY_TEST_FAIL=1 makes the health check fail on purpose (proves auto-rollback).
 # After the commit check, the live API must answer JSON a browser can read (verify_live_json) —
 # a dependency bump once double-gzipped /api/live/* for a week (2026-11-26 live audit).
+#
+# CI is an alarm, not a gate (Kobe, 2026-12-16): a ship is one full `npm run verify` on the PC, then
+# push + deploy right away while CI runs. A commit whose CI already finished red is refused; running
+# or not started yet → deploy, and check CI after (red → roll back or fix). Dev note:
+# docs/devnotes/2026-12-16-ship-speed.md.
 set -euo pipefail
 
 REPO="$HOME/Pare"
@@ -32,6 +37,7 @@ HISTORY="$RELEASES/deploy-history.log"
 # ── output ───────────────────────────────────────────────────────────────
 red()   { printf '\033[1;31m%s\033[0m\n' "$*"; }
 green() { printf '\033[1;32m%s\033[0m\n' "$*"; }
+yellow(){ printf '\033[1;33m%s\033[0m\n' "$*"; }
 step()  { printf '\n\033[1;36m▶ %s\033[0m\n' "$*"; }
 die()   { red "✖ $*"; exit 1; }
 history_line() { printf '%s  %-9s %s\n' "$(date '+%Y-%m-%d %H:%M:%S %z')" "$1" "$2" >> "$HISTORY"; }
@@ -231,11 +237,15 @@ if [ "$SHORT" = "$LIVE_COMMIT" ] && [ "$FORCE" -eq 0 ] && [ "$MODE" = "deploy" ]
   green "✔ $SHORT is already live (use --force to redeploy it)"; exit 0
 fi
 
-# ── 2. CI must be green for that exact commit ────────────────────────────
-step "2/6 CI gate"
+# ── 2. CI for that exact commit: refuse only if it already finished red ──
+step "2/6 CI (alarm, not a gate)"
 CI_STATE="$(cd "$REPO" && gh run list --commit "$SHA" --workflow ci.yml -L 1 --json status,conclusion -q '.[0] | "\(.status) \(.conclusion)"' 2>/dev/null || true)"
-[ "$CI_STATE" = "completed success" ] || die "CI for $SHORT is '${CI_STATE:-not found}', not green. Wait for it (gh run list) or fix it."
-green "  ✓ CI green for $SHORT"
+case "$CI_STATE" in
+  "completed success") green "  ✓ CI green for $SHORT" ;;
+  "completed failure"|"completed timed_out"|"completed startup_failure")
+    die "CI for $SHORT finished red (${CI_STATE#completed }). Fix it, or re-run CI if it was a flake." ;;
+  *) yellow "  ⚠ CI for $SHORT is '${CI_STATE:-not started yet}': deploying anyway. Check it after: gh run list --commit $SHORT" ;;
+esac
 
 # ── 3. release folder + packages ─────────────────────────────────────────
 step "3/6 Release folder"
@@ -281,6 +291,7 @@ VERIFIED=1
 # ── 6. tidy ──────────────────────────────────────────────────────────────
 step "6/6 Tidy"
 prune "$PREV_DIR"
-history_line "deploy" "$LIVE_COMMIT -> $SHORT"
+history_line "deploy" "$LIVE_COMMIT -> $SHORT (CI at deploy: ${CI_STATE:-not started})"
 green ""
 green "✔ Deployed $SHORT  (previous: ${LIVE_COMMIT:-?}, undo: npm run deploy -- --rollback)"
+[ "$CI_STATE" = "completed success" ] || yellow "  CI was '${CI_STATE:-not started}' at deploy: watch it (gh run list --commit $SHORT). Red → npm run deploy -- --rollback, or fix forward."
