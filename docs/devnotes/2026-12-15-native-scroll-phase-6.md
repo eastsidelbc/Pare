@@ -1,0 +1,40 @@
+# Native scroll phase 6 (+ 1b): Home on document scroll
+
+Date: 2026-12-15 · Branch: `feat/native-scroll-phase-6` · Plan: [`../plans/2026-12-15-native-scroll.md`](../plans/2026-12-15-native-scroll.md) (phases 1b + 6) · Contract: `docs/design-system.md` §10 · Audit: [`../plans/2026-12-15-native-scroll/AUDIT.md`](../plans/2026-12-15-native-scroll/AUDIT.md) (A1, A3, A5 Home, A7, B4, C3, C5, C6) · Decision: `DECISIONS.md` "Home return" (exactly where you left, no replayed animations, no empty area on fast scrolls)
+
+## Why
+
+Home was the last tab page on its own fixed-height shell with an inner scrolling `<main>`: Safari's toolbar never shrank there, and Home kept its spot with its own keeper (`ScheduleProvider.scrollTopRef`, the last page-local one). Kobe also saw Home's cards fade up again on every return (reads as a reload, AUDIT C5) and a dark "has to load" area on fast scrolls (the next week was fetched only 700px from the end, AUDIT C6).
+
+## What changed
+
+- **`components/schedule/ScheduleScreen.tsx`** → on `PageShell`: the document scrolls, the title row is the sticky header, the week strip hangs below it (still an overlay, so hiding it never shifts the games). The fixed `--app-h` shell, the inner `<main>` (`onScroll`, `touch-action`, `overscroll-behavior: contain`, its own `scroll-padding-top`), the `SiteFooter` copy and the mount restore are gone. One window scroll listener (rAF) does what the `<main>` handler did: active week (trigger line under the header row), strip hide / return, append, prepend. **The prepend (+ its scroll anchor) now waits until scrolling settles** (140 ms with no scroll event): setting the window's scroll mid-motion cancelled the tab-tap scroll to top (found by the new e2e: it stopped ~2700 px down) and would cancel the iOS status-bar tap and a fling. The anchor is taken right before the prepend, so the old per-swipe "capture once" guard (Fix B) is gone; a deliberate jump drops a pending prepend. The edges are also checked once when the listener attaches and after each added week, so a week is kept ready below before the first scroll. A move bigger than 0.8 of a screen in one frame counts as programmatic (a restored spot, Next's jump to the top), so it re-anchors the strip instead of hiding it. The initial snap to this week runs before paint (cold launch) and once more after Next's jump to the top (first Home visit by a link). Old file: `_to-delete/2026-12-15-home-inner-scroll/`.
+- **Spot:** `usePlace` (through `PageShell`) keeps Home's spot per URL like every page. **`ScheduleProvider.scrollTopRef` removed** (no page-local spot keeper left). The open game (`openId`) and the loaded weeks stay in the layout provider, so the restored spot lands on the same rows.
+- **`WeekSection`**: `scroll-margin-top: WEEK_STRIP_H`, so a chip / picker jump lands a week's divider just below the strip (the root's `scroll-padding-top` = `--header-h` clears the header).
+- **1b, no replayed fade (C5):** `MatchupAccordion` fades up only in Home's first paint of the session (`endHomeIntro`, called by `ScheduleScreen` on mount); a return, or a week added as you scroll, shows the cards as they are.
+- **1b, weeks loaded ahead (C6):** new `lib/scheduleWeekCache.ts` (pure, unit-tested). `ScheduleProvider` keeps the weeks just past each end loading in the background once idle (two below, one above); `appendWeek` / `prependWeek` / far jumps take a loaded week at once (real cards, no skeleton, no skeleton → content correction), else fall back to the skeleton + fetch as before. A failed / empty prefetch is dropped and retried on the next trigger; taken data keeps its own fetch time, so the 5-minute stale refresh still applies. The edge that adds a week moved from 700 to 1600 px.
+- **`BottomNav`** (rule 3, shared): the tab you're on, tapped on a pushed screen → its first screen **at its spot** (`markReturn` for 'root' as well as 'switch'), like iOS popping to the root. Standings / About / Your Teams → tap Home → Home where you left it. Applies to every tab (Leans game → tap Leans → the list at its spot). Docs: `design-system.md` §10 rule 3 + Nav row, `lib/navigation/tabs.ts`, `CLAUDE.md` ScheduleProvider line.
+- **Tests:** `e2e/navigation.spec.ts` "Home on document scroll (phase 6)" (Chromium + WebKit, phone + iPad); `e2e/home.spec.ts` strip test now scrolls the window; `lib/__tests__/scheduleWeekCache.test.ts`.
+
+Net: 8 of the 9 hand-written shells and every page-local spot keeper are gone; only Compare (phase 7, fit mode) is left.
+
+## Verified
+
+- Full `npm run verify` (2026-12-15): typecheck, lint, unit (1089), build ✓; browser tests 287 passed, 47 skipped (live-data skips), 0 failed. All 28 phase-6 + Home strip runs passed (Chromium + WebKit, phone + iPad).
+- New e2e (live data; skips when ESPN gives too few games): the window scrolls, header at top, the list clears the nav, Home lit, a first visit lands on this week · first Home visit of the session fades its cards in; Compare → Home → same spot, same open game, **zero** card fades · Standings (pushed) → tap Home → Home at its spot · tap Home on Home → the top of the list · the next week is fetched before any scroll and a jump to the end finds it with no skeleton · a week chip lands the divider just below the strip. `home.spec.ts` strip hide / return now scrolls the window.
+- Found on the way: the tab-tap to top stopped ~2700 px down on every engine (a prepend's anchor cancelled the smooth scroll) → prepend now waits for the scroll to settle. The first-scroll offset could be stale (the initial snap scrolled before the listener existed, so the next finger scroll looked programmatic and the strip didn't hide) → synced when the listener attaches. WebKit hydrates later than Chromium: tests wait for `--header-h`.
+- Unit: `lib/__tests__/scheduleWeekCache.test.ts` (prefetch once, take / load reuse, season bounds, failed / empty dropped and retried).
+
+## Decisions (Claude's call, flagged)
+
+- **Tab tap on a pushed screen keeps the first screen's spot (all tabs).** Rule 3 didn't say; Kobe's Home decision ("land exactly where you left") needed it for Standings → Home, and one rule for every tab is less code than a Home exception. iOS does the same when popping to the root. A second tap still goes to the top.
+- **The card fade plays only in Home's first paint**, not for weeks added later: those are added 1600 px ahead, off screen, and a fade there is what showed as a dark area on a fast flick.
+- **Prefetch two weeks below, one above**: scrolling down is the common way; schedule data is small and the server caches it for 5 minutes.
+
+## Open risks
+
+- **Restore timing:** `usePlace` restores in a passive effect (after Next's jump to the top), so a tab return could show the top for one frame before the spot on a slow phone. Old Home restored before paint. Check on device; if it shows, the shared fix is `scroll={false}` on the nav's return links + a pre-paint restore in `usePlace`.
+- **Prepend waits for the scroll to settle:** a long continuous drag up can reach the top of the loaded weeks before the previous week is added (then it appears above you, anchored, and you keep scrolling up). Trade-off for never cancelling a fling / status-bar tap / tap to top. The skeleton → content correction (Fix C, rare now that weeks load ahead) still sets the scroll when the data lands.
+- **Cold launch** still paints the server HTML (week N-1 at the top) until hydration snaps to this week, as before; WebKit in Playwright showed it clearly (tests wait for hydration).
+- **Chrome scroll anchoring** (`overflow-anchor`) now acts on the document; the prepend correction sets an absolute offset, so it can't double-correct, but the skeleton → content correction is relative (same as before on the inner box).
+- Device check (Kobe): Safari toolbar shrinks on Home · status-bar tap to top · Home ↔ Compare / Leans / Standings returns to the same week, spot and open game with no fade · fast flick down and up never shows a dark area or skeletons · week chips / picker land below the strip · strip hide / return while Safari's toolbar resizes · PWA + iOS app + iPad portrait / landscape.

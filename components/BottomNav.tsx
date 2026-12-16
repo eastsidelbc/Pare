@@ -7,7 +7,8 @@
  * when navigating or swiping comparison tabs. The active tab comes from the route → tab map
  * (pushed screens light their tab), and taps follow the navigation contract (rule 3,
  * docs/design-system.md §10; lib/navigation/tabs.ts): another tab → its last screen at its
- * last spot; the tab you're on → its first screen, then scroll to top.
+ * last spot; the tab you're on → its first screen at its spot (like iOS popping to the root),
+ * then scroll to top.
  *
  * The gold active-highlight is a single shared element (framer-motion
  * `layoutId`), so on each route change it SLIDES from the old tab to the new one
@@ -65,8 +66,9 @@ export default function BottomNav() {
     // The query may have changed since we landed here (a view switch): remember it as it is now.
     tabMemory.remember(currentUrl());
     const action = tabTapAction(tab, pathname);
-    if (action === 'switch') {
-      markReturn(href); // back to that tab's last screen, at its last spot
+    if (action === 'switch' || action === 'root') {
+      // Back to that tab's last screen, or down to the tab's first screen: both at their spot.
+      markReturn(href);
     } else if (action === 'top') {
       e.preventDefault();
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

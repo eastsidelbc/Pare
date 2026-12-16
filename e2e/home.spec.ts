@@ -62,7 +62,6 @@ test.describe('Home — accessibility', () => {
 // weeks and collapses on scroll down / returns on scroll up.
 test.describe('Home — header + week strip', () => {
   const strip = (page: Page) => page.getByRole('group', { name: 'Weeks' });
-  const scroller = (page: Page) => page.locator('main');
 
   test('Standings pill + 18 week chips + Weeks picker', async ({ page }) => {
     await skipFirstLaunch(page);
@@ -78,10 +77,11 @@ test.describe('Home — header + week strip', () => {
     await page.waitForLoadState('networkidle');
     const row = page.locator('.week-strip-row');
     await expect(row).toHaveAttribute('data-hidden', 'false');
-    await scroller(page).evaluate((el) => { el.scrollTop = el.scrollTop + 400; });
+    // Home scrolls the window (navigation contract, design-system §10).
+    await page.evaluate(() => window.scrollBy({ top: 400, behavior: 'instant' }));
     await expect(row).toHaveAttribute('data-hidden', 'true');
     await expect(page.getByRole('link', { name: 'Standings' })).toBeVisible();
-    await scroller(page).evaluate((el) => { el.scrollTop = el.scrollTop - 60; });
+    await page.evaluate(() => window.scrollBy({ top: -60, behavior: 'instant' }));
     await expect(row).toHaveAttribute('data-hidden', 'false');
   });
 });

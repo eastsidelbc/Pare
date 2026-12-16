@@ -11,6 +11,8 @@
  * Phase 4: My Team (sticky filter row + PINNED panel under the header; filter, open rows kept).
  * Phase 5: Leans list + game / prop / player (spot + carousel spot on Back and tab return, the tab
  * remembers a pushed screen, tap Leans → top). Live data: skips when ESPN gives too little.
+ * Phase 6: Home (window scroll, spot + open game kept on tab return and from its pushed screens, no
+ * replayed card fade, neighbor weeks loaded ahead, jumps land below the week strip, tap Home → top).
  */
 import { expect, test, type Page } from '@playwright/test';
 import { mockApi, seedLinked } from './fixtures/myteam';
@@ -517,5 +519,183 @@ test.describe('Leans on document scroll (phase 5)', () => {
     expect(await page.locator('header').first().evaluate((el) => el.getBoundingClientRect().top)).toBe(0);
     await page.getByRole('button', { name: 'Back' }).click();
     await expect(page).toHaveURL(/\/leans\?view=props$/);
+  });
+});
+
+test.describe('Home on document scroll (phase 6)', () => {
+  const homeTab = (page: Page) => nav(page).getByRole('link', { name: 'Home' });
+  const homeCards = (page: Page) => page.locator('section[data-week] button[aria-expanded]');
+  const openCard = (page: Page) => page.locator('section[data-week] button[aria-expanded="true"]');
+
+  test.beforeEach(async ({ page }) => {
+    // A returning visitor: no first-launch picker over Home.
+    await page.addInitScript(() => {
+      window.localStorage.setItem('pare:favorites', JSON.stringify({ version: 1, teams: [], pin: true, glow: true, onboarded: true }));
+    });
+  });
+
+  /** Home is hydrated (the server HTML shows cards before the snap to this week runs). */
+  const hydrated = (page: Page) =>
+    expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--header-h'))).not.toBe('');
+
+  /** Opens Home; skips when ESPN gave too few games to scroll. */
+  async function openHome(page: Page) {
+    await page.goto('/');
+    await expect(homeCards(page).first()).toBeVisible();
+    await hydrated(page);
+    test.skip((await homeCards(page).count()) < 6, 'too few games loaded');
+  }
+
+  /** The week's divider top minus the week strip's bottom (px). */
+  const dividerGap = (page: Page, week: number) =>
+    page.evaluate((w) => {
+      const divider = document.querySelector(`[data-week-divider="${w}"]`);
+      const strip = document.querySelector('.week-strip-row');
+      if (!divider || !strip) return -999;
+      return divider.getBoundingClientRect().top - strip.getBoundingClientRect().bottom;
+    }, week);
+
+  /** Taps a header control where a finger would (Playwright's click() first scrolls it "into view"). */
+  async function tapAt(page: Page, loc: ReturnType<Page['locator']>) {
+    const box = await loc.boundingBox();
+    if (!box) throw new Error('no box');
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  }
+
+  /** Counts Home cards that start a fade-in (inline opacity 0) from now on, across client navigations. */
+  async function watchFades(page: Page) {
+    await page.evaluate(() => {
+      const w = window as unknown as { __fades: number; __fadeObs?: MutationObserver };
+      w.__fades = 0;
+      w.__fadeObs?.disconnect();
+      const check = (el: Element) => {
+        if (el instanceof HTMLElement && el.style.opacity === '0' && el.closest('section[data-week]') && el.querySelector('button[aria-expanded]')) w.__fades++;
+      };
+      w.__fadeObs = new MutationObserver((ms) => {
+        for (const m of ms) {
+          if (m.type === 'attributes') check(m.target as Element);
+          m.addedNodes.forEach((n) => {
+            if (!(n instanceof Element)) return;
+            check(n);
+            n.querySelectorAll('*').forEach(check);
+          });
+        }
+      });
+      w.__fadeObs.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
+    });
+  }
+  const fades = (page: Page) => page.evaluate(() => (window as unknown as { __fades: number }).__fades);
+
+  test('the window scrolls, the header stays on screen, the list clears the nav, Home lit', async ({ page }) => {
+    await openHome(page);
+    const overflowY = await page.locator('main').evaluate((el) => getComputedStyle(el).overflowY);
+    expect(overflowY).toBe('visible');
+    expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(true);
+    // The first visit lands on this week (week N-1 is loaded above it).
+    expect(await scrollY(page)).toBeGreaterThan(0);
+    expect(await atBottom(page)).toBeGreaterThan(0);
+    expect(await page.locator('header').first().evaluate((el) => el.getBoundingClientRect().top)).toBe(0);
+    // Reaching the end adds the next week, so keep going until the season's end stops the list growing.
+    const navTop = await nav(page).evaluate((el) => el.getBoundingClientRect().top);
+    await expect
+      .poll(
+        async () => {
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+          return page.locator('main > div').first().evaluate((el) => el.getBoundingClientRect().bottom);
+        },
+        { timeout: 30_000 },
+      )
+      .toBeLessThanOrEqual(navTop);
+    await expect(homeTab(page)).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('another tab and back → same spot, same open game, and the cards don’t fade in again', async ({ page }) => {
+    await shortScreen(page);
+    // Start elsewhere: the first Home visit of the session fades its cards in once.
+    await openStandings(page);
+    await watchFades(page);
+    await homeTab(page).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(homeCards(page).first()).toBeVisible();
+    test.skip((await homeCards(page).count()) < 6, 'too few games loaded');
+    await expect.poll(() => fades(page)).toBeGreaterThan(0);
+    await page.waitForTimeout(800); // let the fade finish
+
+    const card = homeCards(page).nth(3);
+    await card.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await card.click();
+    await expect(openCard(page)).toHaveCount(1);
+    const openText = await openCard(page).innerText();
+    await page.evaluate(() => window.scrollBy({ top: 150, behavior: 'instant' }));
+    await page.waitForTimeout(300); // the spot is saved once scrolling settles
+    const y = await scrollY(page);
+
+    await watchFades(page);
+    await nav(page).getByRole('link', { name: 'Compare' }).click();
+    await expect(page).toHaveURL(/\/compare/);
+    await homeTab(page).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(y - 5);
+    expect(await scrollY(page)).toBeLessThan(y + 5);
+    await expect(openCard(page)).toHaveCount(1);
+    expect(await openCard(page).innerText()).toBe(openText);
+    expect(await fades(page)).toBe(0);
+  });
+
+  test('Home tapped on Standings (its pushed screen) → Home at its spot', async ({ page }) => {
+    await shortScreen(page);
+    await openHome(page);
+    await page.evaluate(() => window.scrollBy({ top: 400, behavior: 'instant' }));
+    await page.waitForTimeout(300);
+    const y = await scrollY(page);
+    await tapAt(page, page.getByRole('link', { name: 'Standings' }));
+    await expect(page).toHaveURL(/\/standings$/);
+    await expect(homeTab(page)).toHaveAttribute('href', '/');
+    await homeTab(page).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(y - 5);
+    expect(await scrollY(page)).toBeLessThan(y + 5);
+  });
+
+  test('tapping Home while on Home scrolls to the top', async ({ page }) => {
+    await shortScreen(page);
+    await openHome(page);
+    const first = Number(await page.locator('section[data-week]').first().getAttribute('data-week'));
+    expect(await atBottom(page)).toBeGreaterThan(100);
+    await homeTab(page).click();
+    // The top of the list: the first week's divider just below the strip. (Once there, the week
+    // above may be added and the scroll anchored, so the same games stay on screen.)
+    await expect.poll(() => dividerGap(page, first)).toBeGreaterThanOrEqual(0);
+    expect(await dividerGap(page, first)).toBeLessThan(40);
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('neighbor weeks load ahead: a fast scroll to the end finds real cards, no skeletons', async ({ page }) => {
+    const fetched = new Set<number>();
+    page.on('response', (r) => {
+      const m = /\/api\/schedule\?week=(\d+)/.exec(r.url());
+      if (m && r.ok()) fetched.add(Number(m[1]));
+    });
+    await openHome(page);
+    await page.waitForTimeout(1500); // Home keeps one week ready below on its own; let that settle
+    const last = Number(await page.locator('section[data-week]').last().getAttribute('data-week'));
+    test.skip(last >= 18, 'no week after the last one loaded');
+    // Loaded in the background, before any scroll.
+    await expect.poll(() => fetched.has(last + 1), { timeout: 20_000 }).toBe(true);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const next = page.locator(`section[data-week="${last + 1}"]`);
+    await expect(next).toHaveCount(1);
+    expect(await next.locator('.skeleton').count()).toBe(0);
+  });
+
+  test('a week chip jumps the week’s divider to just below the week strip', async ({ page }) => {
+    await shortScreen(page);
+    await openHome(page);
+    const first = Number(await page.locator('section[data-week]').first().getAttribute('data-week'));
+    const chip = page.getByRole('group', { name: 'Weeks' }).getByRole('button', { name: new RegExp(`^Week ${first}\\b`) });
+    await chip.evaluate((el) => el.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' }));
+    await tapAt(page, chip);
+    await expect.poll(() => dividerGap(page, first)).toBeGreaterThanOrEqual(0);
+    expect(await dividerGap(page, first)).toBeLessThan(40);
   });
 });

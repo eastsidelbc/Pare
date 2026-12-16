@@ -15,7 +15,13 @@
  *    you scroll (append/prepend) or jumped (reset far, extend adjacent);
  *  • the active (in-view) week that drives the header label;
  *  • the shared NFL stats (fetched once here for every inline compare peek);
- *  • the single-open accordion id; and an in-memory scroll offset (a ref).
+ *  • the single-open accordion id;
+ *  • the neighbor weeks just past each end of the window, loaded ahead in the
+ *    background (`lib/scheduleWeekCache.ts`), so a fast scroll never reaches
+ *    an empty area: the next week renders real cards at once.
+ *
+ * The scroll spot is not kept here: Home is on `PageShell` (document scroll)
+ * and `usePlace` keeps it per URL like every other screen.
  *
  * No scroll DOM lives here — ScheduleScreen owns the scroller + refs and calls
  * these actions. Seeded from server-fetched initial data (see layout.tsx) so the
@@ -39,7 +45,6 @@ import React, {
   useMemo,
   useRef,
   useState,
-  type MutableRefObject,
 } from 'react';
 import { MIN_WEEK, MAX_WEEK, type Matchup } from '@/lib/schedule';
 import type { TeamData } from '@/lib/useNflStats';
@@ -48,6 +53,7 @@ import { useLiveScores } from '@/lib/hooks/useLiveScores';
 import { isDataStale } from '@/lib/hooks/useRefreshOnReturn';
 import { startLiveFallback } from '@/lib/liveHealth';
 import { mergeRefreshedWeek } from '@/lib/scheduleRefresh';
+import { createWeekCache, type CachedWeek } from '@/lib/scheduleWeekCache';
 import { APP_CONSTANTS } from '@/config/constants';
 
 /**
@@ -93,8 +99,6 @@ export interface ScheduleContextValue {
   /** Single-open accordion row (persists across navigation). */
   openId: string | null;
   toggleOpen: (id: string) => void;
-  /** In-memory scroll offset of the scroller, preserved across navigation. */
-  scrollTopRef: MutableRefObject<number>;
   /** A week ScheduleScreen should scroll to once it's loaded+rendered. */
   pendingScrollWeek: number | null;
   clearPendingScroll: () => void;
@@ -217,8 +221,10 @@ export function ScheduleProvider({
   );
   const refreshingRef = useRef<Set<number>>(new Set());
 
-  // In-memory scroll offset — a ref so it survives navigation without re-render.
-  const scrollTopRef = useRef(0);
+  // Neighbor weeks loaded ahead of the window (AUDIT C6). One cache for the session.
+  const aheadRef = useRef<ReturnType<typeof createWeekCache<Matchup>> | null>(null);
+  aheadRef.current ??= createWeekCache(fetchWeekMatchups, { min: MIN_WEEK, max: MAX_WEEK });
+  const ahead = aheadRef.current;
 
   // Shared NFL stats for every inline compare peek — one app-wide copy from
   // <NflStatsProvider> (root layout), the same data the Compare tab reads.
@@ -236,70 +242,90 @@ export function ScheduleProvider({
 
   const clearPendingScroll = useCallback(() => setPendingScrollWeek(null), []);
 
+  /** A loaded week as a window entry (and its fetch time stamped for the stale refresh). */
+  const entryFrom = useCallback((w: number, week: CachedWeek<Matchup>): WeekEntry => {
+    fetchedAtRef.current.set(w, week.at);
+    return { week: w, status: 'ready', matchups: week.matchups };
+  }, []);
+
+  /**
+   * Add week `target` at one end of the window. Already loaded ahead → real cards at once;
+   * else a skeleton entry now (so a prepend can anchor the scroll) and the data when it lands.
+   */
+  const extend = useCallback(
+    (target: number, loadingRef: { current: boolean }, setEdge: (w: number) => void) => {
+      const ready = ahead.take(target);
+      if (ready) {
+        setWeeks((prev) => ({ ...prev, [target]: entryFrom(target, ready) }));
+        setEdge(target);
+        return;
+      }
+      loadingRef.current = true;
+      setWeeks((prev) => ({ ...prev, [target]: { week: target, status: 'loading', matchups: [] } }));
+      setEdge(target);
+      ahead
+        .load(target)
+        .then((week) => setWeeks((prev) => ({ ...prev, [target]: entryFrom(target, week) })))
+        .catch(() =>
+          setWeeks((prev) => ({ ...prev, [target]: { week: target, status: 'empty', matchups: [] } })),
+        )
+        .finally(() => {
+          loadingRef.current = false;
+        });
+    },
+    [ahead, entryFrom],
+  );
+
   const appendWeek = useCallback(() => {
     if (loadingBottomRef.current) return;
     const target = maxRef.current + 1;
     if (target > MAX_WEEK) return;
-    loadingBottomRef.current = true;
-    setWeeks((prev) => ({ ...prev, [target]: { week: target, status: 'loading', matchups: [] } }));
-    setMax(target);
-    fetchWeekMatchups(target)
-      .then((ms) => {
-        fetchedAtRef.current.set(target, Date.now());
-        setWeeks((prev) => ({
-          ...prev,
-          [target]: { week: target, status: ms.length > 0 ? 'ready' : 'empty', matchups: ms },
-        }));
-      })
-      .catch(() =>
-        setWeeks((prev) => ({ ...prev, [target]: { week: target, status: 'empty', matchups: [] } })),
-      )
-      .finally(() => {
-        loadingBottomRef.current = false;
-      });
-  }, []);
+    extend(target, loadingBottomRef, setMax);
+  }, [extend]);
 
   const prependWeek = useCallback(() => {
     if (loadingTopRef.current) return;
     const target = minRef.current - 1;
     if (target < MIN_WEEK) return;
-    loadingTopRef.current = true;
-    // Insert the loading (skeleton) entry immediately so ScheduleScreen can
-    // anchor the scroll the moment the new section takes up space.
-    setWeeks((prev) => ({ ...prev, [target]: { week: target, status: 'loading', matchups: [] } }));
-    setMin(target);
-    fetchWeekMatchups(target)
-      .then((ms) => {
-        fetchedAtRef.current.set(target, Date.now());
-        setWeeks((prev) => ({
-          ...prev,
-          [target]: { week: target, status: ms.length > 0 ? 'ready' : 'empty', matchups: ms },
-        }));
-      })
-      .catch(() =>
-        setWeeks((prev) => ({ ...prev, [target]: { week: target, status: 'empty', matchups: [] } })),
-      )
-      .finally(() => {
-        loadingTopRef.current = false;
-      });
-  }, []);
+    extend(target, loadingTopRef, setMin);
+  }, [extend]);
 
   const resetTo = useCallback((w: number) => {
     loadingTopRef.current = false;
     loadingBottomRef.current = false;
     fetchedAtRef.current.clear();
-    setWeeks({ [w]: { week: w, status: 'loading', matchups: [] } });
     setMin(w);
     setMax(w);
     setActiveWeek(w);
     setPendingScrollWeek(w);
-    fetchWeekMatchups(w)
-      .then((ms) => {
-        fetchedAtRef.current.set(w, Date.now());
-        setWeeks({ [w]: { week: w, status: ms.length > 0 ? 'ready' : 'empty', matchups: ms } });
-      })
+    const ready = ahead.take(w);
+    if (ready) {
+      setWeeks({ [w]: entryFrom(w, ready) });
+      return;
+    }
+    setWeeks({ [w]: { week: w, status: 'loading', matchups: [] } });
+    ahead
+      .load(w)
+      .then((week) => setWeeks({ [w]: entryFrom(w, week) }))
       .catch(() => setWeeks({ [w]: { week: w, status: 'empty', matchups: [] } }));
-  }, []);
+  }, [ahead, entryFrom]);
+
+  // Keep the weeks just past each end loading ahead, in the background once the screen is idle:
+  // two below (scrolling down is the common way), one above. Schedule data is small and the
+  // server caches it for 5 min.
+  useEffect(() => {
+    const run = () => {
+      ahead.prefetch(max + 1);
+      ahead.prefetch(max + 2);
+      ahead.prefetch(min - 1);
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(run, { timeout: 1500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(run, 300);
+    return () => window.clearTimeout(id);
+  }, [ahead, min, max]);
 
   const jumpToWeek = useCallback(
     (wRaw: number) => {
@@ -482,7 +508,6 @@ export function ScheduleProvider({
       stats,
       openId,
       toggleOpen,
-      scrollTopRef,
       pendingScrollWeek,
       clearPendingScroll,
       setActiveWeek,

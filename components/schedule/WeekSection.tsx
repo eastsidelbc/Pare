@@ -23,6 +23,7 @@ import { Star } from 'lucide-react';
 import MatchupAccordion from './MatchupAccordion';
 import { useFavorites } from '@/components/FavoritesProvider';
 import MatchupCardSkeleton from './MatchupCardSkeleton';
+import { WEEK_STRIP_H } from './WeekStrip';
 import type { WeekEntry } from './ScheduleProvider';
 import { type Matchup } from '@/lib/schedule';
 import type { TeamData } from '@/lib/useNflStats';
@@ -168,6 +169,9 @@ function WeekSectionImpl({
       ref={(el) => registerSection(entry.week, el)}
       data-week={entry.week}
       className="pt-2"
+      // Jumps land the divider just below the week strip, which overlays the top of the page
+      // under the sticky header (the root's scroll-padding-top clears the header itself).
+      style={{ scrollMarginTop: WEEK_STRIP_H }}
     >
       <WeekDivider week={entry.week} />
 
