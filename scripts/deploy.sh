@@ -18,10 +18,9 @@
 # After the commit check, the live API must answer JSON a browser can read (verify_live_json) —
 # a dependency bump once double-gzipped /api/live/* for a week (2026-11-26 live audit).
 #
-# CI is an alarm, not a gate (Kobe, 2026-12-16): a ship is one full `npm run verify` on the PC, then
-# push + deploy right away while CI runs. A commit whose CI already finished red is refused; running
-# or not started yet → deploy, and check CI after (red → roll back or fix). Dev note:
-# docs/devnotes/2026-12-16-ship-speed.md.
+# No CI step (Kobe's rule, 2026-12-16): a ship is one full `npm run verify` on the PC, then push +
+# deploy right away. This script never asks GitHub about CI; its own check + tests + build and the
+# health checks below are the deploy's safety. Dev note: docs/devnotes/2026-12-16-ship-speed.md.
 set -euo pipefail
 
 REPO="$HOME/Pare"
@@ -37,7 +36,6 @@ HISTORY="$RELEASES/deploy-history.log"
 # ── output ───────────────────────────────────────────────────────────────
 red()   { printf '\033[1;31m%s\033[0m\n' "$*"; }
 green() { printf '\033[1;32m%s\033[0m\n' "$*"; }
-yellow(){ printf '\033[1;33m%s\033[0m\n' "$*"; }
 step()  { printf '\n\033[1;36m▶ %s\033[0m\n' "$*"; }
 die()   { red "✖ $*"; exit 1; }
 history_line() { printf '%s  %-9s %s\n' "$(date '+%Y-%m-%d %H:%M:%S %z')" "$1" "$2" >> "$HISTORY"; }
@@ -158,7 +156,7 @@ prune() {
 
 # ── preflight ────────────────────────────────────────────────────────────
 [ "$(uname)" = "Darwin" ] || die "deploy runs on the Mac mini only"
-for c in git npm node pm2 gh curl; do command -v "$c" >/dev/null || die "missing command: $c"; done
+for c in git npm node pm2 curl; do command -v "$c" >/dev/null || die "missing command: $c"; done
 mkdir -p "$RELEASES"
 mkdir "$RELEASES/.lock" 2>/dev/null || die "another deploy is running (stale? rmdir $RELEASES/.lock)"
 REL=""; SWITCHED=0; VERIFIED=0; PREV_DIR=""; SHORT=""; LIVE_COMMIT=""
@@ -228,7 +226,7 @@ if [ "$MODE" = "rollback" ]; then
 fi
 
 # ── 1. what to deploy ────────────────────────────────────────────────────
-step "1/6 GitHub main"
+step "1/5 GitHub main"
 git -C "$REPO" fetch --quiet origin main
 SHA="$(git -C "$REPO" rev-parse origin/main)"
 SHORT="$(git -C "$REPO" rev-parse --short origin/main)"
@@ -237,18 +235,8 @@ if [ "$SHORT" = "$LIVE_COMMIT" ] && [ "$FORCE" -eq 0 ] && [ "$MODE" = "deploy" ]
   green "✔ $SHORT is already live (use --force to redeploy it)"; exit 0
 fi
 
-# ── 2. CI for that exact commit: refuse only if it already finished red ──
-step "2/6 CI (alarm, not a gate)"
-CI_STATE="$(cd "$REPO" && gh run list --commit "$SHA" --workflow ci.yml -L 1 --json status,conclusion -q '.[0] | "\(.status) \(.conclusion)"' 2>/dev/null || true)"
-case "$CI_STATE" in
-  "completed success") green "  ✓ CI green for $SHORT" ;;
-  "completed failure"|"completed timed_out"|"completed startup_failure")
-    die "CI for $SHORT finished red (${CI_STATE#completed }). Fix it, or re-run CI if it was a flake." ;;
-  *) yellow "  ⚠ CI for $SHORT is '${CI_STATE:-not started yet}': deploying anyway. Check it after: gh run list --commit $SHORT" ;;
-esac
-
-# ── 3. release folder + packages ─────────────────────────────────────────
-step "3/6 Release folder"
+# ── 2. release folder + packages ─────────────────────────────────────────
+step "2/5 Release folder"
 REL="$RELEASES/$(date +%Y%m%d-%H%M%S)-$SHORT"
 git -C "$REPO" worktree add --detach --quiet "$REL" "$SHA"
 echo "  $REL"
@@ -263,8 +251,8 @@ else
   (cd "$REL" && npm ci --no-audit --no-fund)
 fi
 
-# ── 4. check + tests + build (live site untouched) ───────────────────────
-step "4/6 Check, tests, build"
+# ── 3. check + tests + build (live site untouched) ───────────────────────
+step "3/5 Check, tests, build"
 (cd "$REL" && npm run check && npm run test:run && npm run build) || die "check/tests/build failed; live site untouched"
 
 if [ "$MODE" = "dry-run" ]; then
@@ -273,8 +261,8 @@ if [ "$MODE" = "dry-run" ]; then
   exit 0
 fi
 
-# ── 5. switch + health ───────────────────────────────────────────────────
-step "5/6 Switch"
+# ── 4. switch + health ───────────────────────────────────────────────────
+step "4/5 Switch"
 PREV_DIR="$LIVE_DIR"
 SWITCHED=1
 activate "$REL"
@@ -288,10 +276,9 @@ if ! verify_live_json; then
 fi
 VERIFIED=1
 
-# ── 6. tidy ──────────────────────────────────────────────────────────────
-step "6/6 Tidy"
+# ── 5. tidy ──────────────────────────────────────────────────────────────
+step "5/5 Tidy"
 prune "$PREV_DIR"
-history_line "deploy" "$LIVE_COMMIT -> $SHORT (CI at deploy: ${CI_STATE:-not started})"
+history_line "deploy" "$LIVE_COMMIT -> $SHORT"
 green ""
 green "✔ Deployed $SHORT  (previous: ${LIVE_COMMIT:-?}, undo: npm run deploy -- --rollback)"
-[ "$CI_STATE" = "completed success" ] || yellow "  CI was '${CI_STATE:-not started}' at deploy: watch it (gh run list --commit $SHORT). Red → npm run deploy -- --rollback, or fix forward."

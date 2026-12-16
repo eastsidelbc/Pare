@@ -129,10 +129,10 @@ Bars grow inward and meet at the exact ratio; elite-vs-poor matchups get up to 3
 
 ## Verification (token-thrifty)
 
-- **Quality gate: `npm run verify`** (`scripts/verify.mjs`, Windows box only) = typecheck → lint → vitest → production build into `.next-verify` → `next start` on **:3100** + Playwright (iPhone 393 + iPad 834, axe on Leans; 4 workers, ~2 min). Never touches :4000 or `.next`, so it's safe while dev runs; cleans up the server + folder. After every feature or fix: add tests, run it, show the summary; not done until every step is ✓. **A ship = one full verify**, then push + deploy right away (Deploy below). No extra local prod builds or probes: measure on pare.gg after the deploy. `npm run verify -- e2e/leans.spec.ts` passes args to Playwright. Never on the Mac mini (Playwright there is banned).
+- **Quality gate: `npm run verify`** (`scripts/verify.mjs`, Windows box only) = typecheck → lint → vitest → production build into `.next-verify` → `next start` on **:3100** + Playwright (iPhone 393 + iPad 834, axe on Leans; 4 workers, ~2 min). Never touches :4000 or `.next`, so it's safe while dev runs; cleans up the server + folder. After every feature or fix: add tests, run it, show the summary; not done until every step is ✓. **A ship = one full verify (the self-check), then push + deploy right away. Nothing else: no waiting on CI, no green check (Kobe's rule, 2026-12-16).** Any extra gate only if Kobe agrees it's truly needed. No extra local prod builds or probes: measure on pare.gg after the deploy. `npm run verify -- e2e/leans.spec.ts` passes args to Playwright. Never on the Mac mini (Playwright there is banned).
 - **Any `next` / `react` bump must pass `npm run verify` on a prod build, including the API contract e2e (`e2e/api-contract.spec.ts`: every GET `/api/*` body is JSON after HTTP decoding), before deploy.** Unit tests call route handlers directly and can't see what Next does to the response (the 15.5.29 bump broke live scores for a week, 2026-11-26).
 - `npm run check` (tsc + eslint) · `npm run test:run` (Vitest, pure logic) · `npm run build` · curl + jq (offense/defense APIs must return **32** rows) · `/api/health` shows the deployed `commit` + `builtAt`.
-- CI (`.github/workflows/ci.yml`), two jobs side by side: `check` (`npm ci` → `npm run check` → design-token guard → `npm run test:run`) and `e2e` (Playwright on a prod build, Chromium, 2 workers). CI is an **alarm, not a gate**: it runs while the deploy goes out (Deploy below).
+- CI (`.github/workflows/ci.yml`), two jobs side by side: `check` (`npm ci` → `npm run check` → design-token guard → `npm run test:run`) and `e2e` (Playwright on a prod build, Chromium, 2 workers). It still runs on GitHub on every push, but it is **not part of shipping**: nobody waits for it or watches it.
 
 ## Docs ritual
 
@@ -162,7 +162,7 @@ the port, so find it (`netstat -ano | findstr :4000`), run `taskkill /PID <pid> 
 port is free. Restart the dev server whenever needed (stale code, a crash, a switched branch). Then
 tell Kobe which folder/branch :4000 is serving. Never run `npm run build` while dev is running.
 
-**Deploy (since 2026-11-18, `scripts/deploy.sh`):** push to GitHub `main`, then right away on the M1 Mac mini (CI runs alongside):
+**Deploy (since 2026-11-18, `scripts/deploy.sh`):** push to GitHub `main`, then right away on the M1 Mac mini (no CI step):
 
 ```bash
 cd ~/Pare && npm run deploy                 # builds GitHub main in its own folder, flips, health-checks
@@ -174,8 +174,8 @@ pm2 logs pare                               # watch for ESPN 429/403
 - Releases live in `~/pare-releases/<time>-<sha>/` (git worktrees); `~/pare-current` points at the live one and is
   pm2 `pare`'s cwd (`ecosystem.config.cjs`). It keeps the live release + 1 previous. `node_modules` is APFS-cloned
   when `package-lock.json` didn't change, else a fresh `npm ci`. History: `~/pare-releases/deploy-history.log`.
-- It refuses when CI for that commit already finished red, when < 3 GB of disk is free, or when another deploy is running.
-  CI still running or not started → it deploys with a warning; the history line records CI's state at deploy.
+- It refuses when < 3 GB of disk is free or when another deploy is running. It never asks GitHub about CI; its own
+  check + unit + build on the exact commit and the health checks are its safety.
   If the new build doesn't answer `/api/health` with its commit (127.0.0.1 and pare.gg), it flips back automatically.
 - `~/Pare` is the git checkout only (and leans-lab's home); building there no longer touches the live site.
 - **Never run `npm run dev` or Playwright on the Mac mini.** :4000 is production behind the tunnel, so a dev server
@@ -189,14 +189,12 @@ passed, Claude runs the git + deploy commands itself. Don't hand Kobe command bo
 2. **Mac, right away** (`ssh mac-mini`, Node 24 + Homebrew: `export PATH="$HOME/.nvm/versions/node/v24.22.3/bin:/opt/homebrew/bin:$PATH"`):
    `cd ~/Pare && git pull --ff-only && npm run deploy < /dev/null`, then confirm `/api/health` shows the new commit.
    If the change doesn't touch what pare.gg runs (scripts, tests, docs only): pull, skip the deploy.
-3. **CI = the alarm:** watch the run for that commit until it finishes. `gh` on the PC is 401, so over SSH:
-   `ssh mac-mini 'export PATH="/opt/homebrew/bin:$PATH"; cd ~/Pare && gh run list --branch main --limit 3'` (non-interactive SSH has no Homebrew on PATH).
-   **Red → tell Kobe at once**, then `npm run deploy -- --rollback` on the Mac or fix forward (new verify + ship).
-4. Report what shipped: commit, health, CI result, and any smoke/JSON check.
+3. Report what shipped: commit, health, and any smoke/JSON check. Don't wait for or check CI.
 
-**Stop and ask Kobe** when verify fails, there's a merge conflict, or deploy refuses or rolls back (CI red after a deploy: step 3). Same when
+**Stop and ask Kobe** when verify fails, there's a merge conflict, or deploy refuses or rolls back. Same when
 the change is a `next`/`react` bump, a data-layer swap, or anything the deploy checks can't see. Every other Mac rule
 above still applies. If the permission check blocks a command, say which one and give Kobe that box instead.
+Something broke on pare.gg after a ship → `npm run deploy -- --rollback` on the Mac (seconds), then tell Kobe.
 
 **Leans lab (Mac mini, weekly, since 2026-10-23):** defined in `ecosystem.config.cjs` (runs in `~/Pare`, Node 24; starting it runs the job right away); originally `pm2 start scripts/leans-lab.sh --name leans-lab --cron-restart "0 6 * * 2" --no-autorestart` then `pm2 save`. Tuesdays 06:00 it grades last week (champion = the live lean, challengers = frozen rules), re-learns, freezes ≤ 3 new challengers. Read `.cache/leans-lab/2026/scoreboard.md`; a "READY" rule goes live only after Kobe says yes. Manual run: `sh scripts/leans-lab.sh`. Pre-registration: `docs/plans/2026-10-23-leans-lab/preregistration.md`.
 
