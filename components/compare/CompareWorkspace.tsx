@@ -23,8 +23,6 @@ import React, { startTransition, useCallback, useEffect, useMemo, useRef, useSta
 import CompareTicker from './CompareTicker';
 import { motion, useMotionValue, animate, type PanInfo } from 'framer-motion';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
-import { ChevronLeft } from 'lucide-react';
 import { useSharedNflStats } from '@/components/NflStatsProvider';
 import { useComparisons } from '@/components/ComparisonsProvider';
 import { useFillComparison } from '@/lib/comparisons/useFillComparison';
@@ -272,21 +270,12 @@ export default function CompareWorkspace() {
     });
   }
 
-  // Title row — back + title. The one header for the whole compare screen (the
-  // "+" for a new comparison lives on the tab row / in the 2×2 grid).
+  // Title row. The one header for the whole compare screen (the "+" for a new comparison
+  // lives on the tab row / in the 2×2 grid). No back chevron: Compare is a tab, the nav is the
+  // way out (Kobe, 2026-12-15 review).
   const header = (
-    <div className="mx-auto grid h-10 w-full max-w-[600px] grid-cols-[40px_1fr_40px] items-center px-2">
-      <Link
-        href="/"
-        aria-label="Back to schedule"
-        className="flex h-9 w-9 items-center justify-center rounded-lg touch-optimized active:opacity-60"
-        style={{ color: 'var(--text)' }}
-      >
-        <ChevronLeft size={20} />
-      </Link>
+    <div className="mx-auto flex h-10 w-full max-w-[600px] items-center justify-center px-2">
       <CompareTicker />
-      {/* Right spacer keeps the title centered. */}
-      <div />
     </div>
   );
 
@@ -338,7 +327,8 @@ export default function CompareWorkspace() {
   // the floating BottomNav (seamless, iOS-style); each pane keeps its own nav
   // reserve, so the last card still clears the pill at the end.
   return (
-    <PageShell mode="fit" header={header}>
+    // ready: each pane's spot is restored once the cards are in (a tab return).
+    <PageShell mode="fit" header={header} ready={!isLoading}>
       <OfflineStatusBanner />
 
       {isPhone ? (
@@ -377,6 +367,7 @@ export default function CompareWorkspace() {
                 return (
                   <div
                     key={c.id}
+                    data-pane-key={c.id}
                     className="shrink-0 h-full overflow-hidden relative"
                     style={{
                       width: width || '100%',

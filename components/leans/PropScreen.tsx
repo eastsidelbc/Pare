@@ -12,7 +12,7 @@
 
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
 import ComparePane from '@/components/compare/ComparePane';
 import { useSharedNflStats } from '@/components/NflStatsProvider';
@@ -28,6 +28,7 @@ import { gradeProp } from '@/lib/leans/grade';
 import { propMatchupData } from '@/lib/leans/matchupData';
 import { hasChecks, marketFor, pregameOdds, propChecks } from '@/lib/leans/propChecks';
 import { parsePropId } from '@/lib/leans/propLines';
+import { useViewState } from '@/lib/navigation/viewState';
 import LeansFooter from './LeansFooter';
 import { leansHref } from '@/lib/leans/url';
 import { LeansShell, LeansTitleBar } from './LeansShell';
@@ -69,11 +70,13 @@ export default function PropScreen({ propId }: { propId: string }) {
   const result = useMemo(() => (e ? gradeProp(e, e.prop.side, bundle?.completedWeeks ?? [], bundle?.live) : null), [e, bundle]);
   const leaned = e?.lean?.verdict === 'over' || e?.lean?.verdict === 'under';
 
-  const [playerOpen, setPlayerOpen] = useState(false);
-  const [compareOpen, setCompareOpen] = useState(false);
-  const [window, setWindow] = useState<RatingWindow>('season');
-  const [offMetrics, setOffMetrics] = useState<string[]>(DEFAULT_OFFENSE_METRICS);
-  const [defMetrics, setDefMetrics] = useState<string[]>(DEFAULT_DEFENSE_METRICS);
+  // Kept for the session (contract rule 6): they change the page's height, so a tab return
+  // restores the spot onto the same rows only if they come back too.
+  const [playerOpen, setPlayerOpen] = useViewState(`leans:prop:${propId}:player`, false);
+  const [compareOpen, setCompareOpen] = useViewState(`leans:prop:${propId}:compare`, false);
+  const [window, setWindow] = useViewState<RatingWindow>(`leans:prop:${propId}:window`, 'season');
+  const [offMetrics, setOffMetrics] = useViewState<string[]>(`leans:prop:${propId}:off`, DEFAULT_OFFENSE_METRICS);
+  const [defMetrics, setDefMetrics] = useViewState<string[]>(`leans:prop:${propId}:def`, DEFAULT_DEFENSE_METRICS);
   const stats = useSharedNflStats();
   const player = e?.player ?? null;
   const pvd = usePlayerVsDefense(bundle, player, matchup, week, window);
@@ -112,7 +115,7 @@ export default function PropScreen({ propId }: { propId: string }) {
   const below = matchup && (
     <>
       {player && pvd && (
-        <ExpandRow id="player-vs-defense" title={`${player.name} vs ${prop.opp}`} note="player vs defense" open={playerOpen} onToggle={() => setPlayerOpen((v) => !v)}>
+        <ExpandRow id="player-vs-defense" title={`${player.name} vs ${prop.opp}`} note="player vs defense" open={playerOpen} onToggle={() => setPlayerOpen(!playerOpen)}>
           <PlayerVsDefenseView
             embedded
             player={player}
@@ -130,7 +133,7 @@ export default function PropScreen({ propId }: { propId: string }) {
           />
         </ExpandRow>
       )}
-      <ExpandRow id="team-compare" title={`${matchup.away.abbr} vs ${matchup.home.abbr}`} note="team compare" open={compareOpen} onToggle={() => setCompareOpen((v) => !v)}>
+      <ExpandRow id="team-compare" title={`${matchup.away.abbr} vs ${matchup.home.abbr}`} note="team compare" open={compareOpen} onToggle={() => setCompareOpen(!compareOpen)}>
         <div data-team-stats style={{ margin: '0 -12px' }}>
           <ComparePane
             inline

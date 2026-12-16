@@ -7,7 +7,8 @@
  *   player → Leans; Standings, Your Teams, About, Privacy (and anything unknown) → Home.
  *
  *   Tab tap:  another tab                       → its last screen ('switch'), at its last spot
- *             the tab you're on, pushed screen  → the tab's first screen ('root'), at its spot
+ *             the tab you're on, pushed screen  → the tab's first screen ('root'), at its spot and
+ *                                                in its last view (Leans Props stays Props)
  *             the tab you're on, first screen   → scroll to top ('top')
  */
 
@@ -48,13 +49,24 @@ export function tabTapAction(tab: TabId, pathname: string): TabTap {
 
 const pathOf = (url: string) => url.split(/[?#]/, 1)[0] || '/';
 
-/** Last screen per tab (path + query). Session memory: a reload starts every tab fresh. */
+/**
+ * Last screen per tab, and last URL of each tab's first screen (path + query). Session
+ * memory: a reload starts every tab fresh.
+ */
 export function createTabMemory() {
   const last = new Map<TabId, string>();
+  const lastRoot = new Map<TabId, string>();
   return {
     /** Records `url` as the last screen of the tab it belongs to. */
     remember(url: string): void {
-      last.set(tabForPath(pathOf(url)), url);
+      const path = pathOf(url);
+      const tab = tabForPath(path);
+      last.set(tab, url);
+      if (path === TAB_ROOTS[tab]) lastRoot.set(tab, url);
+    },
+    /** Where tapping `tab` from its own pushed screen goes: its first screen, in its last view. */
+    root(tab: TabId): string {
+      return lastRoot.get(tab) ?? TAB_ROOTS[tab];
     },
     /** Where tapping `tab` from another tab goes: its last screen, else its first. */
     target(tab: TabId): string {

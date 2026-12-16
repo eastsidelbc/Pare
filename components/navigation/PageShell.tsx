@@ -8,8 +8,8 @@
  *
  * `.doc-scroll` opts the page into the rollout gate in app/globals.css (`html:has(.doc-scroll)`
  * frees the document; pages not moved yet keep the old locked shell). The header's height is
- * published as `--header-h` on <html> so jump targets (`scroll-padding-top`) and later sticky
- * rows clear it.
+ * published as `--header-h` on <html> so jump targets (`scroll-margin-top`) and sticky rows
+ * clear it.
  *
  * Spot: `usePlace` keeps the window's scroll spot per URL — restored on Back and on a tab return,
  * once `ready` (pass `ready={false}` while a screen's data is still loading; static pages are

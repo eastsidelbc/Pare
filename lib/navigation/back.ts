@@ -1,29 +1,55 @@
 /**
- * Pushed-screen Back (navigation contract rule 4, docs/design-system.md §10).
+ * Pushed-screen Back (navigation contract rule 4, docs/design-system.md §10). Like iOS, each tab
+ * has its own stack:
  *
- * `entry` = the first URL this visit opened on (recorded once per page load by
- * `recordEntryUrl`, called from the root layout's BottomNav). Still on it → the user came
- * straight from a link (no Pare page behind them) → go to the tab's first screen instead of
- * leaving the app. Anywhere past it → a real Back (keeps the previous screen's spot and
- * filters). `history.length` can't tell these apart: a link opened in a fresh tab already has
- * history.
+ *   came from a screen in this tab   → real history Back (that screen keeps its spot and filters)
+ *   came from another tab            → up inside this tab: the screen was reopened by tab memory
+ *                                      (Home → tap Leans → the game you left), so Back goes to the
+ *                                      Leans list, not to Home (Kobe, 2026-12-15 review)
+ *   nothing behind it in Pare        → up as well (opened from a link): never out of the app
+ *
+ * "Came from" = the screen it was pushed from (a link, a tab tap), recorded once per arrival by
+ * `arrivals.arrive` (BottomNav, mounted once). A Back / forward arrival keeps the old record.
  */
 
-export type BackAction = 'back' | 'push';
+import { tabForPath } from './tabs';
 
-export function backAction(entry: string | null, here: string): BackAction {
-  return entry != null && entry !== here ? 'back' : 'push';
+export type BackAction = 'back' | 'up';
+
+const pathOf = (url: string) => url.split(/[?#]/, 1)[0] || '/';
+
+export function backAction(cameFrom: string | null, here: string): BackAction {
+  return cameFrom != null && tabForPath(pathOf(cameFrom)) === tabForPath(pathOf(here)) ? 'back' : 'up';
 }
 
-let entryUrl: string | null = null;
+/** Where each screen (path) was pushed from, for this page load. */
+export function createArrivals() {
+  const from = new Map<string, string>();
+  let last: string | null = null;
+  let viaHistory = false;
+  return {
+    /** The next arrival is a Back / forward (history traversal): keep its record. */
+    popped(): void {
+      viaHistory = true;
+    },
+    /** A screen came up (a path change). A query-only change is the same screen. */
+    arrive(url: string): void {
+      const path = pathOf(url);
+      if (!viaHistory && last != null && pathOf(last) !== path) from.set(path, last);
+      viaHistory = false;
+      last = url;
+    },
+    cameFrom(url: string): string | null {
+      return from.get(pathOf(url)) ?? null;
+    },
+  };
+}
+
+/** The app's one record (fed by BottomNav, read by BackButton). */
+export const arrivals = createArrivals();
+if (typeof window !== 'undefined') {
+  // Back / forward / the iOS swipe fire popstate before the screen changes.
+  window.addEventListener('popstate', () => arrivals.popped());
+}
 
 export const currentUrl = (): string => window.location.pathname + window.location.search;
-
-/** Records the URL this page load opened on. Idempotent: only the first call counts. */
-export function recordEntryUrl(): void {
-  entryUrl ??= currentUrl();
-}
-
-export function getEntryUrl(): string | null {
-  return entryUrl;
-}

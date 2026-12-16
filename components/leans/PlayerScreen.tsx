@@ -6,11 +6,12 @@
 
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
 import { dateRangeText } from '@/components/myteam/style';
 import type { RatingWindow } from '@/lib/myteam/types';
 import { useLeansBundle, weekOfGameId } from '@/lib/leans/client';
+import { useViewState } from '@/lib/navigation/viewState';
 import { gameHref } from './GameCard';
 import LeansFooter from './LeansFooter';
 import { LeansShell, LeansTitleBar } from './LeansShell';
@@ -26,7 +27,8 @@ export default function PlayerScreen({ playerId, gameId }: { playerId: string; g
   const { status, matchups } = useWeekGames(week);
   const matchup = matchups.find((m) => m.id === gameId) ?? null;
   const { bundle, state } = useLeansBundle(useMemo(() => teamsOfGameId(gameId), [gameId]));
-  const [window, setWindow] = useState<RatingWindow>('season');
+  // Kept for the session: the window changes the page's height (a tab return lands on the same rows).
+  const [window, setWindow] = useViewState<RatingWindow>(`leans:player:${playerId}:${gameId}:window`, 'season');
 
   const player = bundle?.players.find((p) => p.id === playerId) ?? null;
   const home = player && matchup ? player.team === matchup.home.abbr : false;

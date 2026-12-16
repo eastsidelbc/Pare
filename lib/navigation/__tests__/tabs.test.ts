@@ -64,4 +64,16 @@ describe('tab memory', () => {
     m.remember('/compare');
     expect(m.target('compare')).toBe('/compare');
   });
+
+  it('the first screen keeps its own last view, for a tap on the tab from its pushed screen (review Strong 3)', () => {
+    const m = createTabMemory();
+    expect(m.root('leans')).toBe('/leans');
+    m.remember('/leans?view=props');
+    m.remember('/leans/prop/p1');
+    // Leans Props → a prop → tap Leans: back to Props, not Games.
+    expect(m.root('leans')).toBe('/leans?view=props');
+    m.remember('/leans');
+    expect(m.root('leans')).toBe('/leans');
+    expect(m.root('home')).toBe('/');
+  });
 });

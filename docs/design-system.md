@@ -425,14 +425,15 @@ the left; controls on the right in a glass capsule (`--nav-bg` + `--glass-edge`,
 Leaders jump nav; 2026-10-06):** capsule `--nav-bg` + `--glass-edge`, fully round (headers: 36px,
 items 30px drawn + `.pare-hit44` 44px tap; nav: `--nav-pill-h`). Active item = **sliding gold pill**
 `components/ui/ActivePill.tsx` (1.5px `--gold-bright` border, 8% gold fill, static 0 0 12px 35% glow,
-framer `layoutId` spring 420/34, `will-change: transform`, reduced motion → instant) + label
+spring 420/34 measured inside the control — never page coordinates, so a switch that moves the
+window can't throw it up or down — `will-change: transform`, reduced motion → instant) + label
 gold-bright 700. Inactive = `--glass-off` 500 (4.70:1 on `--nav-bg`; `--muted` was 4.2 — fails AA at
 11–12px), no glow. The nav pill swaps in its own `--nav-pill-off` (`#8a91a0`): over the thinner 75% tint
 `--glass-off` drops to ~3.3:1 on a bright row (a blurred row 75% gold-bright); `--nav-pill-off` stays ≥ 4.5:1 there. Label color fades `.2s`. Styles live in `components/ui/glassControl.tsx`
 (`glassColor`, `glassCapsule`, `GlassLabel` — reserves the bold width so 500↔700 never shifts
 neighbours). Font size stays per control (nav 11px stacked under an 18px icon — §9.4 Nav; headers 11.5px, jump 11px + .06em). Every
-control gets its own `LayoutGroup` + unique `layoutId` (`standings-view`, `fantasy-mode`,
-`leaders-jump`) so a pill never flies between controls. Not on this recipe: Home week stepper
+control gets a unique `layoutId` (`standings-view`, `fantasy-mode`, `leaders-jump`) so a pill never
+flies between controls. Not on this recipe: Home week stepper
 (no on/off state), Compare tab chips (team-color wash, closable), FirstLaunch AFC/NFC.
 Section headers = **"D1 · Gold rule"**: gold-bright
 10px/800 uppercase label tracked .2em, then a `--hairline` rule; a "WEEK n" divider is the same in
@@ -523,7 +524,7 @@ Components: `app/leaderboards/page.tsx` (header), `components/leaderboards/JumpN
 
 | Part | Recipe |
 |---|---|
-| Header | `PageShell` sticky header (document scroll, §10) + `PageTitle` (`gutter="tight"`) — H1 Inline (52px, `--bg-deep`, hairline bottom): "Pare" + gold-bright "LEADERS" + glass **jump capsule** FAN · OFF · DEF · ST · R (Standings capsule: `--nav-bg` + `--glass-edge`, 36px; links 30px drawn, ≥30px wide, `.pare-hit44`, 11px .06em, glass toggle recipe §9 rule 7 (`--glass-off` 500 → gold-bright 700), full `aria-label` "Jump to Rookies"). Plain anchors → `#lb-fan/off/def/st/rookies`; the window scrolls and the target lands below the sticky header (`scroll-padding-top: var(--header-h)` + the sections' `scroll-margin-top: 8px`). **You-are-here:** the section just under the header wears the sliding gold pill (`ActivePill` `'leaders-jump'`), following you as you scroll — it slides only when the section changes, never per scroll frame; a tapped link stays lit until you scroll by hand, so a short section can't flip the pill twice (`components/leaderboards/JumpNav.tsx`, rAF-throttled passive window scroll; rule in `currentSection.ts`; at the bottom the last section wins). R shows only when the Rookies block renders and stays lit through all rookie sections |
+| Header | `PageShell` sticky header (document scroll, §10) + `PageTitle` (`gutter="tight"`) — H1 Inline (52px, `--bg-deep`, hairline bottom): "Pare" + gold-bright "LEADERS" + glass **jump capsule** FAN · OFF · DEF · ST · R (Standings capsule: `--nav-bg` + `--glass-edge`, 36px; links 30px drawn, ≥30px wide, `.pare-hit44`, 11px .06em, glass toggle recipe §9 rule 7 (`--glass-off` 500 → gold-bright 700), full `aria-label` "Jump to Rookies"). Plain anchors → `#lb-fan/off/def/st/rookies`; the window scrolls and the target lands 8px below the sticky header (the sections' `scroll-margin-top: calc(var(--header-h) + 8px)`, `BELOW_HEADER`). **You-are-here:** the section just under the header wears the sliding gold pill (`ActivePill` `'leaders-jump'`), following you as you scroll — it slides only when the section changes, never per scroll frame; a tapped link stays lit until you scroll by hand, so a short section can't flip the pill twice (`components/leaderboards/JumpNav.tsx`, rAF-throttled passive window scroll; rule in `currentSection.ts`; at the bottom the last section wins). R shows only when the Rookies block renders and stays lit through all rookie sections |
 | Page | `--bg-deep`, **12px side gutter** (`px-3`) on header + content |
 | Page order | Fantasy → Offense → Defense → Special Teams → **ROOKIES** divider → Rookie Offense → Rookie Defense → Rookie Special Teams |
 | Division strip | **Removed 2026-12-12** — standings live on Home (header Standings pill → `/standings`); component staged in `_to-delete/2026-12-12-leaders-division-strip/` |
@@ -633,20 +634,25 @@ ADR `docs/adr/2026-12-15-native-navigation.md`. Rollout (page by page): plan
 started with; a page-local fix is a red flag.**
 
 1. **One scroller: the document.** Pages grow to their content and the window scrolls. Headers are
-   `position: sticky; top: 0` with the safe-area pad and set `--header-h`; jump targets clear it via
-   `html { scroll-padding-top: var(--header-h) }`. The bottom nav stays `position: fixed`. Content
+   `position: sticky; top: 0` with the safe-area pad and set `--header-h`; jump targets clear it with
+   their own `scroll-margin-top: calc(var(--header-h) + …)` (never a root `scroll-padding-top`:
+   Chromium then scrolls the page whenever focus lands in the header). The bottom nav stays `position: fixed`. Content
    ends with `padding-bottom: calc(var(--nav-reserve) + 16px)`. Horizontal carousels keep their own
    `scrollLeft`. **Exception: Compare** (phone pager and iPad 2×2) is a fit-screen page sized from
    `dvh` (`PageShell mode="fit"`): the window never scrolls, its panes do and run behind the nav with
    their own nav reserve. Pane scrollers carry `data-scroll-pane`, so rule 3's scroll to top reaches
-   them.
+   them, and each pane's spot is kept on a tab return (`data-pane-key`, saved by `usePlace`).
 2. **Every route belongs to one tab** (one route → tab map). Pushed screens light up their tab:
    Leans game / prop / player → Leans; Standings, Your Teams, About, Privacy → Home.
 3. **Tab tap.** Another tab → that tab's last screen, at its last spot. The tab you're on, on a
-   pushed screen → the tab's first screen, at its spot (like iOS popping to the root). The tab
+   pushed screen → the tab's first screen, at its spot and in its last view (Leans Props stays
+   Props; like iOS popping to the root). The tab
    you're on, already on its first screen → scroll to top (instant under reduced motion).
-4. **Pushed screens** always have a back button in the header (`BackButton`). Back = real history
-   back when you came from inside Pare, else the tab's first screen. The iOS app allows edge swipe
+4. **Pushed screens** always have a back button in the header (`BackButton`). Each tab has its own
+   stack, like iOS: Back = real history back when you came from a screen in the same tab; from
+   another tab (tab memory reopened the screen) or a link → up inside the tab (the screen's parent,
+   else the tab's first screen in its last view, at its spot). Never out of the app. Tab roots
+   (Compare included) have no Back. The iOS app allows edge swipe
    back.
 5. **Scroll spot** is kept per screen URL for the session (this browser tab only): restored on Back
    and on tab return, **after the screen's data has rendered** and after Next's own jump to top. A

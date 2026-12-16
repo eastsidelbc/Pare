@@ -56,16 +56,17 @@ export default function LeaderCard({ board }: { board: LeaderBoard }) {
   const ranks = all.map((r) => 1 + all.reduce((n, x) => (x.value > r.value ? n + 1 : n), 0));
 
   // On collapse the card shrinks by up to 20 rows; if its top has scrolled under the sticky
-  // header, bring it back so you land on the card you closed (`scroll-padding-top` = the
-  // header's height, so `nearest` lands it just below). Never scroll on expand.
+  // header, bring it back just below the header (`--header-h`) so you land on the card you
+  // closed. Never scroll on expand.
   const toggle = () => {
     const collapsing = expanded;
     setExpanded(!expanded);
     if (!collapsing) return;
     requestAnimationFrame(() => {
       const el = cardRef.current;
-      const headerBottom = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-      if (el && el.getBoundingClientRect().top < headerBottom) el.scrollIntoView({ block: 'nearest' });
+      const headerBottom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 0;
+      const top = el?.getBoundingClientRect().top;
+      if (top !== undefined && top < headerBottom) window.scrollBy({ top: top - headerBottom, behavior: 'instant' });
     });
   };
 
