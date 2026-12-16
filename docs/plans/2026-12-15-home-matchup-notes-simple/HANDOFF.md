@@ -11,21 +11,15 @@ Dev notes: `docs/devnotes/2026-12-16-home-matchup-notes.md`, `docs/devnotes/2026
 5. Wording: anything that reads like a prediction or picks a side → tell me.
 
 ## Next steps
-1. **Open — Passing / Rushing stat names (Kobe: leave for now, 2026-12-16).** Notes rank Passing by Net Yards/Attempt
-   and Rushing by Yards/Attempt (per play), but call them "passing offense" / "rushing offense", while the Compare peek's
-   default rows are Passing / Rushing Yards per game. So NE @ KC reads "Patriots … 30th" above a "Passing Yards 32nd" row
-   (both ranks correct, different stats). Options:
-   - **B (Claude's pick, deeper fans: fantasy / betting):** keep per-play, name it exactly — offense "in net yards per pass" /
-     "in yards per carry", defense "… allowed"; Momentum subject "Patriots net yards per pass: 10th this season, down to 30th
-     over the last 4 games." (value line drops the unit). Wording only: `config.ts` names + tests. Tier: check + unit.
-   - **A (casual fans first):** switch both stories to `pass_yds` / `rush_yds` per game so every rank matches the peek.
-     Some notes change, appear or disappear; tests rewritten.
-   Examples (before → after B): "Seahawks best pass defense vs. Eagles worst passing offense." → "Seahawks best in net
-   yards per pass allowed vs. Eagles worst in net yards per pass." · "Cowboys worst run defense vs. Rams T-1st rushing
-   offense." → "Cowboys worst in yards per carry allowed vs. Rams T-1st in yards per carry."
+1. **Decided — Passing / Rushing stat names stay as they are (Kobe, 2026-12-16; don't reopen unless he asks).**
+   Notes rank Passing by Net Yards/Attempt and Rushing by Yards/Attempt (per play) and call them "passing offense" /
+   "rushing offense"; the Compare peek's default rows are Passing / Rushing Yards per game, so the two ranks can differ
+   (NE @ KC: "30th" note above "Passing Yards 32nd"). Kobe likes the current wording; per-play suits fantasy / betting users.
+   Con accepted: a reader may think the note and the peek disagree. Options weighed and declined: A = rank by yards per
+   game (matches the peek), B = name the per-play stat exactly ("in net yards per pass", "in yards per carry").
 2. Later (plan "Later"): defense "made" stats stories, side-stat fallback per story, Funnel + One-dimensional merge, best vs. best for turnovers.
 
 ## Resume prompt
 ```
-Read docs/plans/2026-12-15-home-matchup-notes-simple/HANDOFF.md. Do Next step 1 with option <A or B>, then ship per CLAUDE.md (tiered self-check, push, deploy).
+Read docs/plans/2026-12-15-home-matchup-notes-simple/HANDOFF.md. Apply Kobe's feedback on the live matchup notes, then ship per CLAUDE.md (tiered self-check, push, deploy). Feedback: <…>
 ```
