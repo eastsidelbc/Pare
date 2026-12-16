@@ -2,7 +2,7 @@
  * `npm run verify` — the quality gate. One command, stops at the first failure:
  *
  *   1. typecheck   tsc --noEmit
- *   2. lint        eslint
+ *   2. lint        eslint + design-token guard (scripts/check-tokens.mjs)
  *   3. unit        vitest run
  *   4. build       next build into .next-verify (never the dev server's .next)
  *   5. e2e         next start on :3100 (never :4000), then Playwright against it
@@ -131,7 +131,7 @@ async function main() {
   process.once('SIGINT', () => void finish(true));
   try {
     await step('typecheck', () => run('tsc', ['--noEmit']));
-    await step('lint', () => run('eslint', []));
+    await step('lint', () => run('eslint', []) && spawnSync(process.execPath, ['scripts/check-tokens.mjs'], { stdio: 'inherit' }).status === 0);
     await step('unit tests', () => run('vitest', ['run']));
     await step('production build (.next-verify)', () => run('next', ['build', '--turbopack']));
     await step(`browser tests (prod build on :${PORT})`, async () => {
