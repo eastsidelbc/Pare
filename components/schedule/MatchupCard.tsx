@@ -23,6 +23,10 @@
  * Tapping toggles the inline compare peek (handled by <MatchupAccordion>);
  * the open card wears a gold-bright ring.
  *
+ * Matchup notes (Home only, plan 2026-12-15-home-matchup-notes-simple): with notes, the frame is
+ * a <div> and the team row is the button, so the notes' "+N" pill is its own button (no nested
+ * buttons). The ring shows when the peek OR the notes are open. No notes → markup as before.
+ *
  * Favorites ("Your teams", Favorites A2): a favorite team gets a small star in
  * its own color next to its abbreviation, and — when the glow setting is on —
  * an OUTER aura on its side of the card (outside the frame only; the inside
@@ -31,13 +35,15 @@
 
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import { Star } from 'lucide-react';
 import { formatKickoff, type Matchup, type MatchupOdds } from '@/lib/schedule';
 import { getMatchupPalettes, type BarPalette } from '@/lib/teamColors';
 import { useFavorites } from '@/components/FavoritesProvider';
 import TeamIdentity from '@/components/ui/TeamIdentity';
+import type { SimpleNote } from '@/lib/matchupNotes/simple/notes';
+import MatchupNotes from './MatchupNotes';
 
 /** Outer team-color aura for a favorite side (A2 "medium"). L = away/left, R = home/right. */
 function favoriteAura(rgb: string, side: 'L' | 'R'): string {
@@ -58,7 +64,14 @@ interface MatchupCardProps {
    * the visible text (WCAG 2.5.3; Home's old "Compare X at Y" label didn't, 2026-11-24).
    */
   mode?: 'accordion' | 'link';
+  /** Home matchup notes (none → no note row). */
+  notes?: readonly SimpleNote[];
+  /** Extra notes open ("+N" pill). */
+  notesOpen?: boolean;
+  onToggleNotes?: () => void;
 }
+
+const NO_NOTES: readonly SimpleNote[] = [];
 
 /** Small uppercase label style (§9 "Labels" role). */
 const LABEL = {
@@ -160,7 +173,15 @@ function OddsText({ odds }: { odds: MatchupOdds }) {
   );
 }
 
-export default function MatchupCard({ matchup, isOpen = false, onToggle, mode = 'accordion' }: MatchupCardProps) {
+export default function MatchupCard({
+  matchup,
+  isOpen = false,
+  onToggle,
+  mode = 'accordion',
+  notes = NO_NOTES,
+  notesOpen = false,
+  onToggleNotes,
+}: MatchupCardProps) {
   const { away, home, kickoff, state, statusDetail, awayScore, homeScore, winner, odds, awayRecord, homeRecord, network } = matchup;
   const { time } = formatKickoff(kickoff);
   const showScores = state !== 'pre' && awayScore != null && homeScore != null;
@@ -179,87 +200,123 @@ export default function MatchupCard({ matchup, isOpen = false, onToggle, mode = 
   // A favorite side swaps its subtle glow for the stronger outer aura (glow setting on).
   const sideA = favAway && glow ? favoriteAura(a.rgb, 'L') : `-9px 0 14px -10px rgba(${a.rgb}, 0.25)`;
   const sideB = favHome && glow ? favoriteAura(b.rgb, 'R') : `9px 0 14px -10px rgba(${b.rgb}, 0.25)`;
+  const hasNotes = notes.length > 0;
+  const ringOn = isOpen || (hasNotes && notesOpen);
   const frameStyle = {
     padding: 1.5,
     borderRadius: 'var(--radius-lg)',
     background: `linear-gradient(90deg, ${a.line}, var(--frame-mid) 50%, ${b.line})`,
-    boxShadow: isOpen
+    boxShadow: ringOn
       ? `0 0 0 1.5px var(--gold-bright), 0 0 14px color-mix(in srgb, var(--gold-bright) 25%, transparent)${favAway || favHome ? `, ${sideA}, ${sideB}` : ''}`
       : `${sideA}, ${sideB}`,
   };
 
-  return (
-    <motion.button
-      type="button"
-      onClick={onToggle}
-      aria-expanded={mode === 'accordion' ? isOpen : undefined}
-      whileTap={{ scale: 0.985 }}
-      className="block w-full touch-optimized"
-      style={frameStyle}
+  const innerSurface: CSSProperties = {
+    borderRadius: 'calc(var(--radius-lg) - 1.5px)',
+    background: 'linear-gradient(90deg, var(--card-deep-a), var(--card-deep-mid) 50%, var(--card-deep-b))',
+  };
+
+  const row = (
+    <div
+      className="grid items-center"
+      style={{
+        // Fixed, symmetric slots: team | score 36 | center 64 | score 36 | team.
+        // Scores always sit the same distance from the center on every card.
+        gridTemplateColumns: 'minmax(0, 1fr) 36px 64px 36px minmax(0, 1fr)',
+        columnGap: 6,
+        minHeight: 64,
+        padding: '9px 12px',
+        // With notes, the surface sits on the wrapper under row + notes.
+        ...(hasNotes ? null : innerSurface),
+      }}
     >
-      <div
-        className="grid items-center"
-        style={{
-          // Fixed, symmetric slots: team | score 36 | center 64 | score 36 | team.
-          // Scores always sit the same distance from the center on every card.
-          gridTemplateColumns: 'minmax(0, 1fr) 36px 64px 36px minmax(0, 1fr)',
-          columnGap: 6,
-          minHeight: 64,
-          padding: '9px 12px',
-          borderRadius: 'calc(var(--radius-lg) - 1.5px)',
-          background: 'linear-gradient(90deg, var(--card-deep-a), var(--card-deep-mid) 50%, var(--card-deep-b))',
-        }}
-      >
-        <TeamBlock abbr={away.abbr} nickname={away.nickname} record={awayRecord} palette={a} align="left" favorite={favAway} />
+      <TeamBlock abbr={away.abbr} nickname={away.nickname} record={awayRecord} palette={a} align="left" favorite={favAway} />
 
-        {showScores ? <Score value={awayScore} lose={final && winner === 'home'} /> : <span />}
+      {showScores ? <Score value={awayScore} lose={final && winner === 'home'} /> : <span />}
 
-        {/* Center — status-driven */}
-        <div className="flex flex-col items-center text-center" style={{ gap: 3 }}>
-          {state === 'post' ? (
-            <>
-              <span style={LABEL}>Final</span>
-              {odds && <OddsText odds={odds} />}
-            </>
-          ) : state === 'in' ? (
-            <>
+      {/* Center — status-driven */}
+      <div className="flex flex-col items-center text-center" style={{ gap: 3 }}>
+        {state === 'post' ? (
+          <>
+            <span style={LABEL}>Final</span>
+            {odds && <OddsText odds={odds} />}
+          </>
+        ) : state === 'in' ? (
+          <>
+            <span
+              className="inline-flex items-center whitespace-nowrap tabular-nums leading-none"
+              style={{ gap: 5, fontSize: 11, fontWeight: 700, color: 'var(--red)' }}
+            >
+              <span className="pare-live-dot" aria-hidden />
+              {statusDetail || 'Live'}
+            </span>
+            {/* Live down & distance + ball (Wave C2). Gold-bright in the red zone (red already means "live"). */}
+            {matchup.situation?.down && (
+              <span className="whitespace-nowrap tabular-nums leading-none" style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--text)' }}>
+                {matchup.situation.down}
+              </span>
+            )}
+            {matchup.situation?.possession && (
               <span
-                className="inline-flex items-center whitespace-nowrap tabular-nums leading-none"
-                style={{ gap: 5, fontSize: 11, fontWeight: 700, color: 'var(--red)' }}
+                className="whitespace-nowrap leading-none"
+                style={{ fontSize: 9, fontWeight: 700, color: matchup.situation.redZone ? 'var(--gold-bright)' : 'var(--muted)' }}
               >
-                <span className="pare-live-dot" aria-hidden />
-                {statusDetail || 'Live'}
+                {`${matchup.situation.possession === 'away' ? away.abbr : home.abbr} ball${matchup.situation.redZone ? ' · RZ' : ''}`}
               </span>
-              {/* Live down & distance + ball (Wave C2). Gold-bright in the red zone (red already means "live"). */}
-              {matchup.situation?.down && (
-                <span className="whitespace-nowrap tabular-nums leading-none" style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--text)' }}>
-                  {matchup.situation.down}
-                </span>
-              )}
-              {matchup.situation?.possession && (
-                <span
-                  className="whitespace-nowrap leading-none"
-                  style={{ fontSize: 9, fontWeight: 700, color: matchup.situation.redZone ? 'var(--gold-bright)' : 'var(--muted)' }}
-                >
-                  {`${matchup.situation.possession === 'away' ? away.abbr : home.abbr} ball${matchup.situation.redZone ? ' · RZ' : ''}`}
-                </span>
-              )}
-            </>
-          ) : (
-            <>
-              <span className="tabular-nums leading-none" style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)' }}>
-                {time}
-              </span>
-              {network && <span style={LABEL}>{network}</span>}
-              {odds && <OddsText odds={odds} />}
-            </>
-          )}
-        </div>
-
-        {showScores ? <Score value={homeScore} lose={final && winner === 'away'} /> : <span />}
-
-        <TeamBlock abbr={home.abbr} nickname={home.nickname} record={homeRecord} palette={b} align="right" favorite={favHome} />
+            )}
+          </>
+        ) : (
+          <>
+            <span className="tabular-nums leading-none" style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)' }}>
+              {time}
+            </span>
+            {network && <span style={LABEL}>{network}</span>}
+            {odds && <OddsText odds={odds} />}
+          </>
+        )}
       </div>
-    </motion.button>
+
+      {showScores ? <Score value={homeScore} lose={final && winner === 'away'} /> : <span />}
+
+      <TeamBlock abbr={home.abbr} nickname={home.nickname} record={homeRecord} palette={b} align="right" favorite={favHome} />
+    </div>
+  );
+
+  if (!hasNotes) {
+    return (
+      <motion.button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={mode === 'accordion' ? isOpen : undefined}
+        whileTap={{ scale: 0.985 }}
+        className="block w-full touch-optimized"
+        style={frameStyle}
+      >
+        {row}
+      </motion.button>
+    );
+  }
+
+  return (
+    <div style={frameStyle}>
+      <div style={innerSurface}>
+        <motion.button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={mode === 'accordion' ? isOpen : undefined}
+          whileTap={{ scale: 0.985 }}
+          className="block w-full touch-optimized"
+        >
+          {row}
+        </motion.button>
+        <MatchupNotes
+          notes={notes}
+          open={notesOpen}
+          onToggleOpen={() => onToggleNotes?.()}
+          onBodyClick={onToggle}
+          colors={{ away: a.line, home: b.line }}
+        />
+      </div>
+    </div>
   );
 }

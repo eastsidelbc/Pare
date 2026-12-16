@@ -1,0 +1,28 @@
+
+1 · biggest mismatch (highest top-note score)
+Los Angeles Rams @ San Francisco 49ers: LAR 12 – SF 27
+  0.919 SHOW  hit       actual 27                     control 13/30 (43%)  Strength vs. strength: the 49ers' 1st-ranked scoring offense vs. the Rams' 6th-ranked scoring defense.
+  0.843 SHOW  hit       actual 66.67                  control 14/30 (47%)  Strength vs. strength: the 49ers' 1st-ranked red-zone offense (TD %) vs. the Rams' 3rd-ranked red-zone defense (TD %).
+  0.819 SHOW  miss      actual 6.89                   control 15/30 (50%)  Strength vs. strength: the Rams' 3rd-ranked run game (yards per carry) vs. the 49ers' 2nd-ranked run defense (yards per carry).
+  0.781 SHOW  miss      actual 53.85                  control 13/30 (43%)  Strength vs. strength: the 49ers' 1st-ranked 3rd-down offense vs. the Rams' 4th-ranked 3rd-down defense.
+  0.675 SHOW  miss      actual 27.53                  control 17/30 (57%)  Clock eater: the Rams' offense is 2nd-ranked in time of possession and 4th-ranked in rush attempts.
+
+2 · strength vs. strength (highest-scoring strength-vs-strength note among the other games)
+Kansas City Chiefs @ Cincinnati Bengals: KC 20 – CIN 30
+  0.903 SHOW  miss      actual 30                     control 13/30 (43%)  Strength vs. strength: the Bengals' 7th-ranked scoring offense vs. the Chiefs' 1st-ranked scoring defense.
+  0.815 SHOW  hit       actual 66.67                  control 14/30 (47%)  Strength vs. strength: the Bengals' 5th-ranked red-zone offense (TD %) vs. the Chiefs' 1st-ranked red-zone defense (TD %).
+  0.740 SHOW  miss      actual 4.19                   control 15/30 (50%)  One-dimensional: the Bengals' offense is 4th-ranked through the air (yards per pass) but 5th-worst on the ground.
+  0.728 SHOW  miss      actual 3.54                   control 15/30 (50%)  The Chiefs' 4th-ranked run game (yards per carry) vs. the Bengals' 3rd-worst run defense (yards per carry).
+  0.702 SHOW  miss      actual 5.32                   control 15/30 (50%)  The Chiefs' 2nd-ranked offense in yards per play vs. the Bengals' 7th-worst defense in yards per play.
+
+3 · even matchup (NO even game — fallback: lowest top score)
+Indianapolis Colts @ Philadelphia Eagles: IND 27 – PHI 0
+  0.537 SHOW  hit       actual 0                      control 13/30 (43%)  The Colts' T-5th-ranked 3rd-down defense vs. the Eagles' 9th-worst 3rd-down offense.
+  0.435 below miss      actual 65.38                  control 12/30 (40%)  The Colts' T-8th-ranked defense in completion % allowed vs. the Eagles' 3rd-worst offense in completion %.
+  0.430 below miss      actual 0                      control 16/30 (53%)  The Eagles' 3rd-ranked red-zone offense (TD %) vs. the Colts' 16th-worst red-zone defense (TD %).
+  0.393 below miss      actual 5.03                   control 15/30 (50%)  The Eagles' 15th-worst defense in yards per play vs. the Colts' 2nd-worst offense in yards per play.
+  0.374 below hit       actual 190                    control 11/30 (37%)  The Colts' 12th-ranked rushing offense vs. the Eagles' 7th-worst run defense.
+
+Above-cutoff: 4 of 11 (36%, 95% range 15%–65%) vs control avg 48% (expected 5.23 hits)
+Below-cutoff (not judged): 1 of 4
+Verdict: FAIL

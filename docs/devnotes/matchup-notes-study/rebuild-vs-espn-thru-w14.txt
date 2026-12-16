@@ -1,0 +1,44 @@
+== offense (rebuild thru W14 vs live ESPN team stats)
+g                      n=32 maxRelDiff=0.0% 
+points                 n=32 maxRelDiff=0.0% 
+total_yards            n=32 maxRelDiff=0.0% 
+pass_yds               n=32 maxRelDiff=0.0% 
+rush_yds               n=32 maxRelDiff=0.0% 
+third_down_pct         n=32 maxRelDiff=0.1% 
+first_down             n=32 maxRelDiff=0.0% 
+pass_fd                n=32 maxRelDiff=0.0% 
+rush_fd                n=32 maxRelDiff=0.0% 
+pass_td                n=32 maxRelDiff=0.0% 
+rush_td                n=32 maxRelDiff=0.0% 
+yds_per_play_offense   n=32 maxRelDiff=0.0% 
+pass_net_yds_per_att   n=32 maxRelDiff=0.0% 
+rush_yds_per_att       n=32 maxRelDiff=1.3% Houston Texans 3.55 vs 3.60
+pass_cmp_pct           n=32 maxRelDiff=0.0% 
+fourth_down_pct        n=32 maxRelDiff=0.1% 
+time_of_possession     n=32 maxRelDiff=0.5% 
+red_zone_td_pct        n=32 maxRelDiff=2.0% Los Angeles Rams 61.22 vs 62.50
+turnovers              n=32 maxRelDiff=0.0% 
+takeaways              n=32 maxRelDiff=9.1% Atlanta Falcons 12.00 vs 11.00
+turnover_diff          n=32 maxRelDiff=14.3% Carolina Panthers 8.00 vs 7.00
+penalties              n=32 maxRelDiff=0.0% 
+plays_offense          n=32 maxRelDiff=0.0% 
+rush_att               n=32 maxRelDiff=0.0% 
+== defense (rebuild thru W14 vs live ESPN team stats)
+g                      n=32 maxRelDiff=0.0% 
+points                 n=32 maxRelDiff=0.0% 
+total_yards            n=32 maxRelDiff=0.0% 
+pass_yds               n=32 maxRelDiff=0.0% 
+rush_yds               n=32 maxRelDiff=0.0% 
+third_down_pct         n=32 maxRelDiff=0.1% 
+first_down             n=32 maxRelDiff=0.0% 
+pass_fd                n=32 maxRelDiff=0.0% 
+rush_fd                n=32 maxRelDiff=0.0% 
+pass_td                n=32 maxRelDiff=0.0% 
+rush_td                n=32 maxRelDiff=0.0% 
+yds_per_play_offense   n=32 maxRelDiff=0.0% 
+pass_net_yds_per_att   n=32 maxRelDiff=0.0% 
+rush_yds_per_att       n=32 maxRelDiff=0.0% 
+pass_cmp_pct           n=32 maxRelDiff=0.1% 
+fourth_down_pct        n=32 maxRelDiff=0.2% 
+time_of_possession     n=32 maxRelDiff=0.5% 
+red_zone_td_pct        n=32 maxRelDiff=2.5% San Francisco 49ers 50.00 vs 51.28

@@ -27,6 +27,7 @@ import { WEEK_STRIP_H } from './WeekStrip';
 import type { WeekEntry } from './ScheduleProvider';
 import { type Matchup } from '@/lib/schedule';
 import type { TeamData } from '@/lib/useNflStats';
+import type { SimpleTables } from '@/lib/matchupNotes/simple/notes';
 
 interface WeekSectionProps {
   entry: WeekEntry;
@@ -34,6 +35,11 @@ interface WeekSectionProps {
   indexBase: number;
   openId: string | null;
   onToggle: (id: string) => void;
+  /** Cards with their extra matchup notes open. */
+  notesOpen: ReadonlySet<string>;
+  onToggleNotes: (id: string) => void;
+  /** League ranks for the notes; undefined until the stats are in (→ no note rows). */
+  notesTables: SimpleTables | undefined;
   offenseData: TeamData[];
   defenseData: TeamData[];
   statsLoading: boolean;
@@ -123,6 +129,9 @@ function WeekSectionImpl({
   indexBase,
   openId,
   onToggle,
+  notesOpen,
+  onToggleNotes,
+  notesTables,
   offenseData,
   defenseData,
   statsLoading,
@@ -156,6 +165,9 @@ function WeekSectionImpl({
       index={running++}
       isOpen={openId === m.id}
       onToggle={() => onToggle(m.id)}
+      notesOpen={notesOpen.has(m.id)}
+      onToggleNotes={() => onToggleNotes(m.id)}
+      notesTables={notesTables}
       offenseData={offenseData}
       defenseData={defenseData}
       isLoading={statsLoading}

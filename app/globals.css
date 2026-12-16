@@ -536,6 +536,9 @@
    is invisible and extends the tap zone above/below without changing the layout. */
 .pare-hit44 { position: relative; }
 .pare-hit44::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+/* Same idea for a small pill (Home matchup notes "+2 ▾"): at least 44 × 44, centred on the pill. */
+.pare-hit44-pill { position: relative; }
+.pare-hit44-pill::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }
 
 /* Leans list card (components/leans/GameCard.tsx): Home's MatchupCard renders inside one
    Leans Frame Row that also wraps the lean row, so the card's OWN frame (inline

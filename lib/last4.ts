@@ -26,11 +26,11 @@ interface Totals {
   td3Att: number;
 }
 
-function sum(lines: readonly TeamGameLine[], pick: (l: TeamGameLine) => number): number {
+export function sum(lines: readonly TeamGameLine[], pick: (l: TeamGameLine) => number): number {
   return lines.reduce((s, l) => s + pick(l), 0);
 }
 
-function totals(lines: readonly TeamGameLine[]): Totals {
+export function totals(lines: readonly TeamGameLine[]): Totals {
   return {
     g: lines.length,
     points: sum(lines, (l) => l.points),
@@ -43,7 +43,7 @@ function totals(lines: readonly TeamGameLine[]): Totals {
 }
 
 /** Shared fields; third_down_pct is attempts-weighted and left out with no attempts ("—"). */
-function baseRow(team: string, t: Totals): TeamStats {
+export function baseRow(team: string, t: Totals): TeamStats {
   const row: TeamStats = {
     team,
     g: String(t.g),
@@ -60,7 +60,7 @@ const ratio = (a: number, b: number) => (b > 0 ? String(a / b) : undefined);
 const pctOf = (a: number, b: number) => (b > 0 ? String(Math.round((a / b) * 1000) / 10) : undefined);
 
 /** Fields computed the same way for a team's own lines (offense) and its opponents' (defense allowed). */
-function sharedB3(lines: readonly TeamGameLine[]): Record<string, string | undefined> {
+export function sharedB3(lines: readonly TeamGameLine[]): Record<string, string | undefined> {
   const yards = sum(lines, (l) => l.totalYards);
   const plays = sum(lines, (l) => l.plays);
   const passAtt = sum(lines, (l) => l.passAtt);
@@ -81,7 +81,7 @@ function sharedB3(lines: readonly TeamGameLine[]): Record<string, string | undef
 }
 
 /** Drop undefined (no denominator → "—"). */
-const defined = (o: Record<string, string | undefined>): Record<string, string> =>
+export const defined = (o: Record<string, string | undefined>): Record<string, string> =>
   Object.fromEntries(Object.entries(o).filter((e): e is [string, string] => e[1] !== undefined));
 
 export function buildLast4Rows(

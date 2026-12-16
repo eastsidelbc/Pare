@@ -1,0 +1,109 @@
+DET @ MIN (Week 15) — live pare.gg tables updated 2026-12-16T02:37:31.762Z — status: notes
+
+ALL CANDIDATES (score · ✓ clears 0.45 · kind · family/subject · text)
+0.952 ✓ strength-vs-strength moving-ball/DET    Strength vs. strength: the Lions' 4th-ranked scoring offense vs. the Vikings' 1st-ranked scoring defense.
+0.871 ✓ strength-vs-strength moving-ball/DET    Strength vs. strength: the Lions' 2nd-ranked pass offense (net yards per attempt) vs. the Vikings' 2nd-ranked pass defense (net yards per attempt).
+0.871 ✓ strength-vs-strength moving-ball/DET    Strength vs. strength: the Lions' 2nd-ranked offense in yards per play vs. the Vikings' 2nd-ranked defense in yards per play.
+0.794 ✓ turnover-battle      turnovers/game     Turnover battle, strength vs. strength: the Lions' T-1st-ranked ball security (fewest giveaways) vs. the Vikings' 3rd-ranked takeaway defense.
+0.747 ✓ strength-vs-strength red-zone/DET       Strength vs. strength: the Lions' T-8th-ranked red-zone offense (TD %) vs. the Vikings' 3rd-ranked red-zone defense (TD %).
+0.726 ✓ strength-vs-strength moving-ball/DET    Strength vs. strength: the Lions' 3rd-ranked offense in passer rating vs. the Vikings' 1st-ranked defense in passer rating allowed.
+0.675 ✓ strength-vs-strength explosive/DET      Strength vs. strength: the Lions' T-3rd-ranked offense in explosive plays vs. the Vikings' T-3rd-ranked defense in explosive plays allowed.
+0.655 ✓ strength-vs-strength moving-ball/DET    Strength vs. strength: the Lions' 4th-ranked passing offense vs. the Vikings' 2nd-ranked pass defense.
+0.590 ✓ strength-vs-strength moving-ball/DET    Strength vs. strength: the Lions' 1st-ranked offense in total yards vs. the Vikings' 2nd-ranked defense in yards allowed.
+0.585 ✓ clock-eater          possession/DET     Clock eater: the Lions' offense is 9th-ranked in time of possession and 5th-ranked in rush attempts.
+0.561 ✓ strength-vs-strength moving-ball/DET    Strength vs. strength: the Lions' 3rd-ranked offense in completion % vs. the Vikings' 3rd-ranked defense in completion % allowed.
+0.517 ✓ defense-edge         moving-ball/MIN    The Lions' 8th-ranked pass defense (net yards per attempt) vs. the Vikings' 9th-worst pass offense (net yards per attempt).
+0.507 ✓ strength-vs-strength run/DET            Strength vs. strength: the Lions' 3rd-ranked offense in rushing TDs vs. the Vikings' T-5th-ranked defense in rushing TDs allowed.
+0.494 ✓ defense-edge         moving-ball/MIN    The Lions' 10th-ranked defense in yards per play vs. the Vikings' 8th-worst offense in yards per play.
+0.484 ✓ strength-vs-strength moving-ball/DET    Strength vs. strength: the Lions' 2nd-ranked offense in first downs vs. the Vikings' 2nd-ranked defense in first downs allowed.
+0.479 ✓ strength-vs-strength moving-ball/DET    Strength vs. strength: the Lions' T-8th-ranked offense in passing TDs vs. the Vikings' 2nd-ranked defense in passing TDs allowed.
+0.452 ✓ strength-vs-strength moving-ball/DET    Strength vs. strength: the Lions' 6th-ranked offense in passing first downs vs. the Vikings' 2nd-ranked defense in passing first downs allowed.
+0.437 · strength-vs-strength run/DET            Strength vs. strength: the Lions' 2nd-ranked offense in rushing first downs vs. the Vikings' 9th-ranked defense in rushing first downs allowed.
+0.433 · defense-edge         moving-ball/MIN    The Lions' 16th-ranked scoring defense vs. the Vikings' 6th-worst scoring offense.
+0.417 · defense-edge         run/MIN            The Lions' 12th-ranked run defense (yards per carry) vs. the Vikings' T-6th-worst run game (yards per carry).
+0.408 · defense-edge         run/MIN            The Lions' 6th-ranked run defense vs. the Vikings' 11th-worst rushing offense.
+0.407 · strength-vs-strength possession/DET     Strength vs. strength: the Lions' 9th-ranked offense in time of possession vs. the Vikings' 7th-ranked defense in opponent time of possession.
+0.334 · defense-edge         downs/DET          The Vikings' 3rd-ranked 3rd-down defense vs. the Lions' 14th-ranked 3rd-down offense.
+0.295 · pairing              run/DET            The Lions' T-9th-ranked run game (yards per carry) vs. the Vikings' 15th-ranked run defense (yards per carry).
+0.291 · defense-edge         run/MIN            The Lions' 12th-ranked defense in rushing first downs allowed vs. the Vikings' 5th-worst offense in rushing first downs.
+0.245 · pairing              downs/DET          The Lions' T-5th-ranked 4th-down offense vs. the Vikings' 16th-worst 4th-down defense.
+0.244 · defense-edge         run/MIN            The Lions' 15th-ranked defense in rushing TDs allowed vs. the Vikings' T-7th-worst offense in rushing TDs.
+0.237 · pairing              run/DET            The Lions' 6th-ranked rushing offense vs. the Vikings' 13th-ranked run defense.
+0.227 · defense-edge         moving-ball/MIN    The Lions' 15th-worst defense in yards allowed vs. the Vikings' 6th-worst offense in total yards.
+0.225 · defense-edge         moving-ball/MIN    The Lions' 13th-worst defense in passer rating allowed vs. the Vikings' T-7th-worst offense in passer rating.
+0.200 · defense-edge         red-zone/DET       The Vikings' 3rd-ranked red-zone defense (TD %) vs. the Lions' T-8th-ranked red-zone offense (TD %).
+0.197 · penalties            discipline/game    Discipline: the Vikings' offense is 1st-ranked in penalties (fewest), the Lions' T-12th-ranked.
+0.197 · turnover-diff        turnovers/game     Turnover margin: the Vikings' T-5th-ranked vs. the Lions' T-10th-ranked.
+0.192 · defense-edge         downs/MIN          The Lions' 10th-worst 3rd-down defense vs. the Vikings' 9th-worst 3rd-down offense.
+0.184 · pairing              explosive/MIN      The Vikings' T-9th-worst offense in explosive plays vs. the Lions' T-5th-worst defense in explosive plays allowed.
+0.178 · defense-edge         moving-ball/MIN    The Lions' 16th-worst defense in completion % allowed vs. the Vikings' T-12th-worst offense in completion %.
+0.172 · pairing              moving-ball/MIN    The Vikings' T-11th-worst offense in passing first downs vs. the Lions' 2nd-worst defense in passing first downs allowed.
+0.167 · pairing              downs/MIN          The Vikings' 9th-worst 3rd-down offense vs. the Lions' 10th-worst 3rd-down defense.
+0.158 · defense-edge         red-zone/MIN       The Lions' T-5th-worst red-zone defense (TD %) vs. the Vikings' 6th-worst red-zone offense (TD %).
+0.157 · pairing              downs/MIN          The Vikings' T-11th-worst 4th-down offense vs. the Lions' T-9th-worst 4th-down defense.
+0.135 · pairing              run/DET            The Lions' 2nd-ranked offense in rushing first downs vs. the Vikings' 9th-ranked defense in rushing first downs allowed.
+0.134 · defense-edge         possession/MIN     The Lions' 10th-ranked defense in opponent time of possession vs. the Vikings' 11th-ranked offense in time of possession.
+0.131 · pairing              red-zone/MIN       The Vikings' 6th-worst red-zone offense (TD %) vs. the Lions' T-5th-worst red-zone defense (TD %).
+0.130 · defense-edge         run/DET            The Vikings' 15th-ranked run defense (yards per carry) vs. the Lions' T-9th-ranked run game (yards per carry).
+0.124 · defense-edge         possession/DET     The Vikings' 7th-ranked defense in opponent time of possession vs. the Lions' 9th-ranked offense in time of possession.
+0.120 · defense-edge         moving-ball/DET    The Vikings' 2nd-ranked defense in passing TDs allowed vs. the Lions' T-8th-ranked offense in passing TDs.
+0.120 · pairing              moving-ball/MIN    The Vikings' T-12th-worst offense in completion % vs. the Lions' 16th-worst defense in completion % allowed.
+0.118 · pairing              possession/MIN     The Vikings' 11th-ranked offense in time of possession vs. the Lions' 10th-ranked defense in opponent time of possession.
+0.116 · defense-edge         explosive/MIN      The Lions' T-5th-worst defense in explosive plays allowed vs. the Vikings' T-9th-worst offense in explosive plays.
+0.113 · turnover-battle      turnovers/game     Turnover battle: the Lions' T-7th-worst takeaway defense vs. the Vikings' T-15th-worst ball security.
+0.109 · defense-edge         downs/MIN          The Lions' T-9th-worst 4th-down defense vs. the Vikings' T-11th-worst 4th-down offense.
+0.106 · pairing              moving-ball/MIN    The Vikings' 6th-worst passing offense vs. the Lions' 3rd-worst pass defense.
+0.104 · pairing              moving-ball/MIN    The Vikings' T-7th-worst offense in passer rating vs. the Lions' 13th-worst defense in passer rating allowed.
+0.097 · defense-edge         moving-ball/DET    The Vikings' 1st-ranked scoring defense vs. the Lions' 4th-ranked scoring offense.
+0.092 · pairing              possession/DET     The Lions' 9th-ranked offense in time of possession vs. the Vikings' 7th-ranked defense in opponent time of possession.
+0.088 · pairing              run/MIN            The Vikings' T-6th-worst run game (yards per carry) vs. the Lions' 12th-ranked run defense (yards per carry).
+0.084 · turnover-diff        turnovers/game     Turnover margin: the Lions' T-10th-ranked vs. the Vikings' T-5th-ranked.
+0.079 · defense-edge         run/DET            The Vikings' 13th-ranked run defense vs. the Lions' 6th-ranked rushing offense.
+0.078 · pairing              moving-ball/MIN    The Vikings' 6th-worst scoring offense vs. the Lions' 16th-ranked scoring defense.
+0.078 · defense-edge         moving-ball/DET    The Vikings' 2nd-ranked defense in passing first downs allowed vs. the Lions' 6th-ranked offense in passing first downs.
+0.076 · pairing              run/DET            The Lions' 3rd-ranked offense in rushing TDs vs. the Vikings' T-5th-ranked defense in rushing TDs allowed.
+0.073 · defense-edge         moving-ball/MIN    The Lions' 6th-worst defense in first downs allowed vs. the Vikings' 4th-worst offense in first downs.
+0.066 · pairing              run/MIN            The Vikings' T-7th-worst offense in rushing TDs vs. the Lions' 15th-ranked defense in rushing TDs allowed.
+0.066 · defense-edge         moving-ball/DET    The Vikings' 2nd-ranked pass defense vs. the Lions' 4th-ranked passing offense.
+0.064 · pairing              moving-ball/MIN    The Vikings' T-4th-worst offense in passing TDs vs. the Lions' 4th-worst defense in passing TDs allowed.
+0.062 · pairing              red-zone/DET       The Lions' T-8th-ranked red-zone offense (TD %) vs. the Vikings' 3rd-ranked red-zone defense (TD %).
+0.062 · defense-edge         explosive/DET      The Vikings' T-3rd-ranked defense in explosive plays allowed vs. the Lions' T-3rd-ranked offense in explosive plays.
+0.062 · pairing              explosive/DET      The Lions' T-3rd-ranked offense in explosive plays vs. the Vikings' T-3rd-ranked defense in explosive plays allowed.
+0.059 · pairing              moving-ball/MIN    The Vikings' 8th-worst offense in yards per play vs. the Lions' 10th-ranked defense in yards per play.
+0.053 · pairing              moving-ball/MIN    The Vikings' 6th-worst offense in total yards vs. the Lions' 15th-worst defense in yards allowed.
+0.052 · pairing              moving-ball/MIN    The Vikings' 9th-worst pass offense (net yards per attempt) vs. the Lions' 8th-ranked pass defense (net yards per attempt).
+0.051 · defense-edge         downs/DET          The Vikings' 16th-worst 4th-down defense vs. the Lions' T-5th-ranked 4th-down offense.
+0.050 · pairing              downs/DET          The Lions' 14th-ranked 3rd-down offense vs. the Vikings' 3rd-ranked 3rd-down defense.
+0.048 · defense-edge         moving-ball/DET    The Vikings' 1st-ranked defense in passer rating allowed vs. the Lions' 3rd-ranked offense in passer rating.
+0.046 · pairing              run/MIN            The Vikings' 11th-worst rushing offense vs. the Lions' 6th-ranked run defense.
+0.046 · defense-edge         moving-ball/MIN    The Lions' 4th-worst defense in passing TDs allowed vs. the Vikings' T-4th-worst offense in passing TDs.
+0.041 · defense-edge         run/DET            The Vikings' T-5th-ranked defense in rushing TDs allowed vs. the Lions' 3rd-ranked offense in rushing TDs.
+0.041 · pairing              moving-ball/MIN    The Vikings' 4th-worst offense in first downs vs. the Lions' 6th-worst defense in first downs allowed.
+0.038 · defense-edge         moving-ball/MIN    The Lions' 3rd-worst pass defense vs. the Vikings' 6th-worst passing offense.
+0.036 · defense-edge         moving-ball/DET    The Vikings' 3rd-ranked defense in completion % allowed vs. the Lions' 3rd-ranked offense in completion %.
+0.036 · pairing              moving-ball/DET    The Lions' 3rd-ranked offense in completion % vs. the Vikings' 3rd-ranked defense in completion % allowed.
+0.033 · pairing              run/MIN            The Vikings' 5th-worst offense in rushing first downs vs. the Lions' 12th-ranked defense in rushing first downs allowed.
+0.028 · defense-edge         moving-ball/DET    The Vikings' 2nd-ranked pass defense (net yards per attempt) vs. the Lions' 2nd-ranked pass offense (net yards per attempt).
+0.028 · defense-edge         moving-ball/DET    The Vikings' 2nd-ranked defense in yards per play vs. the Lions' 2nd-ranked offense in yards per play.
+0.028 · pairing              moving-ball/DET    The Lions' 2nd-ranked pass offense (net yards per attempt) vs. the Vikings' 2nd-ranked pass defense (net yards per attempt).
+0.028 · pairing              moving-ball/DET    The Lions' 2nd-ranked offense in yards per play vs. the Vikings' 2nd-ranked defense in yards per play.
+0.022 · defense-edge         run/DET            The Vikings' 9th-ranked defense in rushing first downs allowed vs. the Lions' 2nd-ranked offense in rushing first downs.
+0.020 · pairing              moving-ball/DET    The Lions' 4th-ranked passing offense vs. the Vikings' 2nd-ranked pass defense.
+0.019 · pairing              moving-ball/DET    The Lions' 1st-ranked offense in total yards vs. the Vikings' 2nd-ranked defense in yards allowed.
+0.016 · defense-edge         moving-ball/DET    The Vikings' 2nd-ranked defense in first downs allowed vs. the Lions' 2nd-ranked offense in first downs.
+0.016 · pairing              moving-ball/DET    The Lions' 2nd-ranked offense in first downs vs. the Vikings' 2nd-ranked defense in first downs allowed.
+0.014 · pairing              moving-ball/DET    The Lions' T-8th-ranked offense in passing TDs vs. the Vikings' 2nd-ranked defense in passing TDs allowed.
+0.014 · pairing              moving-ball/DET    The Lions' 6th-ranked offense in passing first downs vs. the Vikings' 2nd-ranked defense in passing first downs allowed.
+0.010 · defense-edge         moving-ball/MIN    The Lions' 2nd-worst defense in passing first downs allowed vs. the Vikings' T-11th-worst offense in passing first downs.
+
+TRACKED 5
+1. **0.952** · strength-vs-strength · family `moving-ball` · Strength vs. strength: the Lions' 4th-ranked scoring offense vs. the Vikings' 1st-ranked scoring defense.
+   - Claim: In this game the Lions finish below their pre-game average in points (28.77).
+2. **0.794** · turnover-battle · family `turnovers` · Turnover battle, strength vs. strength: the Lions' T-1st-ranked ball security (fewest giveaways) vs. the Vikings' 3rd-ranked takeaway defense.
+   - Claim: The Vikings (better pre-game turnover margin) win the turnover battle in this game.
+3. **0.747** · strength-vs-strength · family `red-zone` · Strength vs. strength: the Lions' T-8th-ranked red-zone offense (TD %) vs. the Vikings' 3rd-ranked red-zone defense (TD %).
+   - Claim: In this game the Lions finish below their pre-game average in red zone td % (65.38).
+4. **0.675** · strength-vs-strength · family `explosive` · Strength vs. strength: the Lions' T-3rd-ranked offense in explosive plays vs. the Vikings' T-3rd-ranked defense in explosive plays allowed.
+   - Claim: In this game the Lions finish below their pre-game average in explosive plays (4.15).
+5. **0.517** · defense-edge · family `moving-ball` · The Lions' 8th-ranked pass defense (net yards per attempt) vs. the Vikings' 9th-worst pass offense (net yards per attempt).
+   - Claim: In this game the Vikings finish below their pre-game average in net yards/attempt (5.73).

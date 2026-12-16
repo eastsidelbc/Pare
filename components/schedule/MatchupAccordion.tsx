@@ -19,7 +19,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { ArrowUpRight } from 'lucide-react';
@@ -30,6 +30,7 @@ import { useComparisons } from '@/components/ComparisonsProvider';
 import { DEFAULT_OFFENSE_METRICS, DEFAULT_DEFENSE_METRICS } from '@/lib/metricsConfig';
 import type { TeamData } from '@/lib/useNflStats';
 import { type Matchup } from '@/lib/schedule';
+import { buildMatchupNotes, type SimpleTables } from '@/lib/matchupNotes/simple/notes';
 
 /** Open until Home's first paint is done (`endHomeIntro`, called by ScheduleScreen on mount). */
 let introOpen = true;
@@ -42,6 +43,11 @@ interface MatchupAccordionProps {
   index: number;
   isOpen: boolean;
   onToggle: () => void;
+  /** Extra matchup notes open ("+N" pill). */
+  notesOpen: boolean;
+  onToggleNotes: () => void;
+  /** League ranks for the notes; undefined until the stats are in. */
+  notesTables: SimpleTables | undefined;
   offenseData: TeamData[];
   defenseData: TeamData[];
   isLoading: boolean;
@@ -54,6 +60,9 @@ export default function MatchupAccordion({
   index,
   isOpen,
   onToggle,
+  notesOpen,
+  onToggleNotes,
+  notesTables,
   offenseData,
   defenseData,
   isLoading,
@@ -78,6 +87,12 @@ export default function MatchupAccordion({
       setDraftB(matchup.home.name);
     }
   }, [isOpen, matchup.away.name, matchup.home.name]);
+
+  // Matchup notes: upcoming + live games only — a final's tables have moved past kickoff.
+  const notes = useMemo(
+    () => (notesTables && matchup.state !== 'post' ? buildMatchupNotes(matchup.away.name, matchup.home.name, notesTables) : []),
+    [notesTables, matchup.state, matchup.away.name, matchup.home.name],
+  );
 
   const openFull = useCallback(() => {
     // Dedupe against an existing tab for the same (unordered) pair.
@@ -115,7 +130,14 @@ export default function MatchupAccordion({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: 'easeOut', delay: Math.min(index * 0.03, 0.3) }}
     >
-      <MatchupCard matchup={matchup} isOpen={isOpen} onToggle={onToggle} />
+      <MatchupCard
+        matchup={matchup}
+        isOpen={isOpen}
+        onToggle={onToggle}
+        notes={notes}
+        notesOpen={notesOpen}
+        onToggleNotes={onToggleNotes}
+      />
 
       <AnimatePresence initial={false}>
         {isOpen && (

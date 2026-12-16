@@ -56,6 +56,38 @@ test.describe('Home — accessibility', () => {
     await expect(open).toHaveCount(1);
     await expect(open).not.toHaveAttribute('aria-label', /.*/);
   });
+
+  test('matchup notes "+N" pill: own button, 44pt hit area, opens the notes only (not the peek); axe clean open', async ({ page }) => {
+    await skipFirstLaunch(page);
+    await expect(cards(page).first()).toBeVisible();
+    // Notes depend on live data (upcoming games with 2+ facts) — skip in a week that has none.
+    const pills = page.getByRole('button', { name: /^Show \d+ more notes$/ });
+    const found = await pills.first().waitFor({ timeout: 15_000 }).then(() => true, () => false);
+    test.skip(!found, 'no upcoming game with 2+ matchup notes in the loaded weeks');
+
+    const controls = await pills.first().getAttribute('aria-controls');
+    const pill = page.locator(`button[aria-controls="${controls}"]`);
+    await pill.scrollIntoViewIfNeeded();
+    // Invisible hit area ≥ 44 × 44 around the 22px pill (Apple HIG): a point 20px below the
+    // pill's centre still lands on it.
+    const hit = await pill.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      const on = (dx: number, dy: number) => document.elementFromPoint(x + dx, y + dy)?.closest('button') === el;
+      return { h: r.height, up: on(0, -20), down: on(0, 20), left: on(-20, 0), right: on(20, 0) };
+    });
+    expect(hit).toEqual({ h: 22, up: true, down: true, left: true, right: true });
+
+    await pill.click();
+    await expect(pill).toHaveAttribute('aria-expanded', 'true');
+    await expect(pill).toHaveAccessibleName(/^Hide \d+ more notes$/);
+    // The compare peek stays closed: no card row is expanded.
+    await expect(page.locator('button[aria-expanded="true"]').filter({ has: page.locator('.grid') })).toHaveCount(0);
+    await axeClean(page);
+    await pill.click();
+    await expect(pill).toHaveAttribute('aria-expanded', 'false');
+  });
 });
 
 // Header: Standings is a labeled pill in the pinned title row; the week strip (row 2) holds all 18

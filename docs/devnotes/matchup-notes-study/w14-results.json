@@ -1,0 +1,233 @@
+{
+ "gradedAt": "2026-12-16T02:47:53.753Z",
+ "summary": {
+  "graded": {
+   "hits": 4,
+   "n": 11,
+   "rate": 0.36363636363636365,
+   "wilson": {
+    "lo": 0.15166223614131383,
+    "hi": 0.6462032231083628
+   }
+  },
+  "expectedHits": 5.233333333333333,
+  "controlAvg": 0.47575757575757577,
+  "belowCutoff": {
+   "hits": 1,
+   "n": 4
+  },
+  "verdict": "FAIL"
+ },
+ "rows": [
+  {
+   "eventId": "401873120",
+   "id": "svs:points:San Francisco 49ers",
+   "score": 0.9193548387096775,
+   "belowCutoff": false,
+   "claim": "In this game the 49ers finish below their pre-game average in points (30.75).",
+   "actual": "27",
+   "outcome": "hit",
+   "control": {
+    "hits": 13,
+    "n": 30,
+    "rate": 0.43333333333333335
+   }
+  },
+  {
+   "eventId": "401873120",
+   "id": "svs:red_zone_td_pct:San Francisco 49ers",
+   "score": 0.8425806451612904,
+   "belowCutoff": false,
+   "claim": "In this game the 49ers finish below their pre-game average in red zone td % (79.07).",
+   "actual": "66.67",
+   "outcome": "hit",
+   "control": {
+    "hits": 14,
+    "n": 30,
+    "rate": 0.4666666666666667
+   }
+  },
+  {
+   "eventId": "401873120",
+   "id": "svs:rush_yds_per_att:Los Angeles Rams",
+   "score": 0.8188709677419355,
+   "belowCutoff": false,
+   "claim": "In this game the Rams finish below their pre-game average in yards/attempt (4.72).",
+   "actual": "6.89",
+   "outcome": "miss",
+   "control": {
+    "hits": 15,
+    "n": 30,
+    "rate": 0.5
+   }
+  },
+  {
+   "eventId": "401873120",
+   "id": "svs:third_down_pct:San Francisco 49ers",
+   "score": 0.7812903225806452,
+   "belowCutoff": false,
+   "claim": "In this game the 49ers finish below their pre-game average in 3rd down % (51.5).",
+   "actual": "53.85",
+   "outcome": "miss",
+   "control": {
+    "hits": 13,
+    "n": 30,
+    "rate": 0.43333333333333335
+   }
+  },
+  {
+   "eventId": "401873120",
+   "id": "clock:Los Angeles Rams",
+   "score": 0.6748387096774193,
+   "belowCutoff": false,
+   "claim": "In this game the Rams finish above their pre-game average in time of possession (32.75).",
+   "actual": "27.53",
+   "outcome": "miss",
+   "control": {
+    "hits": 17,
+    "n": 30,
+    "rate": 0.5666666666666667
+   }
+  },
+  {
+   "eventId": "401873119",
+   "id": "svs:points:Cincinnati Bengals",
+   "score": 0.9032258064516129,
+   "belowCutoff": false,
+   "claim": "In this game the Bengals finish below their pre-game average in points (27.25).",
+   "actual": "30",
+   "outcome": "miss",
+   "control": {
+    "hits": 13,
+    "n": 30,
+    "rate": 0.43333333333333335
+   }
+  },
+  {
+   "eventId": "401873119",
+   "id": "svs:red_zone_td_pct:Cincinnati Bengals",
+   "score": 0.8151612903225807,
+   "belowCutoff": false,
+   "claim": "In this game the Bengals finish below their pre-game average in red zone td % (68.89).",
+   "actual": "66.67",
+   "outcome": "hit",
+   "control": {
+    "hits": 14,
+    "n": 30,
+    "rate": 0.4666666666666667
+   }
+  },
+  {
+   "eventId": "401873119",
+   "id": "onedim:Cincinnati Bengals",
+   "score": 0.7396774193548388,
+   "belowCutoff": false,
+   "claim": "In this game the Bengals finish below their pre-game average in yards/attempt (3.74).",
+   "actual": "4.19",
+   "outcome": "miss",
+   "control": {
+    "hits": 15,
+    "n": 30,
+    "rate": 0.5
+   }
+  },
+  {
+   "eventId": "401873119",
+   "id": "pair:rush_yds_per_att:Kansas City Chiefs",
+   "score": 0.728210197710718,
+   "belowCutoff": false,
+   "claim": "In this game the Chiefs finish above their pre-game average in yards/attempt (4.67).",
+   "actual": "3.54",
+   "outcome": "miss",
+   "control": {
+    "hits": 15,
+    "n": 30,
+    "rate": 0.5
+   }
+  },
+  {
+   "eventId": "401873119",
+   "id": "pair:yds_per_play_offense:Kansas City Chiefs",
+   "score": 0.7023933402705514,
+   "belowCutoff": false,
+   "claim": "In this game the Chiefs finish above their pre-game average in yards per play (6.19).",
+   "actual": "5.32",
+   "outcome": "miss",
+   "control": {
+    "hits": 15,
+    "n": 30,
+    "rate": 0.5
+   }
+  },
+  {
+   "eventId": "401873114",
+   "id": "dedge:third_down_pct:Philadelphia Eagles",
+   "score": 0.5369614984391259,
+   "belowCutoff": false,
+   "claim": "In this game the Eagles finish below their pre-game average in 3rd down % (36).",
+   "actual": "0",
+   "outcome": "hit",
+   "control": {
+    "hits": 13,
+    "n": 30,
+    "rate": 0.43333333333333335
+   }
+  },
+  {
+   "eventId": "401873114",
+   "id": "dedge:pass_cmp_pct:Philadelphia Eagles",
+   "score": 0.43454734651404786,
+   "belowCutoff": true,
+   "claim": "In this game the Eagles finish below their pre-game average in completion % (59).",
+   "actual": "65.38",
+   "outcome": "miss",
+   "control": {
+    "hits": 12,
+    "n": 30,
+    "rate": 0.4
+   }
+  },
+  {
+   "eventId": "401873114",
+   "id": "pair:red_zone_td_pct:Philadelphia Eagles",
+   "score": 0.43040582726326737,
+   "belowCutoff": true,
+   "claim": "In this game the Eagles finish above their pre-game average in red zone td % (70.37).",
+   "actual": "0",
+   "outcome": "miss",
+   "control": {
+    "hits": 16,
+    "n": 30,
+    "rate": 0.5333333333333333
+   }
+  },
+  {
+   "eventId": "401873114",
+   "id": "dedge:yds_per_play_offense:Indianapolis Colts",
+   "score": 0.39334027055150883,
+   "belowCutoff": true,
+   "claim": "In this game the Colts finish below their pre-game average in yards per play (4.62).",
+   "actual": "5.03",
+   "outcome": "miss",
+   "control": {
+    "hits": 15,
+    "n": 30,
+    "rate": 0.5
+   }
+  },
+  {
+   "eventId": "401873114",
+   "id": "pair:rush_yds:Indianapolis Colts",
+   "score": 0.37420395421436,
+   "belowCutoff": true,
+   "claim": "In this game the Colts finish above their pre-game average in rushing yards (119.58).",
+   "actual": "190",
+   "outcome": "hit",
+   "control": {
+    "hits": 11,
+    "n": 30,
+    "rate": 0.36666666666666664
+   }
+  }
+ ]
+}
