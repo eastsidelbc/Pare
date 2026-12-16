@@ -16,6 +16,8 @@
  * Phase 7: Compare on PageShell's fit mode (the window never scrolls, the panes do and run behind
  * the pill), a deep link is consumed so the tab returns to the comparison you were on, tap Compare
  * → the panes to the top, any pane's scroll pauses the ambient effects (phone and iPad).
+ * Nav-simplify P: every frame of a tab return is on the spot (no flash of the top), and browser
+ * Back from a Leans game lands on the list's spot with its data kept.
  */
 import { expect, test, type Page } from '@playwright/test';
 import { mockApi, seedLinked } from './fixtures/myteam';
@@ -989,5 +991,113 @@ test.describe('Compare fits the screen (phase 7)', () => {
     test.skip(fx === 'no scroll', 'pane too short to scroll');
     expect(fx).toBe('paused');
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.fx ?? null)).toBeNull();
+  });
+});
+
+test.describe('Tab returns land on the spot before paint (nav-simplify P)', () => {
+  // Same method as docs/plans/2026-12-16-nav-simplify/flash-probe.cjs: sample window.scrollY every
+  // frame from the tap on; every frame on the new screen must be on the spot (±40px). Before phase P
+  // Next jumped to the top first and usePlace restored after paint: 1–2 frames at the top.
+  const tab = (page: Page, name: string) => nav(page).getByRole('link', { name, exact: true });
+
+  test.beforeEach(async ({ page }) => {
+    // A returning visitor: no first-launch picker over Home.
+    await page.addInitScript(() => {
+      window.localStorage.setItem('pare:favorites', JSON.stringify({ version: 1, teams: [], pin: true, glow: true, onboarded: true }));
+    });
+  });
+
+  /** Scrolls to `y` (or as far as the page goes); skips when the page is too short to tell. */
+  async function scrollTo(page: Page, y: number) {
+    await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+    await page.waitForTimeout(300);
+    const at = await scrollY(page);
+    test.skip(at < 150, 'page too short to scroll');
+    return at;
+  }
+
+  /** Runs `act` (the return) and checks every sampled frame on the screen it lands on. */
+  async function expectEveryFrameOnSpot(page: Page, target: number, url: RegExp, act: () => Promise<void>) {
+    await page.evaluate(() => {
+      const w = window as unknown as { __spot: { y: number; path: string }[]; __spotOn: boolean };
+      w.__spot = [];
+      w.__spotOn = true;
+      const tick = () => {
+        w.__spot.push({ y: Math.round(window.scrollY), path: location.pathname });
+        if (w.__spotOn) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await act();
+    await expect(page).toHaveURL(url);
+    await page.waitForTimeout(800);
+    const frames = await page.evaluate(() => {
+      const w = window as unknown as { __spot: { y: number; path: string }[]; __spotOn: boolean };
+      w.__spotOn = false;
+      return w.__spot;
+    });
+    const path = frames[frames.length - 1]?.path;
+    const landed = frames.filter((f) => f.path === path);
+    expect(landed.length).toBeGreaterThan(5);
+    expect(landed.filter((f) => Math.abs(f.y - target) > 40).map((f) => f.y), `target ${target}`).toEqual([]);
+  }
+
+  test('Leaders (via Home)', async ({ page }) => {
+    await page.goto('/leaderboards');
+    await expect(page.getByRole('navigation', { name: 'Jump to section' })).toBeVisible();
+    const y = await scrollTo(page, 2500);
+    await tab(page, 'Home').click();
+    await expect(page).toHaveURL(/\/$/);
+    await page.waitForTimeout(500);
+    await expectEveryFrameOnSpot(page, y, /\/leaderboards$/, () => tab(page, 'Leaders').click());
+  });
+
+  test('Leans (via Leaders)', async ({ page }) => {
+    await page.goto('/leans');
+    await expect(page.locator('.leans-frame-card, [data-tier], [data-board-note], :text("No games this week")').first()).toBeVisible();
+    await expect(page.locator('[data-carousel-skeleton]')).toHaveCount(0);
+    const y = await scrollTo(page, 1200);
+    await tab(page, 'Leaders').click();
+    await expect(page).toHaveURL(/\/leaderboards$/);
+    await page.waitForTimeout(500);
+    await expectEveryFrameOnSpot(page, y, /\/leans$/, () => tab(page, 'Leans').click());
+  });
+
+  test('Home (via Leaders)', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('section[data-week] button[aria-expanded]').first()).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--header-h'))).not.toBe('');
+    await page.waitForTimeout(500); // the first visit's snap to this week
+    const y = await scrollTo(page, 1500);
+    await tab(page, 'Leaders').click();
+    await expect(page).toHaveURL(/\/leaderboards$/);
+    await page.waitForTimeout(500);
+    await expectEveryFrameOnSpot(page, y, /\/$/, () => tab(page, 'Home').click());
+  });
+
+  test('Fantasy (via Home, no username)', async ({ page }) => {
+    await shortScreen(page);
+    await page.goto('/myteam');
+    await expect(page.locator('[data-state="onboarding-entry"]')).toBeVisible();
+    const y = await scrollTo(page, 300);
+    await tab(page, 'Home').click();
+    await expect(page).toHaveURL(/\/$/);
+    await page.waitForTimeout(500);
+    await expectEveryFrameOnSpot(page, y, /\/myteam$/, () => tab(page, 'Fantasy').click());
+  });
+
+  test('Leans list → game → browser Back: on the spot, data kept', async ({ page }) => {
+    await page.goto('/leans');
+    const cards = page.locator('.leans-frame-card');
+    await expect(page.locator('.leans-frame-card, [data-tier], [data-board-note], :text("No games this week")').first()).toBeVisible();
+    await expect(page.locator('[data-carousel-skeleton]')).toHaveCount(0);
+    test.skip((await cards.count()) < 3, 'too few games this week');
+    const y = await scrollTo(page, 900);
+    await page.locator('a[href^="/leans/"]').first().evaluate((el: HTMLElement) => el.click());
+    await expect(page).toHaveURL(/\/leans\/./);
+    await page.waitForTimeout(1000);
+    await expectEveryFrameOnSpot(page, y, /\/leans$/, async () => { await page.goBack(); });
+    await expect(page.locator('[data-carousel-skeleton]')).toHaveCount(0);
+    await expect(cards.first()).toBeVisible();
   });
 });

@@ -1,33 +1,24 @@
 /**
  * usePlace — a screen on document scroll keeps its spot (navigation contract rule 5,
- * docs/design-system.md §10). Used by `PageShell`, so every moved page gets it.
+ * docs/design-system.md §10). Used by `PageShell`, so every page gets it.
  *
- *   while you scroll    window.scrollY (+ a `[data-carousel-scroller]`'s scrollLeft, + each
- *                       `[data-pane-key]` pane's scrollTop on Compare, + `extra`) saved per URL
- *                       in sessionStorage (debounced, flushed on leave)
- *   return to that URL  (Back, swipe back, a bottom-nav tap back to the tab's last screen)
- *                       restored ONCE, after `ready` (the screen's data has rendered) — and so
- *                       after Next's own jump to the top, which runs while the screen mounts
- *   fresh visit         starts at the top; the URL's entry is reset
+ *   scroll or tap      window.scrollY (+ a `[data-carousel-scroller]`'s scrollLeft, + each
+ *                      `[data-pane-key]` pane's scrollTop on Compare) kept per URL in memory
+ *   tab return         the nav navigates with `scroll: false`, so the spot comes back before
+ *                      paint: right in the mount's layout effect when `ready` on the first render
+ *                      (kept data). Not ready yet → the top first (never the old tab's offset),
+ *                      the spot once `ready`.
+ *   Back / forward     the browser restores the window; the carousel and panes come back here
+ *   fresh visit        starts at the top (Next's own jump); the URL's entry is dropped
  *
- * Pure parts + storage rules: lib/navigation/place.ts.
+ * Memory + return mark: lib/navigation/place.ts.
  */
 
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { browserStore, consumeReturn, readPlace, savePlace, type PlaceEntry } from './place';
+import { useLayoutEffect, useRef } from 'react';
+import { consumeReturn, places, type PlaceEntry } from './place';
 import { currentUrl } from './back';
-
-/** Writes wait for scrolling to settle. */
-const SAVE_DELAY_MS = 150;
-
-export interface PlaceOptions {
-  /** Extra state saved with the spot (read at save time). */
-  extra?: () => Pick<PlaceEntry, 'showAll'>;
-  /** Called on mount when returning, with the saved entry (restore extra state early). */
-  onRestore?: (entry: PlaceEntry) => void;
-}
 
 const carousel = () => document.querySelector<HTMLElement>('[data-carousel-scroller]');
 
@@ -41,68 +32,48 @@ function panes(): Map<string, HTMLElement> {
   return out;
 }
 
-export function usePlace(ready: boolean, opts: PlaceOptions = {}): void {
-  const pending = useRef<PlaceEntry | null>(null);
-  const optsRef = useRef(opts);
-  optsRef.current = opts;
+export function usePlace(ready: boolean): void {
+  const pending = useRef<{ entry: PlaceEntry; window: boolean } | null>(null);
+  const readyOnMount = useRef(ready);
 
-  useEffect(() => {
-    const store = browserStore('session');
-    // Mount: a return to this URL → remember what to restore; else start fresh.
+  useLayoutEffect(() => {
     const url = currentUrl();
-    // Pane spots add up across the visit: a pane unmounted by the pager keeps its last spot.
-    const paneTops: Record<string, number> = {};
-    if (consumeReturn(url)) {
-      pending.current = readPlace(store, url);
-      if (pending.current) {
-        Object.assign(paneTops, pending.current.panes);
-        optsRef.current.onRestore?.(pending.current);
-      }
-    } else {
-      savePlace(store, url, { top: 0, left: 0 });
-    }
+    const back = consumeReturn(url);
+    const saved = back ? places.get(url) : undefined;
+    if (!back) places.delete(url);
+    if (back === 'tab' && !(readyOnMount.current && saved)) window.scrollTo({ top: 0, behavior: 'instant' });
+    if (saved) pending.current = { entry: saved, window: back === 'tab' };
 
     // Only this screen's own scrolls count: once the next screen's URL is live, scroll events
-    // (the old page clamping, Next's jump) belong to it. A query change (Leans' Games ⇄ Props
-    // with history.replaceState) is still this screen, saved under the new URL.
+    // belong to it. A query change (Leans' Games ⇄ Props) is still this screen, kept under the new URL.
+    // Pane spots add up across the visit: a pane unmounted by the pager keeps its last spot.
     const ownPath = window.location.pathname;
-    let latest: { url: string; entry: PlaceEntry } | null = null;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const write = () => {
-      if (timer) clearTimeout(timer);
-      timer = null;
-      if (latest) savePlace(store, latest.url, latest.entry);
-    };
+    const paneTops: Record<string, number> = { ...saved?.panes };
     const record = () => {
       if (window.location.pathname !== ownPath) return;
-      const at = currentUrl();
-      if (latest && latest.url !== at) write();
       panes().forEach((pane, key) => { paneTops[key] = pane.scrollTop; });
-      latest = { url: at, entry: { top: window.scrollY, left: carousel()?.scrollLeft ?? 0, panes: { ...paneTops }, ...optsRef.current.extra?.() } };
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(write, SAVE_DELAY_MS);
+      places.set(currentUrl(), { top: window.scrollY, left: carousel()?.scrollLeft ?? 0, panes: { ...paneTops } });
     };
-    // Capture: a carousel's horizontal scroll doesn't bubble. A tap records extra state too.
+    // Capture: a carousel's or pane's scroll doesn't bubble. A tap (the nav's included) records the
+    // spot too, in case the page was scrolled before this listener existed (before hydration).
     window.addEventListener('scroll', record, { capture: true, passive: true });
     window.addEventListener('click', record, { capture: true, passive: true });
     return () => {
       window.removeEventListener('scroll', record, { capture: true });
       window.removeEventListener('click', record, { capture: true });
-      write();
     };
   }, []);
 
-  // Restore once the data has rendered.
-  useEffect(() => {
-    const entry = pending.current;
-    if (!ready || !entry) return;
+  // Restore once the data has rendered: in the same pre-paint pass as the mount when it already has.
+  useLayoutEffect(() => {
+    const p = pending.current;
+    if (!ready || !p) return;
     pending.current = null;
-    window.scrollTo({ top: entry.top, behavior: 'instant' });
+    if (p.window) window.scrollTo({ top: p.entry.top, behavior: 'instant' });
     const c = carousel();
-    if (c) c.scrollLeft = entry.left;
-    const saved = entry.panes ?? {};
+    if (c) c.scrollLeft = p.entry.left;
     panes().forEach((pane, key) => {
-      if (saved[key]) pane.scrollTop = saved[key];
+      if (p.entry.panes[key]) pane.scrollTop = p.entry.panes[key];
     });
   }, [ready]);
 }

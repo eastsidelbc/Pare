@@ -69,7 +69,11 @@ export default function BottomNav() {
     return () => document.removeEventListener('click', onTapAnywhere, true);
   }, []);
 
-  /** Contract rule 3. 'switch' and 'root' are the Link's own navigation; 'top' stays put. */
+  /**
+   * Contract rule 3. 'switch' and 'root' are the Link's own navigation, with `scroll={false}`: the
+   * screen lands on its spot before paint (`usePlace`) instead of Next's jump to the top first.
+   * 'top' stays put.
+   */
   const onTap = (e: MouseEvent, tab: TabId, href: string) => {
     if (!plainClick(e)) return;
     const action = tabTapAction(tab, pathname);
@@ -121,6 +125,7 @@ export default function BottomNav() {
             <Link
               key={item.tab}
               href={href}
+              scroll={false}
               onClick={(e) => onTap(e, item.tab, href)}
               aria-label={item.label}
               aria-current={active ? 'page' : undefined}

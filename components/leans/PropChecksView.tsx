@@ -23,8 +23,7 @@ import BottomSheet from '@/components/ui/BottomSheet';
 import { LIST_CARD } from '@/components/myteam/style';
 import { allowsText } from '@/lib/leans/copy';
 import type { EvaluatedProp } from '@/lib/leans/evaluate';
-import { HINT_KEY, readFlag, writeFlag } from '@/lib/leans/placeMemory';
-import { browserStore } from '@/lib/navigation/place';
+import { localStore, HINT_KEY, readFlag, writeFlag } from '@/lib/leans/placeMemory';
 import { useViewState } from '@/lib/navigation/viewState';
 import type { InfoText, MarketCardData, PropChecks } from '@/lib/leans/propChecks';
 import type { WeatherFact } from '@/lib/leans/weather';
@@ -107,13 +106,13 @@ function Hint({ onClose }: { onClose: () => void }) {
 function useHint(): [boolean, () => void] {
   const [show, setShow] = useState(false);
   useEffect(() => {
-    setShow(!readFlag(browserStore('local'), HINT_KEY));
+    setShow(!readFlag(localStore(), HINT_KEY));
   }, []);
   return [
     show,
     () => {
       setShow(false);
-      writeFlag(browserStore('local'), HINT_KEY);
+      writeFlag(localStore(), HINT_KEY);
     },
   ];
 }

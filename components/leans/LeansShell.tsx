@@ -13,13 +13,12 @@
 import type { ReactNode } from 'react';
 import BackButton from '@/components/navigation/BackButton';
 import PageShell from '@/components/navigation/PageShell';
-import type { PlaceOptions } from '@/lib/navigation/usePlace';
 
 /**
  * `wide` = the Leans list (2 game cards / 2 tiers across on iPad, up to 1040px, header hairline);
  * pushed screens keep the 600px column, except `twoColumn` (the Round 03 prop page: 2 columns on
  * iPad, up to 840px). `ready` = the screen's data has rendered (a return restores its spot after
- * it); `place` = extra state kept with the spot.
+ * it).
  */
 export function LeansShell({
   header,
@@ -27,17 +26,15 @@ export function LeansShell({
   wide = false,
   twoColumn = false,
   ready = true,
-  place,
 }: {
   header: ReactNode;
   children: ReactNode;
   wide?: boolean;
   twoColumn?: boolean;
   ready?: boolean;
-  place?: PlaceOptions;
 }) {
   return (
-    <PageShell header={header} bordered={wide} ready={ready} place={place}>
+    <PageShell header={header} bordered={wide} ready={ready}>
       <div className={`mx-auto w-full ${wide ? 'max-w-[1040px]' : twoColumn ? 'max-w-[840px]' : 'max-w-[600px]'}`}>{children}</div>
     </PageShell>
   );

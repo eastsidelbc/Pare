@@ -25,7 +25,7 @@ export default function BackButton({ fallbackHref }: { fallbackHref?: string }) 
     }
     const up = fallbackHref ?? tabMemory.root(tabForPath(pathname));
     markReturn(up);
-    router.replace(up);
+    router.replace(up, { scroll: false }); // usePlace puts the spot back before paint
   };
   return (
     <button

@@ -61,6 +61,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   - See: `docs/devnotes/2026-11-26-nav-ios26-position.md`.
 
 ### Fixed
+- **Every tab return lands on your spot in the first frame** (2026-12-16, branch `feat/nav-simplify-rest`) — tapping back to Home, Leans, Leaders or Fantasy no longer flashes the top of the page for a frame first (was 1 frame, 2 on Fantasy): the bottom nav no longer jumps to the top, and the spot comes back before the screen is drawn. Back is left to the browser (it already landed on the spot). Spots are kept in memory instead of the browser's session storage (Privacy page updated); "Show all lines" on a Leans game stays open for the session like the other cards.
+  - See: `docs/devnotes/2026-12-16-nav-p-spot-before-paint.md`.
 - **Leans tab return lands on your spot at once** (2026-12-16, branch `feat/nav-k-kept-data`) — coming back to Leans no longer shows the top of the page for ~0.4–0.7 s before jumping to where you were: the games, prop lines and lean data already in memory show on the first frame (was 4–5 frames, now 1; the last frame goes in the next phase). Same data freshness, no extra requests.
   - See: `docs/devnotes/2026-12-16-nav-k-kept-data.md`.
 - **Nav pill slides sideways again; review fixes for the new navigation** (2026-12-16, branch `fix/native-scroll-review`). The bottom nav's gold outline no longer jumps up and down when a tab switch moves the page; it slides, and so do the header capsules' outlines. Tabbing with a keyboard and opening Home's Weeks picker no longer scroll the page. Tapping Leans on a prop brings back the Props view, not Games. A prop or player screen keeps its open rows when you come back to the tab.
