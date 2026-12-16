@@ -38,16 +38,17 @@ renders later. `ready` flipped late, so `usePlace` restored late.
 
 - `lib/leans/__tests__/clientKept.test.ts`: kept after load (with time), null market kept ≠ never loaded, copy
   outlives the TTL and a re-ask replaces it, a failed load isn't kept.
+- Shipped: merge `8be079e`, CI green, deployed (health `8be079e`, live JSON checks ✓).
 - `npm run verify`: typecheck ✓ · lint ✓ · unit ✓ · build ✓ · Playwright 339 passed / 47 skipped.
 - `flash-probe.cjs` (iPhone 14 Pro size; Chromium at 4× CPU slowdown). "Frames" = frames not on the spot after the tap.
 
-| Return | Before, pare.gg `c9741aa` (Chromium / WebKit) | After, local prod build (Chromium / WebKit) | After, pare.gg (Chromium / WebKit) |
+| Return | Before, pare.gg `c9741aa` (Chromium / WebKit) | After, local prod build (Chromium / WebKit) | After, pare.gg `8be079e` (Chromium / WebKit) |
 |---|---|---|---|
-| Leaders (via Home) | 1 / 1 | 1 / 1 | see below |
-| **Leans (via Leaders)** | **5 frames, +698 ms / 4 frames, +353 ms** | **1 frame, +19 ms / 1 frame, +61 ms** | see below |
-| Home (via Leaders) | 1 / 1 | 1 / 1 | see below |
-| Fantasy (via Home, no username) | 2 / 2 | 2 / 2 | see below |
-| Leans list, browser Back | 0 / 0 | 0 / 0 | see below |
+| Leaders (via Home) | 1 / 1 | 1 / 1 | 1 / 1 |
+| **Leans (via Leaders)** | **5 frames, +698 ms / 4 frames, +353 ms** | **1 frame, +19 ms / 1 frame, +61 ms** | **1 frame, +18 ms / 1 frame, +61 ms** |
+| Home (via Leaders) | 1 / 1 | 1 / 1 | 1 / 1 |
+| Fantasy (via Home, no username) | 2 / 2 | 2 / 2 | 2 / 2 |
+| Leans list, browser Back | 0 / 0 | 0 / 0 | 0 / 0 |
 
 The 1 frame left on every tab return is cause 1 (Next scrolls to the top before paint, `usePlace` restores after) →
 phase P.
