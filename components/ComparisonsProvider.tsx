@@ -15,7 +15,7 @@
 
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_OFFENSE_METRICS, DEFAULT_DEFENSE_METRICS } from '@/lib/metricsConfig';
 import { APP_CONSTANTS } from '@/config/constants';
 import {
@@ -99,8 +99,11 @@ export function ComparisonsProvider({ children }: { children: React.ReactNode })
 
   // Latest committed list, for addComparison's synchronous cap answer. (React
   // may run a setState updater later, so the updater can't report back.)
+  // Layout effect: it runs before any child's passive effect, so a child effect
+  // in the same commit (Compare's deep link on the hydrate render) sees the
+  // restored list, not the seed — else it got an id at the cap (nav-simplify N).
   const comparisonsRef = useRef(comparisons);
-  useEffect(() => {
+  useLayoutEffect(() => {
     comparisonsRef.current = comparisons;
   }, [comparisons]);
 

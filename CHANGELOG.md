@@ -61,6 +61,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   - See: `docs/devnotes/2026-11-26-nav-ios26-position.md`.
 
 ### Fixed
+- **"Compare is full" notice at 8 tabs on Home and Compare links** (2026-12-16, branch `feat/nav-simplify-rest`) — with 8 comparisons open, Home's "Open full" no longer jumps to Compare and shows some other tab: it stays on Home and shows "Compare is full (8 tabs) — close one first" for 2.2 s, the same toast My Team uses. A Compare link (`/compare?away=&home=`) at 8 shows the same toast and adds no 9th tab (on a fresh page load it used to point Compare at a tab that didn't exist). One toast for the app (`StatusToast`).
+  - See: `docs/devnotes/2026-12-16-nav-n-compare-full.md`.
 - **Every tab return lands on your spot in the first frame** (2026-12-16, branch `feat/nav-simplify-rest`) — tapping back to Home, Leans, Leaders or Fantasy no longer flashes the top of the page for a frame first (was 1 frame, 2 on Fantasy): the bottom nav no longer jumps to the top, and the spot comes back before the screen is drawn. Back is left to the browser (it already landed on the spot). Spots are kept in memory instead of the browser's session storage (Privacy page updated); "Show all lines" on a Leans game stays open for the session like the other cards.
   - See: `docs/devnotes/2026-12-16-nav-p-spot-before-paint.md`.
 - **Leans tab return lands on your spot at once** (2026-12-16, branch `feat/nav-k-kept-data`) — coming back to Leans no longer shows the top of the page for ~0.4–0.7 s before jumping to where you were: the games, prop lines and lean data already in memory show on the first frame (was 4–5 frames, now 1; the last frame goes in the next phase). Same data freshness, no extra requests.
