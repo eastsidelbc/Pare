@@ -7,7 +7,7 @@
  *   player → Leans; Standings, Your Teams, About, Privacy (and anything unknown) → Home.
  *
  *   Tab tap:  another tab                       → its last screen ('switch'), at its last spot
- *             the tab you're on, pushed screen  → the tab's first screen ('root')
+ *             the tab you're on, pushed screen  → the tab's first screen ('root'), at its spot
  *             the tab you're on, first screen   → scroll to top ('top')
  */
 

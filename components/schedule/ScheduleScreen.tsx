@@ -1,59 +1,71 @@
 /**
- * ScheduleScreen — the Home screen shell + the continuous multi-week scroll.
+ * ScheduleScreen — the Home screen + the continuous multi-week scroll.
  *
- * State lives in <ScheduleProvider> (in layout.tsx) so it survives navigation;
- * this component owns only the DOM: the fixed header, the single scroll region, and the scroll
- * mechanics. The header is two rows:
+ * State lives in <ScheduleProvider> (in layout.tsx) so it survives navigation; this component
+ * owns only the DOM and the scroll mechanics. It sits on `PageShell` (navigation contract,
+ * docs/design-system.md §10): the document scrolls, the header is sticky, and `usePlace` keeps
+ * Home's spot per URL like every other screen (Back, a tab return, Home tapped on a pushed screen).
+ *
+ * The header is two rows:
  *   row 1 (pinned)      Pare NFL · [Standings] · ★ · gear
  *   row 2 (collapsing)  WeekStrip (swipeable chips) + the "Weeks ▾" picker
  * Row 2 slides up under row 1 on scroll down and returns on scroll up (see `STRIP_*` below). It
- * is an OVERLAY on top of the scroller — never part of its layout — so hiding it can't resize the
- * scroll area or shift the games (the prepend-anchor math below depends on that).
+ * is an OVERLAY hanging below the sticky header — never part of the page's layout — so hiding it
+ * can't shift the games (the prepend-anchor math below depends on that). The list's top padding
+ * clears it; each week's `scroll-margin-top` lands a jump just below it.
  *
- * Scroll mechanics (one rAF-throttled handler):
- *   • save scroll offset (for restore after navigating away and back);
+ * Scroll mechanics (one rAF-throttled window scroll handler):
  *   • detect the in-view week → drives the header label;
- *   • near the top/bottom → lazy-load the neighbor week (append / prepend).
- * Prepending inserts content ABOVE the viewport, so we anchor the scroll (keep
- * the same games under the user's eyes) — but ONLY for scroll-driven prepends,
- * not when the user deliberately jumped there.
- *
- * Respects the global shell rule: header + footer fixed, only this <main>
- * scrolls, no page scroll / bounce.
+ *   • collapse / return the week strip;
+ *   • near the bottom → add the next week (append) at once;
+ *   • near the top → add the previous week (prepend) once scrolling SETTLES. Prepending inserts
+ *     content above the viewport, so the scroll is anchored (same games under the user's eyes),
+ *     and setting the scroll mid-motion would cancel a fling, a status-bar tap or the tab-tap
+ *     scroll to the top. Never for deliberate jumps.
+ * Neighbor weeks are loaded ahead in the background (ScheduleProvider), so an added week usually
+ * renders ready, with real cards.
  *
  * INITIAL SNAP:
- *  When ScheduleProvider seeds week N-1 server-side (min = N-1), the DOM starts
- *  at the top showing week N-1. pendingScrollWeek = N, and the mount
- *  useIsoLayoutEffect snaps instantly to week N before the browser paints.
- *  The user lands on the current week and can immediately scroll up to N-1
- *  without a visible flash or jump.
+ *  When ScheduleProvider seeds week N-1 server-side (min = N-1), the page starts at the top
+ *  showing week N-1. pendingScrollWeek = N: the mount layout effect snaps to week N before the
+ *  browser paints (a cold launch), and the pending-jump effect snaps again after Next's own jump
+ *  to the top (a first Home visit by a link) and clears it. The user lands on the current week
+ *  and can scroll straight up to N-1.
  */
 
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-
-// Layout effects must run before paint on the client (scroll restore/anchor),
-// but useLayoutEffect warns during SSR — pick the safe one per environment.
-const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+import Link from 'next/link';
+import { ListOrdered, Star } from 'lucide-react';
 import { useSchedule, type WeekStatus } from './ScheduleProvider';
 import WeekControl from './WeekControl';
 import WeekStrip, { WEEK_STRIP_H } from './WeekStrip';
 import WeekSection from './WeekSection';
 import SettingsGearButton from './SettingsGearButton';
-import Link from 'next/link';
-import { ListOrdered, Star } from 'lucide-react';
+import { endHomeIntro } from './MatchupAccordion';
 import { useFavorites } from '@/components/FavoritesProvider';
-import SiteFooter from '@/components/SiteFooter';
+import PageShell from '@/components/navigation/PageShell';
 
-/** Distance (px) from an edge at which we start loading the neighbor week. */
-const EDGE_PX = 700;
-/** Trigger line (px below the scroller top) that decides the "active" week. */
+// Layout effects must run before paint on the client (initial snap / prepend anchor), but
+// useLayoutEffect warns during SSR — pick the safe one per environment.
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+/** Distance (px) from an edge at which the neighbor week is added (its data is usually loaded already). */
+const EDGE_PX = 1600;
+/** Trigger line (px below the header) that decides the "active" week. */
 const ACTIVE_BAND = 90;
 /** Scrolling this far (px) one way, from the last high/low point, hides / returns the week strip. */
 const STRIP_TOGGLE_PX = 10;
 /** Within this many px of the top the strip is always shown. */
 const STRIP_TOP_PX = 24;
+/** A move bigger than this share of the screen in one frame is not a finger (a restore, a jump, Next's top jump). */
+const PROGRAMMATIC_JUMP = 0.8;
+/** Scrolling counts as settled (safe to prepend + anchor) after this long without a scroll event. */
+const SETTLE_MS = 140;
+
+const docHeight = () => document.documentElement.scrollHeight;
+const scrollToY = (top: number) => window.scrollTo({ top, behavior: 'instant' });
 
 export default function ScheduleScreen() {
   const {
@@ -65,7 +77,6 @@ export default function ScheduleScreen() {
     stats,
     openId,
     toggleOpen,
-    scrollTopRef,
     pendingScrollWeek,
     clearPendingScroll,
     setActiveWeek,
@@ -77,7 +88,8 @@ export default function ScheduleScreen() {
   // Header star → Your-teams sheet. Filled gold once at least one team is picked.
   const { teams: favTeams, openSheet } = useFavorites();
 
-  const mainRef = useRef<HTMLElement>(null);
+  /** Header row 1: its bottom edge is the top of the visible list. Null once unmounted. */
+  const rowRef = useRef<HTMLDivElement>(null);
   const sectionEls = useRef<Map<number, HTMLElement>>(new Map());
   const tickingRef = useRef(false);
   const activeWeekRef = useRef(activeWeek);
@@ -97,18 +109,19 @@ export default function ScheduleScreen() {
   // list scrolls; showing the target at once keeps the strip from flickering along the way.
   const [jumpTarget, setJumpTarget] = useState<number | null>(null);
 
-  // Last scroll offset, to detect direction. The top edge-loader only fires
-  // when actually scrolling UP toward the top — never on the first downward
-  // touch from the resting seed, which used to yank in the previous week.
+  // Last scroll offset, to detect direction. The top edge-loader only arms when actually
+  // scrolling UP toward the top — never on the first downward touch from the resting seed.
   const lastScrollTopRef = useRef(0);
 
-  // Prepend anchoring: captured ONLY on scroll-driven prepends.
+  // Prepend: armed by scrolling up near the top, fired once scrolling settles; the anchor (page
+  // height + offset at that moment) is captured right before the prepend.
+  const prependArmedRef = useRef(false);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const anchorRef = useRef<{ h: number; t: number } | null>(null);
   const prevMinRef = useRef(min);
 
-  // While a jump is animating, the edge auto-loader is paused so a prepend +
-  // anchor can't hijack the scroll and cancel it. Released shortly after
-  // scrolling settles.
+  // While a jump is animating, the edge auto-loader is paused so a prepend + anchor can't hijack
+  // the scroll and cancel it. Released shortly after scrolling settles.
   const jumpingRef = useRef(false);
   const jumpEndTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const endJumpSoon = useCallback((delay: number) => {
@@ -119,85 +132,62 @@ export default function ScheduleScreen() {
     }, delay);
   }, []);
 
-  // Tracks whether the mount useIsoLayoutEffect has already handled the initial
-  // snap — so the pendingScrollWeek useEffect doesn't fire smooth on first run.
+  // The first pending jump of this mount is the initial snap (instant); later ones are smooth.
   const isInitialMount = useRef(true);
 
-  // Captures scroll height after a skeleton prepend so we can correct again
-  // when the skeleton inflates into real content (Fix C).
+  // Captures the page height after a skeleton prepend so we can correct again when the skeleton
+  // inflates into real content (Fix C).
   const postSkeletonScrollHeightRef = useRef<number | null>(null);
   const prevMinStatusRef = useRef<WeekStatus | null>(null);
-
-  // Live scores now poll inside <ScheduleProvider> (layout-mounted) so they
-  // keep updating on every screen — Home cards AND the Compare preset pills.
 
   const registerSection = useCallback((week: number, el: HTMLElement | null) => {
     if (el) sectionEls.current.set(week, el);
     else sectionEls.current.delete(week);
   }, []);
 
-  // On mount: restore a saved scroll offset, OR snap instantly to the pending
-  // week (current week N when N-1 is seeded above it). Runs before paint so
-  // there is no visible flash of the wrong week.
+  // Cards fade up in Home's first paint of the session only (AUDIT C5).
+  useEffect(endHomeIntro, []);
+
+  // Initial snap, before the first paint (cold launch). Not cleared here: the pending-jump effect
+  // below snaps once more after Next's jump to the top, then clears it.
   useIsoLayoutEffect(() => {
-    const el = mainRef.current;
-    if (!el) return;
-    // Navigation restore takes precedence (user is returning from Compare).
-    if (scrollTopRef.current > 0) {
-      el.scrollTop = scrollTopRef.current;
-      stripAnchorRef.current = el.scrollTop;
-      return;
-    }
-    // Initial seed: snap to the current week instantly before first paint.
-    if (pendingScrollWeek != null) {
-      const node = sectionEls.current.get(pendingScrollWeek);
-      if (node) {
-        node.scrollIntoView({ block: 'start', behavior: 'instant' });
-        stripAnchorRef.current = el.scrollTop; // the snap is not a user scroll → don't hide the strip
-        isInitialMount.current = false;
-        clearPendingScroll();
-      }
-    }
+    if (pendingScrollWeek == null) return;
+    sectionEls.current.get(pendingScrollWeek)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    stripAnchorRef.current = window.scrollY; // the snap is not a user scroll → don't hide the strip
   }, []);
 
   // Anchor the scroll when a scroll-driven prepend added content above.
   useIsoLayoutEffect(() => {
-    const el = mainRef.current;
-    if (el && min < prevMinRef.current && anchorRef.current) {
+    if (min < prevMinRef.current && anchorRef.current) {
       const { h, t } = anchorRef.current;
-      el.scrollTop = t + (el.scrollHeight - h);
-      stripAnchorRef.current = el.scrollTop; // programmatic correction, not a scroll direction
-      // Record height at skeleton time so we can correct again when the
-      // skeleton inflates to real content (Fix C).
-      postSkeletonScrollHeightRef.current = el.scrollHeight;
+      scrollToY(t + (docHeight() - h));
+      stripAnchorRef.current = window.scrollY; // programmatic correction, not a scroll direction
+      // Record the height at skeleton time so we can correct again when the skeleton inflates (Fix C).
+      postSkeletonScrollHeightRef.current = docHeight();
       anchorRef.current = null;
     }
     prevMinRef.current = min;
   }, [min]);
 
-  // Fix C: when the top week transitions from skeleton→ready, the content
-  // grows and the viewport jumps up. Correct by adding the height delta.
+  // Fix C: when the top week goes skeleton → ready, the content grows and the view jumps up.
+  // Correct by the height delta.
   const minWeekStatus = weeks[min]?.status ?? null;
   useIsoLayoutEffect(() => {
-    const el = mainRef.current;
     if (
-      el &&
       minWeekStatus === 'ready' &&
       prevMinStatusRef.current === 'loading' &&
       postSkeletonScrollHeightRef.current !== null
     ) {
-      el.scrollTop += el.scrollHeight - postSkeletonScrollHeightRef.current;
-      stripAnchorRef.current = el.scrollTop;
+      scrollToY(window.scrollY + docHeight() - postSkeletonScrollHeightRef.current);
+      stripAnchorRef.current = window.scrollY;
       postSkeletonScrollHeightRef.current = null;
     }
     prevMinStatusRef.current = minWeekStatus;
   }, [minWeekStatus]);
 
-  // Jump (arrows / dropdown) → scroll to the target. On the very first jump
-  // (initial mount snap that the useIsoLayoutEffect above didn't catch because
-  // WeekSection refs weren't registered in time), use 'instant'. All subsequent
-  // jumps use 'smooth'. Retries across a few frames until the section is
-  // mounted, then ALWAYS clears the request.
+  // Jump (arrows / dropdown / initial snap) → scroll to the target. The first one of this mount
+  // is the initial snap ('instant'); later ones are 'smooth'. Retries across a few frames until
+  // the section is mounted, then ALWAYS clears the request.
   useEffect(() => {
     if (pendingScrollWeek == null) return;
     let tries = 0;
@@ -212,7 +202,7 @@ export default function ScheduleScreen() {
           endJumpSoon(700);
         }
         node.scrollIntoView({ block: 'start', behavior });
-        if (behavior === 'instant' && mainRef.current) stripAnchorRef.current = mainRef.current.scrollTop;
+        if (behavior === 'instant') stripAnchorRef.current = window.scrollY;
         clearPendingScroll();
       } else if (tries++ < 20) {
         raf = requestAnimationFrame(attempt); // wait for the section to mount
@@ -227,30 +217,41 @@ export default function ScheduleScreen() {
     };
   }, [pendingScrollWeek, clearPendingScroll, endJumpSoon]);
 
-  // Release the jump timer on unmount.
+  // Release the timers on unmount.
   useEffect(() => () => {
     if (jumpEndTimer.current) clearTimeout(jumpEndTimer.current);
+    if (settleTimer.current) clearTimeout(settleTimer.current);
   }, []);
+
+  /** Scrolling has settled: add the previous week if scrolling up near the top armed it. */
+  const prependIfArmed = useCallback(() => {
+    if (!prependArmedRef.current || jumpingRef.current || !rowRef.current) return;
+    prependArmedRef.current = false;
+    if (window.scrollY >= EDGE_PX) return; // scrolled back down meanwhile
+    anchorRef.current = { h: docHeight(), t: window.scrollY };
+    prependWeek();
+  }, [prependWeek]);
 
   const onScroll = useCallback(() => {
     if (tickingRef.current) return;
     tickingRef.current = true;
     requestAnimationFrame(() => {
       tickingRef.current = false;
-      const el = mainRef.current;
-      if (!el) return;
+      const row = rowRef.current;
+      if (!row) return; // Home has unmounted: the next screen's scrolls aren't ours
 
-      // 1) Remember where we are (for restore across navigation) + direction.
+      // 1) Direction.
+      const top = window.scrollY;
       const prevTop = lastScrollTopRef.current;
-      const scrollingUp = el.scrollTop < prevTop;
-      lastScrollTopRef.current = el.scrollTop;
-      scrollTopRef.current = el.scrollTop;
+      const scrollingUp = top < prevTop;
+      lastScrollTopRef.current = top;
 
       // 1b) Collapsing week strip: scroll down → hide, scroll up → show. Measured from the last
       // high/low point so a wobble never flips it; always shown near the top; a deliberate jump
-      // (chip / picker) never hides it, and programmatic scrolls re-anchor instead of toggling.
-      const top = el.scrollTop;
-      if (jumpingRef.current) {
+      // (chip / picker) never hides it, and programmatic scrolls (a restored spot, Next's jump to
+      // the top) re-anchor instead of toggling.
+      const programmatic = Math.abs(top - prevTop) > window.innerHeight * PROGRAMMATIC_JUMP;
+      if (jumpingRef.current || programmatic) {
         stripAnchorRef.current = top;
       } else if (top <= STRIP_TOP_PX) {
         setStrip(false);
@@ -269,45 +270,51 @@ export default function ScheduleScreen() {
       }
 
       // 2) Which week is under the trigger line? (sections are ascending)
-      const contTop = el.getBoundingClientRect().top;
+      const listTop = row.getBoundingClientRect().bottom;
       let active = orderedWeeks[0];
       for (const w of orderedWeeks) {
         const node = sectionEls.current.get(w);
         if (!node) continue;
-        const top = node.getBoundingClientRect().top - contTop;
-        if (top <= ACTIVE_BAND) active = w;
+        if (node.getBoundingClientRect().top - listTop <= ACTIVE_BAND) active = w;
         else break;
       }
       if (active != null && active !== activeWeekRef.current) setActiveWeek(active);
 
-      // While a jump is animating, pause edge-loading so a prepend/anchor can't
-      // hijack the scroll; keep pushing the release out until scrolling settles.
+      // While a jump is animating, pause edge-loading so a prepend/anchor can't hijack the
+      // scroll; keep pushing the release out until scrolling settles.
       if (jumpingRef.current) {
         endJumpSoon(150);
         return;
       }
 
-      // 3) Edge → lazy-load neighbor weeks (both self-guard against re-entry).
-      if (scrollingUp && el.scrollTop < EDGE_PX) {
-        // Guard: only capture anchor ONCE per prepend cycle — overwriting it on
-        // every rAF frame during a continuous upward swipe corrupts the delta
-        // calculation (Fix B).
-        if (!anchorRef.current) {
-          anchorRef.current = { h: el.scrollHeight, t: el.scrollTop };
-        }
-        prependWeek();
-      }
-      if (el.scrollHeight - el.scrollTop - el.clientHeight < EDGE_PX) {
-        appendWeek();
-      }
+      // 3) Edges. Below: add the next week now (nothing moves under you). Above: arm the prepend;
+      // it fires once scrolling settles (each scroll event pushes the timer out).
+      if (scrollingUp && top < EDGE_PX) prependArmedRef.current = true;
+      if (settleTimer.current) clearTimeout(settleTimer.current);
+      settleTimer.current = setTimeout(prependIfArmed, SETTLE_MS);
+      if (docHeight() - top - window.innerHeight < EDGE_PX) appendWeek();
     });
-  }, [orderedWeeks, scrollTopRef, setActiveWeek, prependWeek, appendWeek, endJumpSoon, setStrip]);
+  }, [orderedWeeks, setActiveWeek, appendWeek, endJumpSoon, setStrip, prependIfArmed]);
+
+  useEffect(() => {
+    // Start from where the window is now: the initial snap / a restore may have scrolled before
+    // this listener existed, and a stale offset would make the next finger scroll look programmatic.
+    lastScrollTopRef.current = window.scrollY;
+    window.addEventListener('scroll', onScroll, { passive: true });
+    // Check the edges once now (and after each added week): keeps a week ready below even before
+    // the first scroll.
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [onScroll]);
 
   // Chip tap or picker row → jump. Reveal the strip first so the jump never lands with it hidden.
   const handleJump = useCallback(
     (w: number) => {
       setStrip(false);
-      stripAnchorRef.current = mainRef.current?.scrollTop ?? 0;
+      stripAnchorRef.current = window.scrollY;
+      // A deliberate jump never anchors: drop a pending scroll-driven prepend and its anchor.
+      prependArmedRef.current = false;
+      anchorRef.current = null;
       setJumpTarget(w);
       jumpToWeek(w);
     },
@@ -317,18 +324,15 @@ export default function ScheduleScreen() {
 
   let idxBase = 0;
 
-  return (
-    <div className="flex flex-col overflow-hidden" style={{ height: 'var(--app-h, 100dvh)', background: 'var(--bg-deep)' }}>
-      {/* Fixed header. Row 1 (pinned): Pare · Standings · ★ · gear. Row 2 (collapsing): week strip +
-          picker, an overlay under row 1 (z-0 vs row 1's z-10, so it slides out from beneath it). */}
-      <header
-        className="relative z-20 flex-none"
-        style={{ background: 'var(--bg-deep)', paddingTop: 'env(safe-area-inset-top)' }}
+  const header = (
+    <>
+      {/* Row 1 (pinned): Pare · Standings · ★ · gear. Row 2 (collapsing): week strip + picker, an
+          overlay under row 1 (z-0 vs row 1's z-10, so it slides out from beneath it). */}
+      <div
+        ref={rowRef}
+        className="relative z-10 border-b"
+        style={{ background: 'var(--bg-deep)', borderColor: stripHidden ? 'var(--hairline)' : 'transparent' }}
       >
-        <div
-          className="relative z-10 border-b"
-          style={{ background: 'var(--bg-deep)', borderColor: stripHidden ? 'var(--hairline)' : 'transparent' }}
-        >
         <div className="mx-auto flex h-[52px] w-full max-w-[600px] items-center justify-between px-4">
           <h1 className="font-black tracking-tight" style={{ fontSize: '20px', color: 'var(--text)' }}>
             Pare
@@ -377,62 +381,50 @@ export default function ScheduleScreen() {
             <SettingsGearButton />
           </div>
         </div>
-        </div>
+      </div>
 
-        {/* Row 2 — slides under row 1 when hidden (transform only; see .week-strip-row in
-            globals.css). Its own bottom hairline replaces row 1's while it is showing. */}
-        <div
-          className="week-strip-row absolute inset-x-0 top-full"
-          data-hidden={stripHidden}
-          style={{ zIndex: 0, background: 'var(--bg-deep)', borderBottom: '1px solid var(--hairline)' }}
-        >
-          <div className="mx-auto flex w-full max-w-[600px] items-center px-4" style={{ height: WEEK_STRIP_H, gap: 8 }}>
-            <WeekStrip activeWeek={displayWeek} currentNflWeek={currentNflWeek} onSelect={handleJump} />
-            <WeekControl activeWeek={displayWeek} onJump={handleJump} />
-          </div>
-        </div>
-      </header>
-
-      {/* The ONLY scroll region. */}
-      <main
-        ref={mainRef}
-        onScroll={onScroll}
-        className="flex-1 min-h-0 overflow-y-auto"
-        style={{
-          touchAction: 'pan-y',
-          overscrollBehavior: 'contain',
-          paddingBottom: 'calc(var(--nav-reserve) + 16px)',
-          // Jumps align a week's divider just BELOW the strip overlay, not under it.
-          scrollPaddingTop: WEEK_STRIP_H,
-        }}
+      {/* Row 2 — hangs below the sticky header and slides under row 1 when hidden (transform only;
+          see .week-strip-row in globals.css). Its own bottom hairline replaces row 1's while showing. */}
+      <div
+        className="week-strip-row absolute inset-x-0 top-full"
+        data-hidden={stripHidden}
+        style={{ zIndex: 0, background: 'var(--bg-deep)', borderBottom: '1px solid var(--hairline)' }}
       >
-        {/* Top padding clears the strip overlay (it scrolls away with the content, as pt-4 did). */}
-        <div className="mx-auto w-full max-w-[600px] px-4" style={{ paddingTop: WEEK_STRIP_H + 16 }}>
-          {orderedWeeks.map((w) => {
-            const entry = weeks[w];
-            if (!entry) return null;
-            const base = idxBase;
-            idxBase += entry.matchups.length;
-            return (
-              <WeekSection
-                key={w}
-                entry={entry}
-                indexBase={base}
-                openId={openId}
-                onToggle={toggleOpen}
-                offenseData={stats.offenseData}
-                defenseData={stats.defenseData}
-                statsLoading={stats.isLoading}
-                offenseLoading={stats.isLoadingOffense}
-                defenseLoading={stats.isLoadingDefense}
-                registerSection={registerSection}
-                isCurrentWeek={w === currentNflWeek}
-              />
-            );
-          })}
+        <div className="mx-auto flex w-full max-w-[600px] items-center px-4" style={{ height: WEEK_STRIP_H, gap: 8 }}>
+          <WeekStrip activeWeek={displayWeek} currentNflWeek={currentNflWeek} onSelect={handleJump} />
+          <WeekControl activeWeek={displayWeek} onJump={handleJump} />
         </div>
-        <SiteFooter />
-      </main>
-    </div>
+      </div>
+    </>
+  );
+
+  return (
+    <PageShell header={header}>
+      {/* Top padding clears the strip overlay (it scrolls away with the content). */}
+      <div className="mx-auto w-full max-w-[600px] px-4" style={{ paddingTop: WEEK_STRIP_H + 16 }}>
+        {orderedWeeks.map((w) => {
+          const entry = weeks[w];
+          if (!entry) return null;
+          const base = idxBase;
+          idxBase += entry.matchups.length;
+          return (
+            <WeekSection
+              key={w}
+              entry={entry}
+              indexBase={base}
+              openId={openId}
+              onToggle={toggleOpen}
+              offenseData={stats.offenseData}
+              defenseData={stats.defenseData}
+              statsLoading={stats.isLoading}
+              offenseLoading={stats.isLoadingOffense}
+              defenseLoading={stats.isLoadingDefense}
+              registerSection={registerSection}
+              isCurrentWeek={w === currentNflWeek}
+            />
+          );
+        })}
+      </div>
+    </PageShell>
   );
 }

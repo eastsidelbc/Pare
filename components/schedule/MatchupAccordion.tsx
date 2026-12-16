@@ -11,6 +11,10 @@
  * "Open full" promotes the draft into the workspace: dedupe to an existing tab
  * for the same pair (setActive) or addComparison (respecting the cap), carry the
  * inline edits, then navigate to /compare.
+ *
+ * Entrance: cards fade up only in Home's first paint of the session (AUDIT C5, design-system
+ * §9.8 "play on change, then settle"). A return to Home, or a week loaded ahead as you scroll,
+ * shows the cards as they are — never a replay that reads as a reload.
  */
 
 'use client';
@@ -26,6 +30,12 @@ import { useComparisons } from '@/components/ComparisonsProvider';
 import { DEFAULT_OFFENSE_METRICS, DEFAULT_DEFENSE_METRICS } from '@/lib/metricsConfig';
 import type { TeamData } from '@/lib/useNflStats';
 import { type Matchup } from '@/lib/schedule';
+
+/** Open until Home's first paint is done (`endHomeIntro`, called by ScheduleScreen on mount). */
+let introOpen = true;
+export function endHomeIntro(): void {
+  introOpen = false;
+}
 
 interface MatchupAccordionProps {
   matchup: Matchup;
@@ -51,6 +61,8 @@ export default function MatchupAccordion({
   isLoadingDefense,
 }: MatchupAccordionProps) {
   const router = useRouter();
+  // Read once at mount: only cards in Home's first paint of the session fade up.
+  const [intro] = useState(() => introOpen);
   const { comparisons, addComparison, setActive, updateComparison } = useComparisons();
 
   // Ephemeral local draft (NOT in the store) seeded from the matchup.
@@ -99,7 +111,7 @@ export default function MatchupAccordion({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={intro ? { opacity: 0, y: 8 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: 'easeOut', delay: Math.min(index * 0.03, 0.3) }}
     >
