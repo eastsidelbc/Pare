@@ -7,6 +7,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 ## [Unreleased]
 
 ### Added
+- **Matchup Notes scorer + blind study (not in the app)** (2026-12-15, branch `feat/matchup-notes-study`) — a pure scorer that turns two teams' Compare ranks into short matchup facts ("Lions' 4th-ranked scoring offense vs. the Vikings' 1st-ranked scoring defense"), plus a pre-registered Week 14 test against luck. Nothing on Home changes.
+  - See: `docs/devnotes/2026-12-15-matchup-notes-study.md`.
 - **Temporary test switch `?navfloat=1`** (2026-12-15, branch `debug/navfloat-test`) — pins the nav pill on its own (no full-width holder on the bottom edge) and shows a small readout of Safari's screen numbers (e.g. `pare.gg/standings?navfloat=1`), to learn whether the page can fill behind Safari's toolbar with the nav kept in place. Removed after the test.
   - See: `docs/devnotes/2026-12-15-nonav-safari-test.md`.
 - **Temporary test switch `?nonav=1`** (2026-12-15, branch `debug/nonav-test`) — hides the bottom nav (e.g. `pare.gg/standings?nonav=1`) to check whether it is why iOS Safari keeps a solid strip under its toolbar on Standings. Removed after the test.
