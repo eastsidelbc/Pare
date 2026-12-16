@@ -699,6 +699,37 @@ test.describe('Home on document scroll (phase 6)', () => {
       return divider.getBoundingClientRect().top - strip.getBoundingClientRect().bottom;
     }, week);
 
+  /** The "↑ Week N−1" tap row (nav-simplify H). */
+  const earlierRow = (page: Page) => page.locator('button[data-earlier-week]');
+  /** The tap row's top minus the week strip's bottom (px). */
+  const earlierRowGap = (page: Page) =>
+    page.evaluate(() => {
+      const row = document.querySelector('button[data-earlier-week]');
+      const strip = document.querySelector('.week-strip-row');
+      if (!row || !strip) return -999;
+      return row.getBoundingClientRect().top - strip.getBoundingClientRect().bottom;
+    });
+  /** Samples window.scrollY + the tap row's top every frame until stopped. */
+  const startRowSampling = (page: Page) =>
+    page.evaluate(() => {
+      const w = window as unknown as { __rows: { y: number; top: number | null }[]; __rowsOn: boolean };
+      w.__rows = [];
+      w.__rowsOn = true;
+      const tick = () => {
+        if (!w.__rowsOn) return;
+        const row = document.querySelector('button[data-earlier-week]');
+        w.__rows.push({ y: window.scrollY, top: row ? row.getBoundingClientRect().top : null });
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  const stopRowSampling = (page: Page) =>
+    page.evaluate(() => {
+      const w = window as unknown as { __rows: { y: number; top: number | null }[]; __rowsOn: boolean };
+      w.__rowsOn = false;
+      return w.__rows;
+    });
+
   /** Taps a header control where a finger would (Playwright's click() first scrolls it "into view"). */
   async function tapAt(page: Page, loc: ReturnType<Page['locator']>) {
     const box = await loc.boundingBox();
@@ -807,11 +838,101 @@ test.describe('Home on document scroll (phase 6)', () => {
     const first = Number(await page.locator('section[data-week]').first().getAttribute('data-week'));
     expect(await atBottom(page)).toBeGreaterThan(100);
     await homeTab(page).click();
-    // The top of the list: the first week's divider just below the strip. (Once there, the week
-    // above may be added and the scroll anchored, so the same games stay on screen.)
-    await expect.poll(() => dividerGap(page, first)).toBeGreaterThanOrEqual(0);
-    expect(await dividerGap(page, first)).toBeLessThan(40);
+    // The top of the list: the "↑ Week N−1" row just below the strip (week 1 first: its divider).
+    // Nothing is added on the way up any more (nav-simplify D2), so the scroll ends at 0.
+    await expect.poll(() => scrollY(page)).toBe(0);
+    if (first > 1) {
+      expect(await earlierRowGap(page)).toBeGreaterThanOrEqual(0);
+      expect(await earlierRowGap(page)).toBeLessThan(40);
+    } else {
+      expect(await dividerGap(page, first)).toBeLessThan(40);
+    }
+    expect(Number(await page.locator('section[data-week]').first().getAttribute('data-week'))).toBe(first);
     await expect(page).toHaveURL(/\/$/);
+  });
+
+  // Nav-simplify H (D2, Kobe 2026-12-16): earlier weeks load from a "↑ Week N−1" tap row at the
+  // top of the list, not on scroll-up with the scroll anchored. The week goes in UNDER the row,
+  // so the row (and everything above it) stays put: no scroll correction, Safari included.
+  test('the "↑ Week N−1" row: a tap adds that week under it, the row names the week before, nothing jumps', async ({ page }) => {
+    await shortScreen(page);
+    await openHome(page);
+    const first = Number(await page.locator('section[data-week]').first().getAttribute('data-week'));
+    test.skip(first <= 1, 'week 1 is loaded: no earlier week');
+    await expect(earlierRow(page)).toHaveAccessibleName(`Show Week ${first - 1}`);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForTimeout(200);
+    expect(await earlierRowGap(page)).toBeGreaterThanOrEqual(0);
+    expect(await earlierRowGap(page)).toBeLessThan(40);
+    const rowTop = await earlierRow(page).evaluate((el) => el.getBoundingClientRect().top);
+    await startRowSampling(page);
+    await tapAt(page, earlierRow(page));
+
+    const added = page.locator(`section[data-week="${first - 1}"]`);
+    await expect(added).toHaveCount(1);
+    if (first - 1 > 1) await expect(earlierRow(page)).toHaveAccessibleName(`Show Week ${first - 2}`);
+    else await expect(earlierRow(page)).toHaveCount(0);
+    // Added under the row (or in its place, once week 1 is in), above the week that was first;
+    // real cards (loaded ahead, or loaded before it's added).
+    const addedTop = await added.evaluate((el) => el.getBoundingClientRect().top);
+    const oldTop = await page.locator(`section[data-week="${first}"]`).evaluate((el) => el.getBoundingClientRect().top);
+    expect(addedTop).toBeGreaterThanOrEqual(rowTop - 1);
+    if (first - 1 > 1) expect(addedTop).toBeGreaterThanOrEqual(rowTop + 44 - 1);
+    expect(oldTop).toBeGreaterThan(addedTop);
+    expect(await added.locator('.skeleton').count()).toBe(0);
+    // Every frame from the tap on: the window at 0, the row where the finger was.
+    const samples = await stopRowSampling(page);
+    expect(samples.length).toBeGreaterThan(0);
+    for (const s of samples) {
+      expect(s.y).toBe(0);
+      if (s.top !== null) expect(Math.abs(s.top - rowTop)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('the row shows loading in place, an error offers a retry, and the retry adds the week', async ({ page }) => {
+    await shortScreen(page);
+    await openHome(page);
+    const first = Number(await page.locator('section[data-week]').first().getAttribute('data-week'));
+    test.skip(first < 3, 'needs two earlier weeks');
+    // The second earlier week fails, then answers slowly (it isn't loaded ahead, so the row waits).
+    const target = first - 2;
+    let mode: 'fail' | 'slow' = 'fail';
+    await page.route(new RegExp(`/api/schedule\\?week=${target}$`), async (route) => {
+      if (mode === 'fail') return route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"upstream"}' });
+      await new Promise((r) => setTimeout(r, 1500));
+      return route.continue();
+    });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await tapAt(page, earlierRow(page)); // week first-1 (loaded ahead / fetched normally)
+    await expect(page.locator(`section[data-week="${first - 1}"]`)).toHaveCount(1);
+    await expect(earlierRow(page)).toHaveAccessibleName(`Show Week ${target}`);
+
+    await tapAt(page, earlierRow(page));
+    await expect(earlierRow(page)).toHaveText(`Week ${target} didn’t load · Retry`);
+    await expect(page.locator(`section[data-week="${target}"]`)).toHaveCount(0);
+
+    mode = 'slow';
+    const before = await earlierRow(page).boundingBox();
+    await tapAt(page, earlierRow(page));
+    await expect(earlierRow(page)).toHaveAttribute('aria-busy', 'true');
+    await expect(earlierRow(page)).toHaveText(`Loading Week ${target}…`);
+    const loading = await earlierRow(page).boundingBox();
+    expect(loading?.y).toBe(before?.y);
+    expect(loading?.height).toBe(44);
+    await expect(page.locator(`section[data-week="${target}"]`)).toHaveCount(1, { timeout: 15_000 });
+    if (target > 1) await expect(earlierRow(page)).toHaveAccessibleName(`Show Week ${target - 1}`);
+    else await expect(earlierRow(page)).toHaveCount(0);
+  });
+
+  test('no row once week 1 is the first week loaded', async ({ page }) => {
+    await shortScreen(page);
+    await openHome(page);
+    const chip = page.getByRole('group', { name: 'Weeks' }).getByRole('button', { name: /^Week 1\b/ });
+    await chip.evaluate((el) => el.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' }));
+    await tapAt(page, chip);
+    await expect(page.locator('section[data-week="1"]')).toHaveCount(1);
+    await expect(page.locator('section[data-week]').first()).toHaveAttribute('data-week', '1');
+    await expect(earlierRow(page)).toHaveCount(0);
   });
 
   test('neighbor weeks load ahead: a fast scroll to the end finds real cards, no skeletons', async ({ page }) => {

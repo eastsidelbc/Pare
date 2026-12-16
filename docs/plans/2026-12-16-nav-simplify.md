@@ -1,6 +1,6 @@
 # Plan: navigation simplification (kept data first, then delete)
 
-Date: 2026-12-16 · Worktree `..\Pare-audit-bottom-gap` · Status: **approved 2026-12-16 (D1 keep spot, D2 tap row, D3 yes); build phase by phase. K shipped 2026-12-16 ([dev note](../devnotes/2026-12-16-nav-k-kept-data.md)); P built 2026-12-16 ([dev note](../devnotes/2026-12-16-nav-p-spot-before-paint.md)); N built 2026-12-16 ([dev note](../devnotes/2026-12-16-nav-n-compare-full.md)); A built 2026-12-16 ([dev note](../devnotes/2026-12-16-nav-a-active-pill.md)); P, N, A built; next: H**
+Date: 2026-12-16 · Worktree `..\Pare-audit-bottom-gap` · Status: **approved 2026-12-16 (D1 keep spot, D2 tap row, D3 yes); build phase by phase. K shipped 2026-12-16 ([dev note](../devnotes/2026-12-16-nav-k-kept-data.md)); P built 2026-12-16 ([dev note](../devnotes/2026-12-16-nav-p-spot-before-paint.md)); N built 2026-12-16 ([dev note](../devnotes/2026-12-16-nav-n-compare-full.md)); A built 2026-12-16 ([dev note](../devnotes/2026-12-16-nav-a-active-pill.md)); H built 2026-12-16 ([dev note](../devnotes/2026-12-16-nav-h-home-tap-row.md), look B picked in [`DECISIONS.md`](2026-12-16-nav-simplify/DECISIONS.md)); P, N, A, H built; next: 9, 10**
 Folder: [`2026-12-16-nav-simplify/`](2026-12-16-nav-simplify/): `DECISIONS.md` (Kobe's calls), `PROMPT.md` (resume), `flash-probe.cjs` (the measurement)
 Replaces phases 8–10 of [`2026-12-15-native-scroll.md`](2026-12-15-native-scroll.md). Context: [`../devnotes/2026-12-16-native-scroll-review-fixes.md`](../devnotes/2026-12-16-native-scroll-review-fixes.md)
 
