@@ -10,7 +10,7 @@
     "start": "next start -H 127.0.0.1 -p 4000",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "check": "tsc --noEmit && eslint",
+    "check": "tsc --noEmit && eslint && node scripts/check-tokens.mjs",
     "test": "vitest",
     "test:run": "vitest run",
     "verify": "node scripts/verify.mjs",
