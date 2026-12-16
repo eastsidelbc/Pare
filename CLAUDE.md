@@ -51,7 +51,7 @@ If anything Kobe asks for goes against standard practice or what an experienced 
 - **Unverified = say so.** If you can't verify something, say it and name the source. Never state a guess as fact.
 - **Plan before code** for any new feature: `docs/plans/YYYY-MM-DD-<name>.md` + folder `docs/plans/YYYY-MM-DD-<name>/` (`PROMPT.md`, `DECISIONS.md`, mockups). UI work gets mockup rounds first (real iPhone + iPad sizes, scorecard vs standards, recommendation, decision log); Kobe picks, then build.
 - **Close out every feature** with three docs: a handoff (`HANDOFF.md` in the plan's folder: status, next steps, resume prompt for a fresh session), the devnote, and the CHANGELOG bullet.
-- **Definition of done:** works on iPhone + iPad (portrait and landscape) · loading / empty / error states handled, incl. long text · meets standards (44pt targets, 11pt min text, WCAG 4.5:1 text and 3:1 large text/UI) · docs updated · `npm run verify` green (below). Kobe checks the UI visually himself.
+- **Definition of done:** works on iPhone + iPad (portrait and landscape) · loading / empty / error states handled, incl. long text · meets standards (44pt targets, 11pt min text, WCAG 4.5:1 text and 3:1 large text/UI) · docs updated · the self-check for its tier green (Verification, below). Kobe checks the UI visually himself.
 - **Secrets:** before the first commit in any repo, confirm `.gitignore` covers `.env` and key files. Before every commit, scan the staged files and warn Kobe if anything looks like a secret, token, or real personal ID.
 
 ## Data (ESPN + Sleeper — no CSV)
@@ -129,7 +129,12 @@ Bars grow inward and meet at the exact ratio; elite-vs-poor matchups get up to 3
 
 ## Verification (token-thrifty)
 
-- **Quality gate: `npm run verify`** (`scripts/verify.mjs`, Windows box only) = typecheck → lint (+ design-token guard) → vitest → production build into `.next-verify` → `next start` on **:3100** + Playwright (iPhone 393 + iPad 834, axe on Leans; 4 workers, ~2 min). Never touches :4000 or `.next`, so it's safe while dev runs; cleans up the server + folder. After every feature or fix: add tests, run it, show the summary; not done until every step is ✓. **A ship = one full verify (the self-check), then push + deploy right away. Nothing else: no waiting on CI, no green check (Kobe's rule, 2026-12-16).** Any extra gate only if Kobe agrees it's truly needed. No extra local prod builds or probes: measure on pare.gg after the deploy. `npm run verify -- e2e/leans.spec.ts` passes args to Playwright. Never on the Mac mini (Playwright there is banned).
+- **Quality gate: `npm run verify`** (`scripts/verify.mjs`, Windows box only) = typecheck → lint (+ design-token guard) → vitest → production build into `.next-verify` → `next start` on **:3100** + Playwright (iPhone 393 + iPad 834, axe on Leans; 4 workers, ~2 min). Never touches :4000 or `.next`, so it's safe while dev runs; cleans up the server + folder. After every feature or fix: add tests, run the self-check, show the summary; not done until every step is ✓. **A ship = the self-check for its tier, then push + deploy right away. Nothing else: no waiting on CI, no green check (Kobe's rule, 2026-12-16).** Any extra gate only if Kobe agrees it's truly needed. No extra local prod builds or probes: measure on pare.gg after the deploy. `npm run verify -- e2e/leans.spec.ts` passes args to Playwright. Never on the Mac mini (Playwright there is banned).
+- **Self-check tiers (Kobe's rule, 2026-12-16)** — say which tier ran in the ship message:
+  - **Default — one screen's UI:** `npm run verify -- <specs for the screens touched>` (e.g. `e2e/home.spec.ts`). Typecheck, lint + token guard, unit tests and build still run in full; only Playwright is narrowed.
+  - **Full `npm run verify`:** shared code (nav, layout, providers, `app/globals.css`, `components/ui`), anything touching more than one screen, and always a `next` / `react` bump.
+  - **Logic / wording / copy only (no markup or CSS change):** `npm run check` + `npm run test:run`, no Playwright.
+  - Unsure which tier → the bigger one.
 - **Any `next` / `react` bump must pass `npm run verify` on a prod build, including the API contract e2e (`e2e/api-contract.spec.ts`: every GET `/api/*` body is JSON after HTTP decoding), before deploy.** Unit tests call route handlers directly and can't see what Next does to the response (the 15.5.29 bump broke live scores for a week, 2026-11-26).
 - `npm run check` (tsc + eslint + design-token guard) · `npm run test:run` (Vitest, pure logic) · `npm run build` · curl + jq (offense/defense APIs must return **32** rows) · `/api/health` shows the deployed `commit` + `builtAt`.
 - CI (`.github/workflows/ci.yml`), two jobs side by side: `check` (`npm ci` → `npm run check` → design-token guard → `npm run test:run`) and `e2e` (Playwright on a prod build, Chromium, 2 workers). It still runs on GitHub on every push, but it is **not part of shipping**: nobody waits for it or watches it.
@@ -182,16 +187,17 @@ pm2 logs pare                               # watch for ESPN 429/403
   there would be public.
 - pm2 on this host is shared: name the app (`pm2 reload pare`), never `all` / `resurrect` / `kill` / `update`.
 
-**Claude ships it, not Kobe (Kobe's standing rule — includes the Mac deploy over SSH, after he says "okay" on a feature he has checked).** When a feature or fix is done and `npm run verify`
-passed, Claude runs the git + deploy commands itself. Don't hand Kobe command boxes for this.
-1. **PC:** commit on the branch (never secrets or `.claude/settings.local.json`; the committed `.claude/settings.json` denies only `git reset --hard` so every session can ship) → `git switch main` →
-   `git merge --no-ff --no-edit <branch>` → `git push origin main`.
+**Claude ships it, not Kobe (Kobe's standing rule — includes the Mac deploy over SSH, after he says "okay" on a feature he has checked).** When a feature or fix is done and its tier's self-check
+(Verification) passed, Claude runs the git + deploy commands itself. Don't hand Kobe command boxes for this.
+1. **PC:** commit on the branch (never secrets or `.claude/settings.local.json`; the committed `.claude/settings.json` denies only `git reset --hard` so every session can ship) → from a worktree (never switch the main
+   folder — another session's uncommitted work lives there): `git fetch origin` → `git switch --detach origin/main` →
+   `git merge --no-ff --no-edit <branch>` → `git push origin HEAD:main`.
 2. **Mac, right away** (`ssh mac-mini`, Node 24 + Homebrew: `export PATH="$HOME/.nvm/versions/node/v24.22.3/bin:/opt/homebrew/bin:$PATH"`):
    `cd ~/Pare && git pull --ff-only && npm run deploy < /dev/null`, then confirm `/api/health` shows the new commit.
    If the change doesn't touch what pare.gg runs (scripts, tests, docs only): pull, skip the deploy.
-3. Report what shipped: commit, health, and any smoke/JSON check. Don't wait for or check CI.
+3. Report what shipped: commit, health, which self-check tier ran, and any smoke/JSON check. Don't wait for or check CI.
 
-**Stop and ask Kobe** when verify fails, there's a merge conflict, or deploy refuses or rolls back. Same when
+**Stop and ask Kobe** when the self-check fails, there's a merge conflict, or deploy refuses or rolls back. Same when
 the change is a `next`/`react` bump, a data-layer swap, or anything the deploy checks can't see. Every other Mac rule
 above still applies. If the permission check blocks a command, say which one and give Kobe that box instead.
 Something broke on pare.gg after a ship → `npm run deploy -- --rollback` on the Mac (seconds), then tell Kobe.
