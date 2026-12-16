@@ -1101,3 +1101,78 @@ test.describe('Tab returns land on the spot before paint (nav-simplify P)', () =
     await expect(cards.first()).toBeVisible();
   });
 });
+
+/**
+ * Nav-simplify A: one always-mounted outline per control, moved by a CSS transition. These guard the
+ * cases the old unmount handoff never had to: the first paint, a resize, and reduced motion.
+ */
+test.describe('ActivePill (one pill per control)', () => {
+  const STANDINGS = '[aria-label="Standings view"]';
+  /** Largest gap (px) between a control's outline and its active item, on any edge. */
+  const outlineGap = (page: Page, control: string, activeItem: string) =>
+    page.evaluate(
+      ([c, a]) => {
+        const pill = document.querySelector(`${c} > span.pointer-events-none.absolute`);
+        const item = document.querySelector(`${c} > ${a}`);
+        if (!pill || !item) return Infinity; // not hydrated yet
+        const p = pill.getBoundingClientRect();
+        const i = item.getBoundingClientRect();
+        return Math.max(Math.abs(p.left - i.left), Math.abs(p.top - i.top), Math.abs(p.width - i.width), Math.abs(p.height - i.height));
+      },
+      [control, activeItem],
+    );
+
+  test('first paint: the outline shows on the active item, never slides in from the corner', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __firstPaint: number[] };
+      w.__firstPaint = [];
+      const controls: [string, string][] = [
+        ['nav[aria-label="Primary"]', '[aria-current="page"]'],
+        ['[aria-label="Standings view"]', '[aria-pressed="true"]'],
+      ];
+      const tick = () => {
+        for (const [c, a] of controls) {
+          const pill = document.querySelector<HTMLElement>(`${c} > span.pointer-events-none.absolute`);
+          const item = document.querySelector(`${c} > ${a}`);
+          if (!pill || !item || getComputedStyle(pill).visibility !== 'visible') continue;
+          const p = pill.getBoundingClientRect();
+          const i = item.getBoundingClientRect();
+          // Left + top only: a late web font can change a width for one sampled (not painted) frame.
+          w.__firstPaint.push(Math.max(Math.abs(p.left - i.left), Math.abs(p.top - i.top)));
+        }
+        if (performance.now() < 4000) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await openStandings(page);
+    await page.waitForTimeout(1500);
+    const gaps = await page.evaluate(() => (window as unknown as { __firstPaint: number[] }).__firstPaint);
+    expect(gaps.length).toBeGreaterThan(10);
+    expect(Math.max(...gaps)).toBeLessThan(1);
+  });
+
+  test('the control growing (font load, rotation) re-places the outline on its item', async ({ page }) => {
+    await openStandings(page);
+    await expect.poll(() => outlineGap(page, STANDINGS, '[aria-pressed="true"]')).toBeLessThan(1);
+    // Widen the active item → the capsule grows → the outline follows without a tap.
+    await page.locator(`${STANDINGS} > [aria-pressed="true"]`).evaluate((el: HTMLElement) => {
+      el.style.paddingInline = '24px';
+    });
+    await expect.poll(() => outlineGap(page, STANDINGS, '[aria-pressed="true"]')).toBeLessThan(1);
+  });
+
+  test('reduced motion: a switch puts the outline on the new item at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openStandings(page);
+    await expect.poll(() => outlineGap(page, STANDINGS, '[aria-pressed="true"]')).toBeLessThan(1);
+    const gap = await page.evaluate(async (c) => {
+      const conf = [...document.querySelectorAll<HTMLElement>(`${c} > button`)].find((b) => b.textContent?.includes('Conf'))!;
+      conf.click();
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const p = document.querySelector(`${c} > span.pointer-events-none.absolute`)!.getBoundingClientRect();
+      const i = conf.getBoundingClientRect();
+      return Math.max(Math.abs(p.left - i.left), Math.abs(p.width - i.width));
+    }, STANDINGS);
+    expect(gap).toBeLessThan(1);
+  });
+});

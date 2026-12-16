@@ -55,7 +55,7 @@ export default function GameLog({ games, position = 'RB', tables = null, initial
     <section data-gamelog aria-label="Season game log" className="flex flex-col" style={{ ...LIST_CARD, padding: '10px 12px', gap: 6 }}>
       <div className="flex items-center justify-between" style={{ gap: 8 }}>
         <div style={LABEL9}>Season game log</div>
-        <ViewToggle id="leans-gamelog" label="Game log columns" options={VIEWS} value={view} onChange={setView} />
+        <ViewToggle label="Game log columns" options={VIEWS} value={view} onChange={setView} />
       </div>
       <div role="table" aria-label="Season game log" data-view={view}>
         <div role="row" className="grid items-center" style={{ gridTemplateColumns: COLS[view], height: 22, borderBottom: '1px solid var(--hairline)', ...LABEL9 }}>

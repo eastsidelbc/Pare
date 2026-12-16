@@ -21,6 +21,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   - See: `docs/devnotes/2026-12-13-rb-rec-prop-page.md`.
 
 ### Changed
+- **Gold outline on toggles: one pill that slides with CSS** (2026-12-16, branch `feat/nav-simplify-rest`) — the gold outline on the bottom nav and every glass toggle (Standings view, Leaders jump capsule, Fantasy TOT/PPG, Leans Games ⇄ Props and table toggles, My Team Season/Last 4) is now one outline per control that stays put and slides to the new item with a CSS transition, instead of being torn down and rebuilt on each switch with a timed hand-off. Same look. Lands on the right item from the first frame and after a rotation or font load; reduced motion = no slide. About 20 fewer lines, no animation library or timing window in it.
+  - See: `docs/devnotes/2026-12-16-nav-a-active-pill.md`.
 - **Design-token check runs on every ship** (2026-12-16, branch `chore/token-check-local`) — the "no raw Tailwind colors" check (`bg-slate-700` and friends) moved from CI-only into `npm run check`, so `npm run verify` and the Mac deploy run it. Under a second.
   - See: `docs/devnotes/2026-12-16-token-check-local.md`.
 - **Faster ships** (2026-12-16, branch `perf/ship-speed`) — verify start → live on pare.gg went from ~13 min to 3½ min. Browser tests run 4 at a time in `npm run verify` (5.2 → 2 min) and 2 at a time in CI. A ship is one full verify, then push and deploy right away: the deploy no longer looks at CI at all, and nobody waits for it (CI still runs on GitHub). Kobe's rule.

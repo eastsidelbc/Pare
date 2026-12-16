@@ -526,9 +526,20 @@
 .pare-flash { animation: pare-flash 2.6s ease both; will-change: opacity, transform; }
 /* My Team Start / Sit: the card's button area slides sideways (transform only). */
 .pare-slide { transition: transform .34s cubic-bezier(.2, .8, .2, 1); will-change: transform; }
+/* Glass toggles: the gold outline under the active item (components/ui/ActivePill.tsx, design-system
+   §9 rule 7). It slides to the new item (transform + its own size; it's absolutely positioned, so
+   nothing around it re-lays out), then rests. */
+.pare-pill {
+  border: 1.5px solid var(--gold-bright);
+  background: color-mix(in srgb, var(--gold-bright) 8%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gold-bright) 35%, transparent);
+  transition: transform .34s cubic-bezier(.2, .8, .2, 1), width .34s cubic-bezier(.2, .8, .2, 1), height .34s cubic-bezier(.2, .8, .2, 1);
+  will-change: transform;
+}
 @media (prefers-reduced-motion: reduce) {
   .pare-shimmer::after { animation: none; opacity: 0; }
   .pare-slide { transition: none; }
+  .pare-pill { transition: none; }
   .pare-flash { display: none; }
 }
 

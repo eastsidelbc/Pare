@@ -5,7 +5,7 @@
  * Each link is a plain in-page anchor; the document scrolls (PageShell), and the target lands
  * below the sticky header via its own `scroll-margin-top` (`BELOW_HEADER`).
  * The section you're reading wears the glass-toggle active look shared with the bottom
- * nav (sliding gold pill — `ActivePill` 'leaders-jump' — + gold-bright 700 label), and
+ * nav (sliding gold pill — `ActivePill` — + gold-bright 700 label), and
  * it follows you as you scroll.
  *
  * How "current section" is decided: on window scroll (passive, at most once per frame) take the
@@ -23,7 +23,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { LayoutGroup } from 'framer-motion';
 import ActivePill from '@/components/ui/ActivePill';
 import { GlassLabel, glassCapsule } from '@/components/ui/glassControl';
 import { currentSection } from './currentSection';
@@ -86,32 +85,31 @@ export default function JumpNav({ links }: { links: JumpLink[] }) {
   }, [ids]);
 
   return (
-    <LayoutGroup id="leaders-jump">
-      <nav ref={navRef} aria-label="Jump to section" className="flex flex-none items-center rounded-full" style={glassCapsule}>
-        {links.map((l) => {
-          const on = l.id === active;
-          return (
-            <a
-              key={l.id}
-              href={`#${l.id}`}
-              onClick={() => {
-                tapLockRef.current = true;
-                setActive(l.id);
-              }}
-              aria-label={`Jump to ${l.name}`}
-              aria-current={on ? 'location' : undefined}
-              // 30px drawn, 44px tap area (Apple HIG), at least 30px wide.
-              className="pare-hit44 touch-optimized relative flex items-center justify-center rounded-full px-2 active:opacity-70"
-              style={{ height: 30, minWidth: 30, fontSize: '11px', textDecoration: 'none' }}
-            >
-              {on && <ActivePill layoutId="leaders-jump" />}
-              <GlassLabel active={on} style={{ letterSpacing: '0.06em' }}>
-                {l.label}
-              </GlassLabel>
-            </a>
-          );
-        })}
-      </nav>
-    </LayoutGroup>
+    <nav ref={navRef} aria-label="Jump to section" className="relative flex flex-none items-center rounded-full" style={glassCapsule}>
+      <ActivePill active={active} />
+      {links.map((l) => {
+        const on = l.id === active;
+        return (
+          <a
+            key={l.id}
+            href={`#${l.id}`}
+            onClick={() => {
+              tapLockRef.current = true;
+              setActive(l.id);
+            }}
+            aria-label={`Jump to ${l.name}`}
+            aria-current={on ? 'location' : undefined}
+            data-pill-on={on || undefined}
+            // 30px drawn, 44px tap area (Apple HIG), at least 30px wide.
+            className="pare-hit44 touch-optimized relative flex items-center justify-center rounded-full px-2 active:opacity-70"
+            style={{ height: 30, minWidth: 30, fontSize: '11px', textDecoration: 'none' }}
+          >
+            <GlassLabel active={on} style={{ letterSpacing: '0.06em' }}>
+              {l.label}
+            </GlassLabel>
+          </a>
+        );
+      })}
+    </nav>
   );
 }

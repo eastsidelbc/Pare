@@ -32,7 +32,7 @@ export default function LeansHeader({ week, view, onView, onStep, onJump }: Lean
     <>
       <h1 className="sr-only">Pare Leans</h1>
       <div className="mx-auto flex h-[68px] w-full max-w-[1040px] items-center justify-between px-4 md:px-6" style={{ gap: 10 }}>
-        <ViewToggle id="leans-view" label="Leans view" size="lg" options={VIEWS} value={view} onChange={onView} />
+        <ViewToggle label="Leans view" size="lg" options={VIEWS} value={view} onChange={onView} />
         <WeekControl activeWeek={week} onStep={onStep} onJump={onJump} />
       </div>
     </>

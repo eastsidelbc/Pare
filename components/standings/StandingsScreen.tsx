@@ -15,7 +15,6 @@
 'use client';
 
 import { useMemo } from 'react';
-import { LayoutGroup } from 'framer-motion';
 import type { ConferenceStandings } from '@/lib/standings';
 import { leagueHasTies } from '@/lib/standingsViews';
 import { useRefreshOnReturn } from '@/lib/hooks/useRefreshOnReturn';
@@ -45,32 +44,31 @@ const VIEWS: ReadonlyArray<{ id: View; label: string }> = [
 
 function ViewToggle({ view, onChange }: { view: View; onChange: (v: View) => void }) {
   return (
-    <LayoutGroup id="standings-view">
-      <div
-        role="group"
-        aria-label="Standings view"
-        className="flex flex-none items-center rounded-full"
-        style={glassCapsule}
-      >
-        {VIEWS.map(({ id, label }) => {
-          const on = id === view;
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={on}
-              onClick={() => onChange(id)}
-              // pare-hit44: looks 30px tall, taps like 44px (Apple HIG).
-              className="pare-hit44 touch-optimized relative rounded-full px-2 active:opacity-70"
-              style={{ height: 30, fontSize: '11.5px' }}
-            >
-              {on && <ActivePill layoutId="standings-view" />}
-              <GlassLabel active={on}>{label}</GlassLabel>
-            </button>
-          );
-        })}
-      </div>
-    </LayoutGroup>
+    <div
+      role="group"
+      aria-label="Standings view"
+      className="relative flex flex-none items-center rounded-full"
+      style={glassCapsule}
+    >
+      <ActivePill active={view} />
+      {VIEWS.map(({ id, label }) => {
+        const on = id === view;
+        return (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={on}
+            data-pill-on={on || undefined}
+            onClick={() => onChange(id)}
+            // pare-hit44: looks 30px tall, taps like 44px (Apple HIG).
+            className="pare-hit44 touch-optimized relative rounded-full px-2 active:opacity-70"
+            style={{ height: 30, fontSize: '11.5px' }}
+          >
+            <GlassLabel active={on}>{label}</GlassLabel>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

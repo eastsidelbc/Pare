@@ -10,13 +10,12 @@
  * last spot; the tab you're on → its first screen at its spot (like iOS popping to the root),
  * then scroll to top.
  *
- * The gold active-highlight is a single shared element (framer-motion
- * `layoutId`), so on each route change it SLIDES from the old tab to the new one
- * instead of blinking on/off — a smooth spring across the tabs.
+ * The gold active-highlight is one always-mounted `ActivePill`, so on each route change it
+ * SLIDES from the old tab to the new one instead of blinking on/off.
  * Layout = "N3" (My Team P4, 2026-10-07; design-system §9.4 Nav): 5 tabs, an 18px
  * icon stacked over an 11px label, items 66×48 — fits 393px with ≥44px targets.
  * Pill + label colors are the shared glass-toggle recipe (`ActivePill`, `glassControl`),
- * also used by the header capsules; this nav owns layoutId 'nav-active-pill'.
+ * also used by the header capsules.
  *
  * A centered, rounded capsule floating 21pt above the bottom edge like the iOS 26
  * native tab bar — inside the home-indicator zone, not on top of it (`--nav-bottom`). Pinned on
@@ -115,6 +114,8 @@ export default function BottomNav() {
           '--glass-off': 'var(--nav-pill-off)',
         } as CSSProperties}
       >
+        {/* Sliding gold neon outline — one element that glides between tabs. */}
+        <ActivePill active={activeTab} />
         {ITEMS.map((item) => {
           const active = item.tab === activeTab;
           // The tab you're on → its first screen (in its last view); another tab → its last screen.
@@ -129,11 +130,10 @@ export default function BottomNav() {
               onClick={(e) => onTap(e, item.tab, href)}
               aria-label={item.label}
               aria-current={active ? 'page' : undefined}
+              data-pill-on={active || undefined}
               className="relative flex flex-col items-center justify-center gap-[3px] rounded-full touch-optimized active:opacity-70"
               style={{ width: 66, height: 48 }}
             >
-              {/* Sliding gold neon outline — one shared element that glides between tabs. */}
-              {active && <ActivePill layoutId="nav-active-pill" />}
               <Icon
                 size={18}
                 aria-hidden
