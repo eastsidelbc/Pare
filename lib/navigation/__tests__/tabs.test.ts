@@ -55,4 +55,13 @@ describe('tab memory', () => {
     m.remember('/leans?view=props&side=over');
     expect(m.target('leans')).toBe('/leans?view=props&side=over');
   });
+
+  it('Compare: a consumed deep link leaves plain /compare as the tab’s last screen (phase 7)', () => {
+    const m = createTabMemory();
+    m.remember('/compare?away=BUF&home=BAL');
+    expect(m.target('compare')).toBe('/compare?away=BUF&home=BAL');
+    // CompareWorkspace opens the matchup, replaces the URL and remembers the plain screen.
+    m.remember('/compare');
+    expect(m.target('compare')).toBe('/compare');
+  });
 });

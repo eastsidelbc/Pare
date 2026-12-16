@@ -9,7 +9,12 @@
  * to every pane as props — opening Compare or swiping never refetches; only the
  * two selected teams differ per page.
  * The single-compare case = one comparison in the store, so /compare behaves as
- * before (plus a 1-tab indicator). Deep link ?home=&away= still works.
+ * before (plus a 1-tab indicator). Deep link ?home=&away= still works: it opens (or switches
+ * to) that matchup once, then the URL goes back to plain /compare, so the Compare tab returns to
+ * the comparison you were on, not the link's (navigation contract rule 3).
+ *
+ * Shell: `PageShell` fit mode (navigation contract rule 1's one exception, docs/design-system.md
+ * §10) — the page is the visible screen (100dvh) and only the comparison panes scroll.
  */
 
 'use client';
@@ -17,7 +22,7 @@
 import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import CompareTicker from './CompareTicker';
 import { motion, useMotionValue, animate, type PanInfo } from 'framer-motion';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { useSharedNflStats } from '@/components/NflStatsProvider';
@@ -26,6 +31,8 @@ import { useFillComparison } from '@/lib/comparisons/useFillComparison';
 import { abbrToTeamName } from '@/lib/teams';
 import { useIsMobile } from '@/lib/hooks/useIsMobile';
 import { pauseAmbientFor, resumeAmbient } from '@/lib/ambientFx';
+import { tabMemory } from '@/lib/navigation/tabs';
+import PageShell from '@/components/navigation/PageShell';
 import { APP_CONSTANTS } from '@/config/constants';
 import ComparePane from '@/components/compare/ComparePane';
 import CompareTabBar from '@/components/compare/CompareTabBar';
@@ -49,6 +56,7 @@ export default function CompareWorkspace() {
 
   // Deep link: /compare?away=XXX&home=YYY (away → Team A, home → Team B).
   const searchParams = useSearchParams();
+  const router = useRouter();
   const queryTeamA = abbrToTeamName(searchParams.get('away'));
   const queryTeamB = abbrToTeamName(searchParams.get('home'));
 
@@ -105,6 +113,9 @@ export default function CompareWorkspace() {
       const id = addComparison(a, b); // respects MAX_COMPARISONS (null if capped)
       if (id) setActive(id);
     }
+    // Consumed: the store now holds the matchup. Plain /compare is the tab's last screen.
+    router.replace('/compare', { scroll: false });
+    tabMemory.remember('/compare');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, queryTeamA, queryTeamB]);
 
@@ -144,20 +155,20 @@ export default function CompareWorkspace() {
   }, []);
 
   // Looping effects (#1 bar, Power Surge) freeze while the track moves (drag,
-  // spring, tab tap) or a pane scrolls, so the gesture gets every frame
-  // (lib/ambientFx). Scroll doesn't bubble → listen in the capture phase.
+  // spring, tab tap) or any pane scrolls (phone pager and iPad 2×2), so the
+  // gesture gets every frame (lib/ambientFx). Scroll doesn't bubble → listen on
+  // the window in the capture phase, which sees every element's scroll.
   useEffect(() => {
     const stopX = x.on('change', () => pauseAmbientFor('swipe'));
-    const el = viewportRef.current;
     const onScroll = () => pauseAmbientFor('scroll');
-    el?.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
     return () => {
       stopX();
-      el?.removeEventListener('scroll', onScroll, { capture: true });
+      window.removeEventListener('scroll', onScroll, { capture: true });
       resumeAmbient('swipe');
       resumeAmbient('scroll');
     };
-  }, [x, isPhone]);
+  }, [x]);
 
   // Windowing center that only moves once the slide has LANDED (perf Pass 3).
   // Panes mount around `settledIndex`, so the next neighbor is built after the
@@ -261,83 +272,74 @@ export default function CompareWorkspace() {
     });
   }
 
+  // Title row — back + title. The one header for the whole compare screen (the
+  // "+" for a new comparison lives on the tab row / in the 2×2 grid).
+  const header = (
+    <div className="mx-auto grid h-10 w-full max-w-[600px] grid-cols-[40px_1fr_40px] items-center px-2">
+      <Link
+        href="/"
+        aria-label="Back to schedule"
+        className="flex h-9 w-9 items-center justify-center rounded-lg touch-optimized active:opacity-60"
+        style={{ color: 'var(--text)' }}
+      >
+        <ChevronLeft size={20} />
+      </Link>
+      <CompareTicker />
+      {/* Right spacer keeps the title centered. */}
+      <div />
+    </div>
+  );
+
   // ── Error state (shared data failed) ────────────────────────────────────────
   if (offenseError || defenseError) {
     return (
-      <div className="min-h-screen-dynamic w-full bg-linear-to-br from-[var(--bg)] via-[var(--surface)] to-[var(--card)] text-text px-4 sm:px-6 py-safe-top pb-safe-bottom pt-12">
-        <div className="max-w-4xl mx-auto text-center">
-          <h1 className="text-4xl font-bold text-red mb-6">⚠️ Data Loading Error</h1>
-          <div className="bg-surface/90 rounded-xl border border-red/50 p-8 space-y-6">
-            <p className="text-text text-lg">
-              Unable to load NFL team data. Please check the API connection.
-            </p>
-            <div className="text-left space-y-4">
-              {offenseError && (
-                <div>
-                  <span className="text-red font-medium">Offense API:</span>
-                  <p className="text-text text-sm mt-1">{offenseError}</p>
-                </div>
-              )}
-              {defenseError && (
-                <div>
-                  <span className="text-red font-medium">Defense API:</span>
-                  <p className="text-text text-sm mt-1">{defenseError}</p>
-                </div>
-              )}
-            </div>
-            <div className="mt-8 space-x-4">
-              <button
-                onClick={() => window.location.reload()}
-                className="bg-blue hover:bg-blue/80 px-6 py-3 rounded-lg font-semibold transition-colors"
-              >
-                🔄 Retry
-              </button>
+      <PageShell mode="fit" header={header}>
+        <div
+          data-scroll-pane
+          className="min-h-0 flex-1 overflow-y-auto px-4 pt-6 sm:px-6"
+          style={{ paddingBottom: 'calc(var(--nav-reserve) + 16px)' }}
+        >
+          <div className="max-w-4xl mx-auto text-center">
+            <h1 className="text-4xl font-bold text-red mb-6">⚠️ Data Loading Error</h1>
+            <div className="bg-surface/90 rounded-xl border border-red/50 p-8 space-y-6">
+              <p className="text-text text-lg">
+                Unable to load NFL team data. Please check the API connection.
+              </p>
+              <div className="text-left space-y-4">
+                {offenseError && (
+                  <div>
+                    <span className="text-red font-medium">Offense API:</span>
+                    <p className="text-text text-sm mt-1">{offenseError}</p>
+                  </div>
+                )}
+                {defenseError && (
+                  <div>
+                    <span className="text-red font-medium">Defense API:</span>
+                    <p className="text-text text-sm mt-1">{defenseError}</p>
+                  </div>
+                )}
+              </div>
+              <div className="mt-8 space-x-4">
+                <button
+                  onClick={() => window.location.reload()}
+                  className="bg-blue hover:bg-blue/80 px-6 py-3 rounded-lg font-semibold transition-colors"
+                >
+                  🔄 Retry
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </PageShell>
     );
   }
 
+  // Fit mode: the panes run the full height so comparison cards scroll BEHIND
+  // the floating BottomNav (seamless, iOS-style); each pane keeps its own nav
+  // reserve, so the last card still clears the pill at the end.
   return (
-    <div
-      className="flex flex-col overflow-hidden text-text"
-      style={{
-        height: 'var(--app-h, 100dvh)',
-        // No bottom reserve here: the pager fills the full height so comparison
-        // cards scroll BEHIND the floating BottomNav (seamless, iOS-style). The
-        // inner scroll content keeps its own nav-height bottom padding, so the
-        // last card still clears the pill when scrolled to the end.
-        background: 'var(--bg-deep)',
-      }}
-    >
+    <PageShell mode="fit" header={header}>
       <OfflineStatusBanner />
-
-      {/* Title row — back + title + "+" (new comparison). Single shared header
-          for the whole compare screen; the mobile per-pane top bar was removed
-          so this is the only header. */}
-      <div
-        className="flex-none"
-        style={{
-          paddingTop: 'env(safe-area-inset-top)',
-          background: 'var(--bg-deep)',
-        }}
-      >
-        <div className="mx-auto grid h-10 w-full max-w-[600px] grid-cols-[40px_1fr_40px] items-center px-2">
-          <Link
-            href="/"
-            aria-label="Back to schedule"
-            className="flex h-9 w-9 items-center justify-center rounded-lg touch-optimized active:opacity-60"
-            style={{ color: 'var(--text)' }}
-          >
-            <ChevronLeft size={20} />
-          </Link>
-          <CompareTicker />
-          {/* Right spacer keeps the title centered — the "+" now lives on the
-              tab row (far right) per the new create flow. */}
-          <div />
-        </div>
-      </div>
 
       {isPhone ? (
         <>
@@ -375,13 +377,12 @@ export default function CompareWorkspace() {
                 return (
                   <div
                     key={c.id}
-                    className="shrink-0 h-full overflow-y-auto relative"
+                    className="shrink-0 h-full overflow-hidden relative"
                     style={{
                       width: width || '100%',
-                      // pan-y: browser handles vertical scroll natively; pager owns x.
-                      // overscroll contain: prevents scroll chaining to the document.
+                      // pan-y: browser handles vertical scroll natively (inside the
+                      // pane's own scroller); the pager owns x.
                       touchAction: 'pan-y',
-                      overscrollBehavior: 'contain',
                     }}
                   >
                     {isWindowed ? (
@@ -419,6 +420,6 @@ export default function CompareWorkspace() {
           isLoadingDefense={isLoadingDefense}
         />
       )}
-    </div>
+    </PageShell>
   );
 }
