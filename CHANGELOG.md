@@ -21,7 +21,7 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   - See: `docs/devnotes/2026-12-13-rb-rec-prop-page.md`.
 
 ### Changed
-- **Faster ships** (2026-12-16, branch `perf/ship-speed`) — browser tests run 4 at a time in `npm run verify` (5.2 → ~2 min) and 2 at a time in CI. A ship is one full verify, then push and deploy right away: the deploy no longer waits for green CI (CI keeps running as the alarm; a commit whose CI already failed is still refused, and red after a deploy means roll back or fix). Kobe's call.
+- **Faster ships** (2026-12-16, branch `perf/ship-speed`) — verify start → live on pare.gg went from ~13 min to 3½ min. Browser tests run 4 at a time in `npm run verify` (5.2 → 2 min) and 2 at a time in CI. A ship is one full verify, then push and deploy right away: the deploy no longer looks at CI at all, and nobody waits for it (CI still runs on GitHub). Kobe's rule.
   - See: `docs/devnotes/2026-12-16-ship-speed.md`.
 - **Back works like iOS, and Compare keeps your place** (2026-12-16, branch `fix/native-scroll-review`). Each tab has its own stack: Back on a screen that a tab reopened goes up inside that tab (Home → Leans game → Back = the Leans list, not Home). Compare's back chevron is gone (Compare is a tab). Each Compare pane comes back at its scroll spot.
   - See: `docs/devnotes/2026-12-16-native-scroll-review-fixes.md`.
