@@ -21,8 +21,10 @@ export default defineConfig({
   forbidOnly: true,
   timeout: 90_000,
   expect: { timeout: 15_000 },
-  // One worker: Turbopack dev compiles routes on first hit; parallel cold hits just time out.
-  workers: 1,
+  // Prod builds (verify, CI) run spec files in parallel: verify 4 workers (5.2 → 2.0 min, 2026-12-16),
+  // CI 2 (the 4-vCPU runner also builds and serves the app). Dev stays at 1: Turbopack dev compiles
+  // routes on first hit, and parallel cold hits just time out.
+  workers: external ? 4 : isCI ? 2 : 1,
   // CI also writes an HTML report, uploaded as a run artifact when a test fails.
   reporter: isCI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
