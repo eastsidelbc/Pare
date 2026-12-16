@@ -13,6 +13,9 @@
  * remembers a pushed screen, tap Leans → top). Live data: skips when ESPN gives too little.
  * Phase 6: Home (window scroll, spot + open game kept on tab return and from its pushed screens, no
  * replayed card fade, neighbor weeks loaded ahead, jumps land below the week strip, tap Home → top).
+ * Phase 7: Compare on PageShell's fit mode (the window never scrolls, the panes do and run behind
+ * the pill), a deep link is consumed so the tab returns to the comparison you were on, tap Compare
+ * → the panes to the top, any pane's scroll pauses the ambient effects (phone and iPad).
  */
 import { expect, test, type Page } from '@playwright/test';
 import { mockApi, seedLinked } from './fixtures/myteam';
@@ -697,5 +700,105 @@ test.describe('Home on document scroll (phase 6)', () => {
     await tapAt(page, chip);
     await expect.poll(() => dividerGap(page, first)).toBeGreaterThanOrEqual(0);
     expect(await dividerGap(page, first)).toBeLessThan(40);
+  });
+});
+
+test.describe('Compare fits the screen (phase 7)', () => {
+  const compareTab = (page: Page) => nav(page).getByRole('link', { name: 'Compare' });
+  const pane = (page: Page) => page.locator('[data-scroll-pane]').first();
+
+  type Saved = { activeId: string; comparisons: Array<{ id: string; teamA: string; teamB: string }> };
+  /** The active comparison's pair, from the persisted store (150ms debounce → poll). */
+  const activePair = (page: Page) =>
+    page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('pare:comparisons') ?? 'null') as Saved | null;
+      const a = s?.comparisons.find((c) => c.id === s.activeId);
+      return a ? `${a.teamA} / ${a.teamB}` : null;
+    });
+
+  async function openCompare(page: Page, url = '/compare') {
+    await page.goto(url);
+    await expect(pane(page)).toBeVisible();
+  }
+
+  /** Scrolls the first pane down; skips when it's too short to scroll (data didn't load). */
+  async function scrollPane(page: Page) {
+    const top = await pane(page).evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+      return el.scrollTop;
+    });
+    test.skip(top < 50, 'pane too short to scroll');
+  }
+
+  test('the window never scrolls; the header is on top; the pane scrolls inside, down behind the pill; Compare lit', async ({ page }) => {
+    await shortScreen(page);
+    await openCompare(page);
+    const m = await page.evaluate(() => {
+      window.scrollTo(0, 500);
+      return {
+        y: window.scrollY,
+        doc: document.documentElement.scrollHeight,
+        vh: window.innerHeight,
+        docScroll: document.querySelector('.doc-scroll') !== null,
+      };
+    });
+    expect(m.y).toBe(0);
+    expect(m.doc).toBeLessThanOrEqual(m.vh + 1);
+    expect(m.docScroll).toBe(false);
+    expect((await page.locator('header').first().boundingBox())?.y).toBe(0);
+    const bottom = await pane(page).evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(Math.abs(bottom - m.vh)).toBeLessThanOrEqual(1);
+    await expect(compareTab(page)).toHaveAttribute('aria-current', 'page');
+    await scrollPane(page);
+    expect(await scrollY(page)).toBe(0);
+  });
+
+  test('a deep link opens its matchup once; the tab then returns to the comparison you were on', async ({ page }, info) => {
+    await openCompare(page, '/compare?away=BUF&home=BAL');
+    await expect(page).toHaveURL(/\/compare$/);
+    await expect.poll(() => activePair(page)).toBe('Buffalo Bills / Baltimore Ravens');
+    await openCompare(page, '/compare?away=KC&home=DET');
+    await expect.poll(() => activePair(page)).toBe('Kansas City Chiefs / Detroit Lions');
+
+    // Phone: switch to the first matchup on the tab row (the iPad 2×2 has no active tab to tap).
+    const phone = info.project.name.startsWith('iphone');
+    if (phone) {
+      await page.getByRole('tablist', { name: 'Comparisons' }).getByRole('tab', { name: /^BUF · BAL/ }).click();
+      await expect.poll(() => activePair(page)).toBe('Buffalo Bills / Baltimore Ravens');
+    }
+    await nav(page).getByRole('link', { name: 'Leaders' }).click();
+    await expect(page).toHaveURL(/\/leaderboards$/);
+    await expect(compareTab(page)).toHaveAttribute('href', '/compare');
+    await compareTab(page).click();
+    await expect(page).toHaveURL(/\/compare$/);
+    await expect(pane(page)).toBeVisible();
+    await page.waitForTimeout(300); // past the store's persist debounce
+    expect(await activePair(page)).toBe(phone ? 'Buffalo Bills / Baltimore Ravens' : 'Kansas City Chiefs / Detroit Lions');
+  });
+
+  test('tapping Compare while on Compare scrolls the panes to the top', async ({ page }) => {
+    await shortScreen(page);
+    await openCompare(page);
+    await scrollPane(page);
+    await compareTab(page).click();
+    await expect.poll(() => pane(page).evaluate((el) => el.scrollTop)).toBe(0);
+    await expect(page).toHaveURL(/\/compare$/);
+  });
+
+  test('scrolling any pane pauses the ambient effects (phone pager and iPad 2×2)', async ({ page }) => {
+    await shortScreen(page);
+    await openCompare(page);
+    // Read the gate inside the same scroll event, right after Compare's own window listener ran.
+    const fx = await pane(page).evaluate(
+      (el) =>
+        new Promise<string | undefined>((resolve) => {
+          window.addEventListener('scroll', () => resolve(document.documentElement.dataset.fx), { capture: true, once: true });
+          el.scrollTop = el.scrollHeight;
+          setTimeout(() => resolve('no scroll'), 1000);
+        }),
+    );
+    test.skip(fx === 'no scroll', 'pane too short to scroll');
+    expect(fx).toBe('paused');
+    await expect.poll(() => page.evaluate(() => document.documentElement.dataset.fx ?? null)).toBeNull();
   });
 });

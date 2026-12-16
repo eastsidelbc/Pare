@@ -637,7 +637,9 @@ started with; a page-local fix is a red flag.**
    `html { scroll-padding-top: var(--header-h) }`. The bottom nav stays `position: fixed`. Content
    ends with `padding-bottom: calc(var(--nav-reserve) + 16px)`. Horizontal carousels keep their own
    `scrollLeft`. **Exception: Compare** (phone pager and iPad 2×2) is a fit-screen page sized from
-   `dvh`.
+   `dvh` (`PageShell mode="fit"`): the window never scrolls, its panes do and run behind the nav with
+   their own nav reserve. Pane scrollers carry `data-scroll-pane`, so rule 3's scroll to top reaches
+   them.
 2. **Every route belongs to one tab** (one route → tab map). Pushed screens light up their tab:
    Leans game / prop / player → Leans; Standings, Your Teams, About, Privacy → Home.
 3. **Tab tap.** Another tab → that tab's last screen, at its last spot. The tab you're on, on a
@@ -667,6 +669,6 @@ screen), route → tab map + tab memory (`lib/navigation/tabs.ts`, used by `Bott
 (`lib/navigation/usePlace.ts` + `place.ts`), `useViewState` (rule 6, `lib/navigation/viewState.ts`),
 `useScrollLock` (rule 9, `lib/navigation/scrollLock.ts`).
 
-**Until a page is moved** it still uses the old inner scroll box (`<main>` with `overflow-y-auto`
-inside a fixed-height shell); only Compare is left (it becomes `PageShell`'s fit mode). Moved pages use `PageShell` and opt in through the CSS gate
-`html:has(.doc-scroll)`; the gate goes away in the cleanup phase.
+**Every page is on `PageShell`** (Compare in fit mode). Document-mode pages opt in through the CSS
+gate `html:has(.doc-scroll)`; the gate (and the locked `body` it overrides) goes away in the cleanup
+phase.

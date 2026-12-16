@@ -14,7 +14,7 @@ import CompareWorkspace from '@/components/compare/CompareWorkspace';
 
 export default function ComparePage() {
   return (
-    <Suspense fallback={<div style={{ minHeight: '100dvh', background: 'var(--bg)' }} />}>
+    <Suspense fallback={<div style={{ height: '100dvh', background: 'var(--bg-deep)' }} />}>
       <CompareWorkspace />
     </Suspense>
   );

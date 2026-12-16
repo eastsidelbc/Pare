@@ -185,6 +185,7 @@ function MobileCompareLayout({
           dragDirectionLock owns horizontal. overscroll:contain prevents any
           leftover scroll momentum from leaking to the document. */}
       <div
+        data-scroll-pane
         className="flex-1 overflow-y-auto min-h-0"
         style={{ touchAction: 'pan-y', overscrollBehavior: 'contain' }}
       >
