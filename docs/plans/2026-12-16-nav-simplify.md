@@ -1,6 +1,6 @@
 # Plan: navigation simplification (kept data first, then delete)
 
-Date: 2026-12-16 · Worktree `..\Pare-audit-bottom-gap` · Status: **plan only, not approved to build**
+Date: 2026-12-16 · Worktree `..\Pare-audit-bottom-gap` · Status: **approved 2026-12-16 (D1 keep spot, D2 tap row, D3 yes); build phase by phase**
 Folder: [`2026-12-16-nav-simplify/`](2026-12-16-nav-simplify/): `DECISIONS.md` (Kobe's calls), `PROMPT.md` (resume), `flash-probe.cjs` (the measurement)
 Replaces phases 8–10 of [`2026-12-15-native-scroll.md`](2026-12-15-native-scroll.md). Context: [`../devnotes/2026-12-16-native-scroll-review-fixes.md`](../devnotes/2026-12-16-native-scroll-review-fixes.md)
 
@@ -8,6 +8,8 @@ Replaces phases 8–10 of [`2026-12-15-native-scroll.md`](2026-12-15-native-scro
 
 "As natural as possible, least code." The browser and Next do the work wherever they can. Pare keeps only what the
 platform can't do. If keeping your spot fights the browser, drop it.
+Not Sleeper-app level (Kobe, 2026-12-16): in iOS Safari, the best that stays natural. A leftover platform limit gets
+reported as one (dev note + final message), not worked around.
 
 ## The flash, measured
 
@@ -66,7 +68,7 @@ handle tab returns.**
 | `arrivals` + `BackButton` (iOS per-tab stacks) | 55 + 41 | `history.back()` | Keep (Kobe's call 3, 2026-12-16). `router.replace(up)` gains `{ scroll: false }`. |
 | `useViewState` (16 call sites) | 42 | none in Next 15 (Activity in Next 16) | Keep. Also takes over Leans' `showAll` from `usePlace`. |
 | `ActivePill` handoff (`lastSpot`, `HANDOFF_MS`, framer `animate`) + 6 `LayoutGroup` no-ops | 106 + 12 | CSS `transition: transform` | **Rewrite smaller (~45):** one pill per control, always mounted, moved to the active item's `offsetLeft/Width` with a CSS transition. No unmount handoff, no timing window, no framer. Reduced motion via `@media`. Remove the 6 `LayoutGroup` wrappers. |
-| Home prepend anchor (arm → settle → anchor → skeleton re-anchor) | ~70 of `ScheduleScreen` | `overflow-anchor` (not in Safari) | **Kobe decides (D2).** Recommended: a "Week N−1" row at the top that loads the week on tap. Content goes above the row, and your eyes are already there, so nothing needs anchoring. Deletes arm/settle/anchor/skeleton re-anchor. |
+| Home prepend anchor (arm → settle → anchor → skeleton re-anchor) | ~70 of `ScheduleScreen` | `overflow-anchor` (not in Safari) | **D2 = tap row (approved).** a "Week N−1" row at the top that loads the week on tap. Content goes above the row, and your eyes are already there, so nothing needs anchoring. Deletes arm/settle/anchor/skeleton re-anchor. |
 | Home week strip hide, edge append, jump-to-week | rest of `ScheduleScreen` | none | Keep (append below never moves you). |
 | Compare pane spots (`data-pane-key`) | ~20 | none (inner scrollers) | Keep (Kobe's call). |
 | Leans carousel `scrollLeft` | ~5 | none | Keep. |
@@ -110,14 +112,14 @@ signature change. Kobe's OK because it touches data hooks).
 **A. ActivePill rewrite** (above). e2e: the existing slide tests (nav no vertical move, Standings capsule slides) must
 still pass unchanged.
 
-**H. Home prepend** (only if Kobe picks the tap row in D2). Mockup round first (iPhone + iPad), since it's visible UI.
+**H. Home prepend → tap row** (D2 approved). Mockup round first (iPhone + iPad), since it's visible UI.
 
 **9. iOS app:** unchanged (swipe back = history back = the browser's own restore).
 
 **10. Cleanup:** as before (the `:has()` gate, `body { overflow: hidden }`, the `--app-h` script, dead CSS, the
 `/debug/viewport` test page) + anything P/A/H left unused. Everything removed goes to `_to-delete/<date>-<what>/`.
 
-Order: **K → P → N → A → (H) → 9 → 10.** K first because P's pre-paint restore only helps when data is already there.
+Order: **K → P → N → A → H → 9 → 10.** K first because P's pre-paint restore only helps when data is already there.
 
 ## Risks
 

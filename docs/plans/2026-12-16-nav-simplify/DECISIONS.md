@@ -2,7 +2,14 @@
 
 Plan: [`../2026-12-16-nav-simplify.md`](../2026-12-16-nav-simplify.md)
 
-## Pending (Kobe)
+## Answered (Kobe, 2026-12-16): all three recommendations
+
+- **D1 = keep the spot, fixed** (phases K + P).
+- **D2 = tap row** ("↑ Week N−1"), mockup round first (phase H).
+- **D3 = yes**, phase K may change the data hooks' initial state.
+- **Bar for "native" (Kobe):** not Sleeper-app level. In iOS Safari, do the best that stays natural. When something left over is a platform limit (Safari toolbar, no scroll anchoring, WebKit quirks), report it as a platform issue; don't add workarounds for it.
+
+## Options as asked
 
 **D1. Tab returns: keep the spot (fixed) or drop it?**
 - **Keep, fixed (recommended).** Kept data (K) + `scroll={false}` + restore before paint (P) puts you on the spot in
