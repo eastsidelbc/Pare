@@ -17,6 +17,7 @@ import {
   COMBO_ORDER,
   LABELS,
   MOMENTUM_STORIES,
+  MOMENTUM_UNITS,
   SIMPLE_NOTES_CONFIG as C,
   STORIES,
   TURNOVERS,
@@ -167,12 +168,13 @@ type ItemFn = (team: string, unit: UnitRank, stat: string, when?: NoteItem['when
 function comboNotes(away: string, home: string, t: SimpleTables, item: ItemFn): SimpleNote[] {
   const B = C.comboBand;
   const out: SimpleNote[] = [];
-  const combo = (type: ComboType, key: string, lines: NoteLine[], gap: number, claims: string[]): SimpleNote => ({
+  const combo = (type: ComboType, key: string, lines: NoteLine[], gap: number, claims: string[], values?: SimpleNote['values']): SimpleNote => ({
     id: `combo:${type}:${key}`,
     kind: 'combo',
     combo: type,
     label: LABELS[type],
     lines,
+    ...(values ? { values } : null),
     gap,
     claims,
   });
@@ -235,8 +237,18 @@ function comboNotes(away: string, home: string, t: SimpleTables, item: ItemFn): 
         if (!s) continue;
         const season = get(t.off, s.field, team), l4 = get(t.offL4, s.field, team);
         if (!season || !l4 || Math.abs(season.rank - l4.rank) < C.momentumMove) continue;
+        // One-team value line on that team's side of the card: "4.6 yds/carry season · 3.6 last 4".
+        const v = `${formatValue(season.value, s.format)} ${MOMENTUM_UNITS[key] ?? ''} season · ${formatValue(l4.value, s.format)} last 4`;
+        const values = team === away ? { away: v, home: '' } : { away: '', home: v };
         out.push(
-          combo('momentum', `${key}:${team}`, [{ a: item(team, season, s.offName, 'season'), join: ',', b: item(team, l4, '', 'last4') }], Math.abs(season.rank - l4.rank), [`${team}:${key}`]),
+          combo(
+            'momentum',
+            `${key}:${team}`,
+            [{ a: item(team, season, s.offName, 'season'), join: ',', b: item(team, l4, '', 'last4') }],
+            Math.abs(season.rank - l4.rank),
+            [`${team}:${key}`],
+            values,
+          ),
         );
       }
     }

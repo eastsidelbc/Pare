@@ -55,6 +55,21 @@ function itemTokens(i: NoteItem, showTeam: boolean): NoteToken[] {
 /** One sentence, ending in a period. */
 export function lineTokens(line: NoteLine): NoteToken[] {
   const { a, join, b } = line;
+  if (a.when === 'season' && b.when === 'last4') {
+    // Momentum (Kobe, 2026-12-16): name the stat once, then say which way the rank went —
+    // "Chiefs rushing offense: T-4th this season, down to 29th over the last 4 games."
+    // The second rank is a plain ordinal ("down to 32nd", never "down to worst").
+    const dir = b.unit.rank > a.unit.rank ? 'down to' : 'up to';
+    return [
+      team(a),
+      text(` ${a.stat}: `),
+      rank(a),
+      text(` ${WHEN.season}, ${dir} `),
+      { kind: 'rank', text: b.unit.formatted },
+      text(` ${WHEN.last4}`),
+      text('.'),
+    ];
+  }
   const out: NoteToken[] =
     join === ',' && a.team !== b.team && a.stat === b.stat
       ? // Same stat, two teams: "Bears T-7th, Bills 2nd in scoring offense."

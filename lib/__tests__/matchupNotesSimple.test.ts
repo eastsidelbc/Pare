@@ -24,17 +24,17 @@ const PREVIEW: ReadonlyArray<[string, string, string]> = [
   ['CHI', 'BUF', 'Bears 30th run defense vs. Bills T-4th rushing offense.'],
   ['MIA', 'GB', 'Dolphins 28th passing offense vs. Packers 5th pass defense.'],
   ['IND', 'TEN', ''],
-  ['CLE', 'NYG', 'Momentum: Browns T-21st rushing offense this season, 6th over the last 4 games.'],
+  ['CLE', 'NYG', 'Momentum: Browns rushing offense: T-21st this season, up to 6th over the last 4 games.'],
   ['BAL', 'PIT', 'Ravens T-27th takeaways vs. Steelers 5th ball security.'],
   ['NO', 'TB', 'Saints T-30th ball security vs. Buccaneers best takeaways.'],
   ['ATL', 'WAS', 'Falcons T-30th ball security vs. Commanders T-5th takeaways.'],
   ['CIN', 'CAR', 'Bengals 2nd 3rd-down offense vs. Panthers worst 3rd-down defense.'],
-  ['JAX', 'HOU', 'Momentum: Jaguars 6th passing offense this season, 25th over the last 4 games.'],
+  ['JAX', 'HOU', 'Momentum: Jaguars passing offense: 6th this season, down to 25th over the last 4 games.'],
   ['NYJ', 'ARI', ''],
   ['DEN', 'LV', 'Broncos 4th red-zone offense vs. Raiders worst red-zone defense.'],
   ['DAL', 'LAR', 'Cowboys worst run defense vs. Rams T-1st rushing offense.'],
   ['DET', 'MIN', 'Best vs. best: Lions 2nd passing offense vs. Vikings 2nd pass defense.'],
-  ['NE', 'KC', 'Momentum: Chiefs T-4th rushing offense this season, 29th over the last 4 games.'],
+  ['NE', 'KC', 'Momentum: Chiefs rushing offense: T-4th this season, down to 29th over the last 4 games.'],
 ];
 
 describe('Week 15 preview note per game', () => {
@@ -50,7 +50,7 @@ describe('ordering', () => {
     expect(texts(notes('SEA', 'PHI'))).toEqual([
       'Seahawks best pass defense vs. Eagles worst passing offense.',
       'Seahawks best big-play defense vs. Eagles T-30th big-play offense.',
-      'Momentum: Eagles 29th scoring offense this season, 11th over the last 4 games.',
+      'Momentum: Eagles scoring offense: 29th this season, up to 11th over the last 4 games.',
     ]);
   });
 
@@ -119,7 +119,7 @@ describe('side order + value line', () => {
         for (const l of n.lines) {
           if (l.a.team !== l.b.team) expect([l.a.side, l.b.side]).toEqual(['away', 'home']);
         }
-        if (n.values) {
+        if (n.values && n.combo !== 'momentum') {
           expect(n.values.away.startsWith(getTeamByAbbr(a)!.nickname)).toBe(true);
           expect(n.values.home.startsWith(getTeamByAbbr(h)!.nickname)).toBe(true);
         }
@@ -131,7 +131,24 @@ describe('side order + value line', () => {
     expect(notes('DAL', 'LAR')[0].values).toEqual({ away: 'Cowboys allow 5.1 yds/carry', home: 'Rams gain 4.8 yds/carry' });
   });
 
-  it('combos carry no value line', () => {
+  it('combos carry no value line (momentum aside)', () => {
     expect(notes('MIA', 'GB').filter((n) => n.kind === 'combo').every((n) => !n.values)).toBe(true);
+  });
+});
+
+describe('momentum wording (down to / up to)', () => {
+  it('NE @ KC: a drop reads "down to", the values sit on the team\'s side', () => {
+    const ns = notes('NE', 'KC');
+    const kc = ns.find((n) => n.id === 'combo:momentum:rushing:Kansas City Chiefs')!;
+    expect(noteText(kc)).toBe('Momentum: Chiefs rushing offense: T-4th this season, down to 29th over the last 4 games.');
+    expect(kc.values).toEqual({ away: '', home: '4.6 yds/carry season · 3.6 last 4' });
+    const ne = ns.find((n) => n.id === 'combo:momentum:passing:New England Patriots')!;
+    expect(noteText(ne)).toBe('Momentum: Patriots passing offense: 10th this season, down to 30th over the last 4 games.');
+    expect(ne.values).toEqual({ away: '6.8 net yds/att season · 5.0 last 4', home: '' });
+  });
+
+  it('a rise reads "up to"; the last-4 rank is a plain ordinal ("32nd", never "worst")', () => {
+    expect(texts(notes('SEA', 'PHI'))).toContain('Momentum: Eagles scoring offense: 29th this season, up to 11th over the last 4 games.');
+    expect(texts(notes('BAL', 'PIT'))).toContain('Momentum: Steelers rushing offense: T-11th this season, down to 32nd over the last 4 games.');
   });
 });
