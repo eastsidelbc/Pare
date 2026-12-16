@@ -84,7 +84,7 @@ async function main() {
       const dp = R(def, 'pass_net_yds_per_att', t), dr = R(def, 'rush_yds_per_att', t);
       if (dp && dr && ((top(dp) && bot(dr)) || (top(dr) && bot(dp)))) combos.push(`FUNNEL: ${nick(t)} defense ${ord(dp)} pass defense / ${ord(dr)} run defense`);
       const sp = R(off, 'points', t), sd = R(def, 'points', t);
-      if (top(sp) && bot(sd)) combos.push(`GLASS CANNON: ${nick(t)} ${ord(sp)} scoring offense / ${ord(sd)} scoring defense`);
+      if (top(sp) && bot(sd)) combos.push(`GLASS CANNON: ${nick(t)} ${ord(sp!)} scoring offense / ${ord(sd!)} scoring defense`);
       const sp2 = R(off, 'points', opp);
       void sp2;
     }

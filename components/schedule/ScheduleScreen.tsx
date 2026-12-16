@@ -35,7 +35,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ListOrdered, Star } from 'lucide-react';
 import { useSchedule, type WeekStatus } from './ScheduleProvider';
@@ -45,6 +45,8 @@ import WeekSection from './WeekSection';
 import SettingsGearButton from './SettingsGearButton';
 import { endHomeIntro } from './MatchupAccordion';
 import { useFavorites } from '@/components/FavoritesProvider';
+import { useSharedLast4Stats } from '@/components/Last4StatsProvider';
+import { buildSimpleTables } from '@/lib/matchupNotes/simple/notes';
 import PageShell from '@/components/navigation/PageShell';
 
 // Layout effects must run before paint on the client (initial snap / prepend anchor), but
@@ -77,6 +79,8 @@ export default function ScheduleScreen() {
     stats,
     openId,
     toggleOpen,
+    notesOpen,
+    toggleNotes,
     pendingScrollWeek,
     clearPendingScroll,
     setActiveWeek,
@@ -84,6 +88,18 @@ export default function ScheduleScreen() {
     prependWeek,
     jumpToWeek,
   } = useSchedule();
+
+  // Matchup notes: the league ranked once for every card, only once both stat tables are in
+  // (no note row until then; on a return they're already in memory → no layout jump). Momentum
+  // notes join when the last-4 rows arrive (idle prefetch) — never a spinner for them.
+  const { offense: last4Offense } = useSharedLast4Stats();
+  const notesTables = useMemo(
+    () =>
+      stats.offenseData.length && stats.defenseData.length
+        ? buildSimpleTables({ offense: stats.offenseData, defense: stats.defenseData, last4Offense })
+        : undefined,
+    [stats.offenseData, stats.defenseData, last4Offense],
+  );
 
   // Header star → Your-teams sheet. Filled gold once at least one team is picked.
   const { teams: favTeams, openSheet } = useFavorites();
@@ -414,6 +430,9 @@ export default function ScheduleScreen() {
               indexBase={base}
               openId={openId}
               onToggle={toggleOpen}
+              notesOpen={notesOpen}
+              onToggleNotes={toggleNotes}
+              notesTables={notesTables}
               offenseData={stats.offenseData}
               defenseData={stats.defenseData}
               statsLoading={stats.isLoading}

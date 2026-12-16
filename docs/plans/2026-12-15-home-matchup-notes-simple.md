@@ -3,7 +3,7 @@
 Folder: `docs/plans/2026-12-15-home-matchup-notes-simple/` — `PROMPT.md`, `DECISIONS.md`, `mockups.html` + `r1-*.png`,
 `week15-facts.ts/.txt` (how the real Week 15 numbers were made). Study that led here:
 `docs/devnotes/2026-12-15-matchup-notes-study.md` (weighted scorer paused, kept on `feat/matchup-notes-study`).
-**Status: picks locked 2026-12-16 (mockup round 6, `mockups-r6.html`). Approved to build — see "Final picks" + "Build prompt" below. Nothing built yet.**
+**Status: built 2026-12-16 on `feat/home-matchup-notes` (pushed, not merged) — waiting on Kobe's iPhone + iPad check. Handoff: `docs/plans/2026-12-15-home-matchup-notes-simple/HANDOFF.md`; dev note `docs/devnotes/2026-12-16-home-matchup-notes.md`.**
 **Round 2 (tappable):** `mockups-r2.html` — 4 note styles (V1 text line · V2 rank chips · V3 rank track · V4 strip below), A/B expander, iPhone / iPad / iPad landscape, rule toggles (Q4, Q6, Q8), questions as tap-to-pick + "Copy my picks". Value lines are real (pare.gg offense/defense rows, 2026-12-16).
 
 ## Goal
@@ -125,7 +125,7 @@ Build Home matchup notes (simple). Read first: docs/plans/2026-12-15-home-matchu
 Ask me before adding a dependency, moving/deleting files, or changing ScheduleProvider beyond adding notesOpen. Stop at a pushed branch — don't merge or deploy until I say okay.
 ```
 
-## Build outline (after Kobe picks — not started)
+## Build outline (built 2026-12-16 — see the dev note)
 1. **Logic** `lib/matchupNotes/simple/*`: story table, plain facts, combos, ordering, wording. Pure + typed. Min-games guard (`LEAN_CONFIG.minGames`). Thresholds in one config (`lib/matchupNotes/simple/config.ts`).
 2. **Copy test** `lib/__tests__/matchupNotesCopy.test.ts` (ban list + wording shape) + unit tests on the live Week 15 tables (fixture refreshed from `week15-facts.ts` inputs).
 3. **UI** notes block in `MatchupCard` frame + open list in `MatchupAccordion` (option picked). Notes computed client-side from the stats `ScheduleProvider` already holds; momentum combos only when last-4 rows are loaded (never a spinner for them).

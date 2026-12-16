@@ -15,7 +15,7 @@
  *    you scroll (append/prepend) or jumped (reset far, extend adjacent);
  *  • the active (in-view) week that drives the header label;
  *  • the shared NFL stats (fetched once here for every inline compare peek);
- *  • the single-open accordion id;
+ *  • the single-open accordion id, and which cards have their matchup notes opened (`notesOpen`);
  *  • the neighbor weeks just past each end of the window, loaded ahead in the
  *    background (`lib/scheduleWeekCache.ts`), so a fast scroll never reaches
  *    an empty area: the next week renders real cards at once.
@@ -99,6 +99,9 @@ export interface ScheduleContextValue {
   /** Single-open accordion row (persists across navigation). */
   openId: string | null;
   toggleOpen: (id: string) => void;
+  /** Cards whose extra matchup notes are open ("+N" pill; persists like `openId`, §10 rule 6). */
+  notesOpen: ReadonlySet<string>;
+  toggleNotes: (id: string) => void;
   /** A week ScheduleScreen should scroll to once it's loaded+rendered. */
   pendingScrollWeek: number | null;
   clearPendingScroll: () => void;
@@ -193,6 +196,7 @@ export function ScheduleProvider({
   const [max, setMax] = useState(seedWeek);
   const [activeWeek, setActiveWeek] = useState(seedWeek);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [notesOpen, setNotesOpen] = useState<ReadonlySet<string>>(() => new Set());
   // When we seed week N-1, we start with min = N-1 so week N-1 is at the top
   // of the DOM. pendingScrollWeek=seedWeek tells ScheduleScreen to snap
   // instantly to week N before the first paint, giving the user immediate
@@ -238,6 +242,14 @@ export function ScheduleProvider({
 
   const toggleOpen = useCallback((id: string) => {
     setOpenId((prev) => (prev === id ? null : id));
+  }, []);
+
+  const toggleNotes = useCallback((id: string) => {
+    setNotesOpen((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   }, []);
 
   const clearPendingScroll = useCallback(() => setPendingScrollWeek(null), []);
@@ -508,6 +520,8 @@ export function ScheduleProvider({
       stats,
       openId,
       toggleOpen,
+      notesOpen,
+      toggleNotes,
       pendingScrollWeek,
       clearPendingScroll,
       setActiveWeek,
@@ -527,6 +541,8 @@ export function ScheduleProvider({
       stats,
       openId,
       toggleOpen,
+      notesOpen,
+      toggleNotes,
       pendingScrollWeek,
       clearPendingScroll,
       appendWeek,

@@ -156,7 +156,7 @@ export interface MatchupNotesResult {
 
 // ── ranking ───────────────────────────────────────────────────────────────────
 
-type RankTable = Map<string, Map<string, UnitRank>>;
+export type RankTable = Map<string, Map<string, UnitRank>>;
 
 const hasNumber = (row: TeamData, field: string): boolean => {
   const v = row[field];
@@ -164,7 +164,7 @@ const hasNumber = (row: TeamData, field: string): boolean => {
 };
 
 /** Per-game ranks for every field present on the rows. Defense = allowed (lower is better). */
-export function rankTable(rows: readonly TeamStats[], side: Side, fields: readonly string[]): RankTable {
+export function rankTable(rows: readonly TeamData[], side: Side, fields: readonly string[]): RankTable {
   const perGame = transformAllTeamDataByMode([...rows], 'per-game');
   const out: RankTable = new Map();
   for (const field of fields) {

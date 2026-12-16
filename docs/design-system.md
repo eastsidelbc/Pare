@@ -477,6 +477,7 @@ dials **G1 subtle glow · C2 standard color · N3 solid name · 24px**. Componen
 | Center | pre: kickoff time 12px/700 white · network label · odds 9px `--muted` on two lines (spread / O/U) so it never overflows 64px · live: red pulsing dot (`.pare-live-dot`) + clock 11px/700 red · final: "FINAL" label + the same two-line odds |
 | Scores | 20px/800, tabular, inboard of each team. Final: winner white, loser `--muted` (no arrow — too noisy) (same size/weight, ≈ 3.7:1 — still readable). Live and ties: both white (the lead can flip) |
 | Open | gold-bright 1.5px ring + soft gold glow; the inline peek below is the Compare inline pane |
+| Matchup notes | upcoming + live games only, inside the frame under the team row (`MatchupNotes.tsx`): 1px `--hairline` divider, 9×12px padding. Text 12px/600 `--text`, team nickname in its `line` color (700), rank bold (800). Combo / best-vs-best label 11px/800 uppercase `--gold-bright` on its own line. Closed = first note + "+N ▾" pill (22px, 11px/800 `--subtext`, `--text` 7% tint, ≥ 44×44 invisible hit area `.pare-hit44-pill`); open = all notes (max 3) + value line 11px/500 `--subtext`, away left / home right. With notes the team row is the button and the pill its own button (no nesting); ring shows when the peek or the notes are open. No notes → no row. Copy rules: facts only (`lib/__tests__/matchupNotesCopy.test.ts`) |
 | Motion | tap scale 0.985; live-dot opacity pulse only; reduced motion → static dot |
 
 Outlined abbreviations at 24px also passed the 20px rule (all 32 fit; widest, WAS, ≈ 59px in a
