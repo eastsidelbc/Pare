@@ -25,6 +25,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   - See: `docs/devnotes/2026-12-13-rb-rec-prop-page.md`.
 
 ### Changed
+- **Home matchup notes: Momentum says which way it went** (2026-12-16, branch `fix/momentum-wording`) — "Chiefs T-4th rushing offense this season, 29th over the last 4 games" read as if the 29th had no stat. Now: "Chiefs rushing offense: T-4th this season, down to 29th over the last 4 games." (or "up to"), and the opened card shows the numbers on that team's side ("4.6 yds/carry season · 3.6 last 4").
+  - See: `docs/devnotes/2026-12-16-momentum-wording.md`.
 - **Design-token check runs on every ship** (2026-12-16, branch `chore/token-check-local`) — the "no raw Tailwind colors" check (`bg-slate-700` and friends) moved from CI-only into `npm run check`, so `npm run verify` and the Mac deploy run it. Under a second.
   - See: `docs/devnotes/2026-12-16-token-check-local.md`.
 - **Faster ships** (2026-12-16, branch `perf/ship-speed`) — verify start → live on pare.gg went from ~13 min to 3½ min. Browser tests run 4 at a time in `npm run verify` (5.2 → 2 min) and 2 at a time in CI. A ship is one full verify, then push and deploy right away: the deploy no longer looks at CI at all, and nobody waits for it (CI still runs on GitHub). Kobe's rule.

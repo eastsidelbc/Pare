@@ -72,6 +72,12 @@ export const TURNOVERS = {
 
 /** Momentum compares these offense stats, season vs last 4 games. */
 export const MOMENTUM_STORIES: readonly StoryKey[] = ['scoring', 'rushing', 'passing'];
+/** Momentum value line unit: "4.6 yds/carry season · 3.6 last 4". */
+export const MOMENTUM_UNITS: Partial<Record<StoryKey, string>> = {
+  scoring: 'pts/game',
+  rushing: 'yds/carry',
+  passing: 'net yds/att',
+};
 
 /** Gold labels. Setup words only — never a result. */
 export const LABELS = {
