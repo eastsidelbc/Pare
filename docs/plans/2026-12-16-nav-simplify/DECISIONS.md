@@ -33,3 +33,35 @@ Plan: [`../2026-12-16-nav-simplify.md`](../2026-12-16-nav-simplify.md)
 - Back = iOS per-tab stacks via `arrivals` (Kobe, 2026-12-16).
 - Standings stays `force-dynamic` (instant standings, freshness table).
 - Next 16 `<Activity>` = later, own plan (`next`/`react` bump).
+
+## H. tap row look (2026-12-16)
+
+Mockups (open in a browser; iPhone 393 px: resting, loading, after a load, error, week 1; iPad 834 px: first three):
+[`h-mockup-a.html`](h-mockup-a.html) · [`h-mockup-b.html`](h-mockup-b.html) · [`h-mockup-c.html`](h-mockup-c.html).
+Same behavior in all three: the row is the first thing in Home's week list; a tap adds the earlier week directly
+**under** the row (above the weeks already there), so the row stays where your finger was and nothing above the
+screen moves. The row then names the week before that. No row once week 1 is loaded.
+
+- **A · Divider link.** "↑ WEEK 6" styled like a week divider, in `--subtext`, full-width 44px.
+- **B · Glass capsule.** Centered 44px capsule on the header glass recipe (`--nav-bg` + `--glass-edge`, fully
+  round), white 13px/700 "Week 6" with a gold-bright ↑. Same look as the Standings pill.
+- **C · Dashed ghost card.** Full-width 56px card, dashed gold edge + 5% gold fill ("Pick your teams" recipe),
+  "Show Week 6" + "Earlier games".
+
+| Standard | A | B | C |
+|---|---|---|---|
+| 44pt target | ✓ full width × 44 | ✓ 44 tall, ≥ 168 wide | ✓ full width × 56 |
+| 11pt min text | ✓ 13px | ✓ 13px | ✓ 14 / 11px |
+| Text contrast (4.5:1) | ✓ `--subtext` 7.58, ↑ 12.24 | ✓ `--text` 18.65, ↑ 12.86, loading `--subtext` 7.97 | ✓ 16.19 / 6.92 |
+| UI edge (3:1) | n/a (text only) | glass edge 1.35:1, same as every header capsule; the text label carries the control (no edge needed under WCAG 1.4.11) | ✓ dashed gold 3.73 |
+| Design system | ✗ a label look on a control (§9 type roles: labels aren't tappable) | ✓ the glass-toggle recipe (§9.7), centered like a control | ✗ same recipe as "Pick your teams": two dashed gold cards stacked in the current week with no teams picked |
+| Reduced motion | ✓ hairline sweep off | ✓ shimmer off | ✓ shimmer off |
+| Long text at 393px | ✓ | ✓ "Week 18 didn’t load · Retry" ≈ 210 of 361 px | ✓ |
+| Weight on screen | lightest, easy to miss | light, reads as a button | heaviest (56 + 10 px) |
+
+**Recommendation: B.** It reads as a button without shouting, reuses a recipe the header already has, and loading /
+error fit in the same capsule with no layout jump (min width 168 px, fixed 44 px height). A is too easy to read as a
+heading; C competes with the "Pick your teams" prompt.
+
+**Picked: B (Claude, one-shot run; Kobe can swap).** Loading = "Loading Week 6…" in `--subtext` with the skeleton
+shimmer (off under reduced motion); error = "Week 6 didn’t load · Retry" (Retry gold-bright), tap again retries.

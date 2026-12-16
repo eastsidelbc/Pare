@@ -1,7 +1,6 @@
-/** Leans one-time tip flags (Round 03 / 04). The scroll spot moved to lib/navigation/__tests__/place.test.ts. */
+/** Leans one-time tip flags (Round 03 / 04). The scroll spot: lib/navigation/__tests__/place.test.ts. */
 import { describe, expect, it } from 'vitest';
-import { HINT_KEY, MARKET_TIP_KEY, readFlag, writeFlag } from '../placeMemory';
-import type { KeyValueStore } from '@/lib/navigation/place';
+import { HINT_KEY, MARKET_TIP_KEY, readFlag, writeFlag, type KeyValueStore } from '../placeMemory';
 
 function memory(): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>();

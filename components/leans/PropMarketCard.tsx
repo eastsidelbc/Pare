@@ -18,8 +18,7 @@ import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { LIST_CARD } from '@/components/myteam/style';
 import { pct } from '@/lib/leans/format';
-import { MARKET_TIP_KEY, readFlag, writeFlag } from '@/lib/leans/placeMemory';
-import { browserStore } from '@/lib/navigation/place';
+import { localStore, MARKET_TIP_KEY, readFlag, writeFlag } from '@/lib/leans/placeMemory';
 import type { MarketCardData } from '@/lib/leans/propChecks';
 import { LABEL11 } from './ui';
 
@@ -29,13 +28,13 @@ const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 function useMarketTip(initial?: boolean): [boolean, () => void, () => void] {
   const [show, setShow] = useState(initial ?? false);
   useEffect(() => {
-    if (initial === undefined) setShow(!readFlag(browserStore('local'), MARKET_TIP_KEY));
+    if (initial === undefined) setShow(!readFlag(localStore(), MARKET_TIP_KEY));
   }, [initial]);
   return [
     show,
     () => {
       setShow(false);
-      writeFlag(browserStore('local'), MARKET_TIP_KEY);
+      writeFlag(localStore(), MARKET_TIP_KEY);
     },
     () => setShow(true),
   ];

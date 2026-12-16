@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phase H mockup C · Dashed ghost card</title>
+<style>
+  :root{
+  --bg-deep:#0a0d14; --card-deep-a:#151520; --card-deep-mid:#0f121a; --card-deep-b:#121724;
+  --hairline:#1b2030; --nav-bg:rgba(3,4,8,0.94); --nav-pill-bg:rgba(3,4,8,0.75); --glass-edge:rgba(255,255,255,0.12);
+  --frame-mid:rgba(255,255,255,0.15); --text:#f1f5f9; --subtext:#94a3b8; --muted:#6b7280;
+  --gold:#d4a843; --gold-bright:#f5c842; --surface:#111827; --radius-lg:14px; --radius-md:10px;
+  --nav-pill-off:#8a91a0;}
+  *{box-sizing:border-box} body{margin:0;background:#05070b;color:var(--text);font-family:Inter,system-ui,-apple-system,sans-serif;padding:24px}
+  h1{font-size:20px;margin:0 0 4px} p.lead{color:var(--subtext);font-size:13px;max-width:900px;margin:0 0 20px;line-height:1.5}
+  h2{font-size:15px;margin:28px 0 10px;color:var(--gold-bright)}
+  .frames{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+  .frame{flex:none} .frame h3{font-size:11px;font-weight:700;color:var(--subtext);margin:0 0 6px;max-width:393px}
+  .screen{position:relative;height:560px;overflow:hidden;background:var(--bg-deep);border:1px solid #222838;border-radius:28px}
+  .ph{width:393px} .pad{width:834px;border-radius:18px}
+  .hdr{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;margin:0 auto;max-width:600px}
+  .title{font:900 20px/1 Inter,system-ui} .title small{margin-left:6px;font-size:9.5px;letter-spacing:.26em;color:var(--gold-bright);font-weight:700}
+  .ctl{display:flex;align-items:center;gap:6px} .stand{height:36px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;background:var(--nav-bg);border:1px solid var(--glass-edge);font:700 12px/1 Inter,system-ui}
+  .ic{width:36px;text-align:center;color:var(--gold-bright)}
+  .strip{height:52px;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--hairline);max-width:600px;margin:0 auto}
+  .chip{width:44px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;color:var(--subtext);font:700 12px/1 Inter,system-ui;flex:none}
+  .chip.on{color:var(--gold-bright);border:1.5px solid var(--gold-bright);background:rgba(245,200,66,.08)}
+  .weeks{margin-left:auto;font:700 12px/1 Inter,system-ui;white-space:nowrap}
+  .list{max-width:600px;margin:0 auto;padding:16px 16px 0}
+  .divider,.day{display:flex;align-items:center;gap:12px;margin:4px 0 12px}
+  .divider span{font:900 13px/1 Inter,system-ui;letter-spacing:1px;text-transform:uppercase}
+  .day span{font:800 10px/1 Inter,system-ui;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-bright)}
+  .divider i,.day i{flex:1;height:1px;background:var(--hairline)}
+  .card{padding:1.5px;border-radius:var(--radius-lg);margin-bottom:8px}
+  .card-in{display:grid;grid-template-columns:1fr 76px 1fr;align-items:center;min-height:64px;padding:9px 12px;border-radius:12.5px;background:linear-gradient(90deg,var(--card-deep-a),var(--card-deep-mid) 50%,var(--card-deep-b))}
+  .tm{font:900 24px/1 Inter,system-ui} .tm.r{text-align:right}
+  .ctr{text-align:center} .ctr b{display:block;font:700 12px/1.2 Inter,system-ui} .ctr span{font-size:9px;color:var(--muted)}
+  .nav{position:absolute;left:50%;bottom:21px;transform:translateX(-50%);width:340px;height:58px;border-radius:999px;background:var(--nav-pill-bg);border:1px solid var(--glass-edge);display:flex;align-items:center;justify-content:space-around;font:600 11px/1 Inter,system-ui;color:var(--nav-pill-off)}
+  .nav b{color:var(--gold-bright)}
+  button{font-family:inherit;cursor:pointer}
+  @keyframes shim{100%{transform:translateX(100%)}}
+  @keyframes sweep{0%{background-position:100% 0}100%{background-position:-100% 0}}
+  @media (prefers-reduced-motion: reduce){.row::after,.row i{animation:none!important}}
+  table{border-collapse:collapse;font-size:12px;margin-top:8px} td,th{border:1px solid #222838;padding:6px 10px;text-align:left} th{color:var(--subtext)}
+      .row{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:0 16px;margin:0 0 10px;border-radius:var(--radius-lg);border:1px dashed color-mix(in srgb,var(--gold-bright) 50%,transparent);background:color-mix(in srgb,var(--gold-bright) 5%,transparent);text-align:left;color:var(--text)}
+      .row .ar{color:var(--gold-bright);font:900 18px/1 Inter,system-ui}
+      .row b{display:block;font:800 14px/1.2 Inter,system-ui}
+      .row small{display:block;margin-top:2px;font:400 11px/1.2 Inter,system-ui;color:var(--subtext)}
+      .row .retry{color:var(--gold-bright)}
+      .row.loading::after{content:'';position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent);animation:shim 1.4s ease-in-out infinite}</style></head>
+<body>
+<h1>Home "↑ Week N−1" tap row: C · Dashed ghost card</h1>
+<p class="lead">A full-width card with a dashed gold edge and a 5% gold fill (the "Pick your teams" prompt recipe): "Show Week n" + a subline. Most visible; heaviest. Plan: docs/plans/2026-12-16-nav-simplify.md (phase H), decision D2. Token values copied from app/globals.css :root (dark only). The row sits at the top of Home's week list; a tap adds the earlier week directly under it, so the row stays where your finger was and nothing above you moves.</p>
+<h2>iPhone 14 Pro · 393 px</h2>
+<div class="frames">
+    <div class="frame"><h3>Resting (at the top of the list)</h3><div class="screen ph">
+      
+  <div class="hdr"><div class="title">Pare<small>NFL</small></div>
+    <div class="ctl"><span class="stand">▤ Standings</span><span class="ic">☆</span><span class="ic">⚙</span></div></div>
+  <div class="strip"><span class="chip">1</span><span class="chip">2</span><span class="chip">3</span><span class="chip">4</span><span class="chip">5</span><span class="chip">6</span><span class="chip on">7</span><span class="chip">8</span><span class="weeks">Weeks ▾</span></div>
+      <div class="list"><button class="row"><span class="ar">↑</span><span><b>Show Week 6</b><small>Earlier games</small></span></button>
+  <div class="divider"><span>Week 7</span><i></i></div>
+  <div class="day"><span>Thursday, Oct 16</span><i></i></div>
+  
+  <div class="card" style="background:linear-gradient(90deg,#e31837,var(--frame-mid),#00338d)"><div class="card-in">
+    <div class="tm" style="color:#e31837">KC</div><div class="ctr"><b>7:15 PM</b><span>NBC</span></div><div class="tm r" style="color:#00338d">BUF</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#7f96b2,var(--frame-mid),#00b2a9)"><div class="card-in">
+    <div class="tm" style="color:#7f96b2">DAL</div><div class="ctr"><b>12:00 PM</b><span>FOX</span></div><div class="tm r" style="color:#00b2a9">PHI</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#c9243f,var(--frame-mid),#69be28)"><div class="card-in">
+    <div class="tm" style="color:#c9243f">SF</div><div class="ctr"><b>3:25 PM</b><span>CBS</span></div><div class="tm r" style="color:#69be28">SEA</div>
+  </div></div></div>
+      <div class="nav"><b>Home</b><span>Compare</span><span>Leans</span><span>Leaders</span><span>Fantasy</span></div>
+    </div></div>
+    <div class="frame"><h3>Loading (after the tap; week 6 not prefetched)</h3><div class="screen ph">
+      
+  <div class="hdr"><div class="title">Pare<small>NFL</small></div>
+    <div class="ctl"><span class="stand">▤ Standings</span><span class="ic">☆</span><span class="ic">⚙</span></div></div>
+  <div class="strip"><span class="chip">1</span><span class="chip">2</span><span class="chip">3</span><span class="chip">4</span><span class="chip">5</span><span class="chip">6</span><span class="chip on">7</span><span class="chip">8</span><span class="weeks">Weeks ▾</span></div>
+      <div class="list"><button class="row loading" aria-busy="true"><span class="ar">↑</span><span><b>Loading Week 6…</b><small>Earlier games</small></span></button>
+  <div class="divider"><span>Week 7</span><i></i></div>
+  <div class="day"><span>Thursday, Oct 16</span><i></i></div>
+  
+  <div class="card" style="background:linear-gradient(90deg,#e31837,var(--frame-mid),#00338d)"><div class="card-in">
+    <div class="tm" style="color:#e31837">KC</div><div class="ctr"><b>7:15 PM</b><span>NBC</span></div><div class="tm r" style="color:#00338d">BUF</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#7f96b2,var(--frame-mid),#00b2a9)"><div class="card-in">
+    <div class="tm" style="color:#7f96b2">DAL</div><div class="ctr"><b>12:00 PM</b><span>FOX</span></div><div class="tm r" style="color:#00b2a9">PHI</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#c9243f,var(--frame-mid),#69be28)"><div class="card-in">
+    <div class="tm" style="color:#c9243f">SF</div><div class="ctr"><b>3:25 PM</b><span>CBS</span></div><div class="tm r" style="color:#69be28">SEA</div>
+  </div></div></div>
+      <div class="nav"><b>Home</b><span>Compare</span><span>Leans</span><span>Leaders</span><span>Fantasy</span></div>
+    </div></div>
+    <div class="frame"><h3>After: Week 6 added under the row, row offers Week 5</h3><div class="screen ph">
+      
+  <div class="hdr"><div class="title">Pare<small>NFL</small></div>
+    <div class="ctl"><span class="stand">▤ Standings</span><span class="ic">☆</span><span class="ic">⚙</span></div></div>
+  <div class="strip"><span class="chip">1</span><span class="chip">2</span><span class="chip">3</span><span class="chip">4</span><span class="chip">5</span><span class="chip on">6</span><span class="chip">7</span><span class="chip">8</span><span class="weeks">Weeks ▾</span></div>
+      <div class="list"><button class="row"><span class="ar">↑</span><span><b>Show Week 5</b><small>Earlier games</small></span></button>
+  <div class="divider"><span>Week 6</span><i></i></div>
+  <div class="day"><span>Thursday, Oct 9</span><i></i></div>
+  
+  <div class="card" style="background:linear-gradient(90deg,#e31837,var(--frame-mid),#00338d)"><div class="card-in">
+    <div class="tm" style="color:#e31837">KC</div><div class="ctr"><b>7:15 PM</b><span>NBC</span></div><div class="tm r" style="color:#00338d">BUF</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#7f96b2,var(--frame-mid),#00b2a9)"><div class="card-in">
+    <div class="tm" style="color:#7f96b2">DAL</div><div class="ctr"><b>12:00 PM</b><span>FOX</span></div><div class="tm r" style="color:#00b2a9">PHI</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#c9243f,var(--frame-mid),#69be28)"><div class="card-in">
+    <div class="tm" style="color:#c9243f">SF</div><div class="ctr"><b>3:25 PM</b><span>CBS</span></div><div class="tm r" style="color:#69be28">SEA</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#ffb612,var(--frame-mid),#e64100)"><div class="card-in">
+    <div class="tm" style="color:#ffb612">GB</div><div class="ctr"><b>12:00 PM</b><span>FOX</span></div><div class="tm r" style="color:#e64100">CHI</div>
+  </div></div></div>
+      <div class="nav"><b>Home</b><span>Compare</span><span>Leans</span><span>Leaders</span><span>Fantasy</span></div>
+    </div></div>
+    <div class="frame"><h3>Error (tap again to retry)</h3><div class="screen ph">
+      
+  <div class="hdr"><div class="title">Pare<small>NFL</small></div>
+    <div class="ctl"><span class="stand">▤ Standings</span><span class="ic">☆</span><span class="ic">⚙</span></div></div>
+  <div class="strip"><span class="chip">1</span><span class="chip">2</span><span class="chip">3</span><span class="chip">4</span><span class="chip">5</span><span class="chip">6</span><span class="chip on">7</span><span class="chip">8</span><span class="weeks">Weeks ▾</span></div>
+      <div class="list"><button class="row"><span class="ar">↑</span><span><b>Week 6 didn’t load</b><small class="retry">Tap to retry</small></span></button>
+  <div class="divider"><span>Week 7</span><i></i></div>
+  <div class="day"><span>Thursday, Oct 16</span><i></i></div>
+  
+  <div class="card" style="background:linear-gradient(90deg,#e31837,var(--frame-mid),#00338d)"><div class="card-in">
+    <div class="tm" style="color:#e31837">KC</div><div class="ctr"><b>7:15 PM</b><span>NBC</span></div><div class="tm r" style="color:#00338d">BUF</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#7f96b2,var(--frame-mid),#00b2a9)"><div class="card-in">
+    <div class="tm" style="color:#7f96b2">DAL</div><div class="ctr"><b>12:00 PM</b><span>FOX</span></div><div class="tm r" style="color:#00b2a9">PHI</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#c9243f,var(--frame-mid),#69be28)"><div class="card-in">
+    <div class="tm" style="color:#c9243f">SF</div><div class="ctr"><b>3:25 PM</b><span>CBS</span></div><div class="tm r" style="color:#69be28">SEA</div>
+  </div></div></div>
+      <div class="nav"><b>Home</b><span>Compare</span><span>Leans</span><span>Leaders</span><span>Fantasy</span></div>
+    </div></div>
+    <div class="frame"><h3>First week of the season: no row</h3><div class="screen ph">
+      
+  <div class="hdr"><div class="title">Pare<small>NFL</small></div>
+    <div class="ctl"><span class="stand">▤ Standings</span><span class="ic">☆</span><span class="ic">⚙</span></div></div>
+  <div class="strip"><span class="chip on">1</span><span class="chip">2</span><span class="chip">3</span><span class="chip">4</span><span class="chip">5</span><span class="chip">6</span><span class="chip">7</span><span class="chip">8</span><span class="weeks">Weeks ▾</span></div>
+      <div class="list">
+  <div class="divider"><span>Week 1</span><i></i></div>
+  <div class="day"><span>Thursday, Sep 4</span><i></i></div>
+  
+  <div class="card" style="background:linear-gradient(90deg,#e31837,var(--frame-mid),#00338d)"><div class="card-in">
+    <div class="tm" style="color:#e31837">KC</div><div class="ctr"><b>7:15 PM</b><span>NBC</span></div><div class="tm r" style="color:#00338d">BUF</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#7f96b2,var(--frame-mid),#00b2a9)"><div class="card-in">
+    <div class="tm" style="color:#7f96b2">DAL</div><div class="ctr"><b>12:00 PM</b><span>FOX</span></div><div class="tm r" style="color:#00b2a9">PHI</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#c9243f,var(--frame-mid),#69be28)"><div class="card-in">
+    <div class="tm" style="color:#c9243f">SF</div><div class="ctr"><b>3:25 PM</b><span>CBS</span></div><div class="tm r" style="color:#69be28">SEA</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#ffb612,var(--frame-mid),#e64100)"><div class="card-in">
+    <div class="tm" style="color:#ffb612">GB</div><div class="ctr"><b>12:00 PM</b><span>FOX</span></div><div class="tm r" style="color:#e64100">CHI</div>
+  </div></div></div>
+      <div class="nav"><b>Home</b><span>Compare</span><span>Leans</span><span>Leaders</span><span>Fantasy</span></div>
+    </div></div></div>
+<h2>iPad Pro 11" portrait · 834 px</h2>
+<div class="frames">
+    <div class="frame"><h3>Resting (at the top of the list)</h3><div class="screen pad">
+      
+  <div class="hdr"><div class="title">Pare<small>NFL</small></div>
+    <div class="ctl"><span class="stand">▤ Standings</span><span class="ic">☆</span><span class="ic">⚙</span></div></div>
+  <div class="strip"><span class="chip">1</span><span class="chip">2</span><span class="chip">3</span><span class="chip">4</span><span class="chip">5</span><span class="chip">6</span><span class="chip on">7</span><span class="chip">8</span><span class="weeks">Weeks ▾</span></div>
+      <div class="list"><button class="row"><span class="ar">↑</span><span><b>Show Week 6</b><small>Earlier games</small></span></button>
+  <div class="divider"><span>Week 7</span><i></i></div>
+  <div class="day"><span>Thursday, Oct 16</span><i></i></div>
+  
+  <div class="card" style="background:linear-gradient(90deg,#e31837,var(--frame-mid),#00338d)"><div class="card-in">
+    <div class="tm" style="color:#e31837">KC</div><div class="ctr"><b>7:15 PM</b><span>NBC</span></div><div class="tm r" style="color:#00338d">BUF</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#7f96b2,var(--frame-mid),#00b2a9)"><div class="card-in">
+    <div class="tm" style="color:#7f96b2">DAL</div><div class="ctr"><b>12:00 PM</b><span>FOX</span></div><div class="tm r" style="color:#00b2a9">PHI</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#c9243f,var(--frame-mid),#69be28)"><div class="card-in">
+    <div class="tm" style="color:#c9243f">SF</div><div class="ctr"><b>3:25 PM</b><span>CBS</span></div><div class="tm r" style="color:#69be28">SEA</div>
+  </div></div></div>
+      <div class="nav"><b>Home</b><span>Compare</span><span>Leans</span><span>Leaders</span><span>Fantasy</span></div>
+    </div></div>
+    <div class="frame"><h3>Loading (after the tap; week 6 not prefetched)</h3><div class="screen pad">
+      
+  <div class="hdr"><div class="title">Pare<small>NFL</small></div>
+    <div class="ctl"><span class="stand">▤ Standings</span><span class="ic">☆</span><span class="ic">⚙</span></div></div>
+  <div class="strip"><span class="chip">1</span><span class="chip">2</span><span class="chip">3</span><span class="chip">4</span><span class="chip">5</span><span class="chip">6</span><span class="chip on">7</span><span class="chip">8</span><span class="weeks">Weeks ▾</span></div>
+      <div class="list"><button class="row loading" aria-busy="true"><span class="ar">↑</span><span><b>Loading Week 6…</b><small>Earlier games</small></span></button>
+  <div class="divider"><span>Week 7</span><i></i></div>
+  <div class="day"><span>Thursday, Oct 16</span><i></i></div>
+  
+  <div class="card" style="background:linear-gradient(90deg,#e31837,var(--frame-mid),#00338d)"><div class="card-in">
+    <div class="tm" style="color:#e31837">KC</div><div class="ctr"><b>7:15 PM</b><span>NBC</span></div><div class="tm r" style="color:#00338d">BUF</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#7f96b2,var(--frame-mid),#00b2a9)"><div class="card-in">
+    <div class="tm" style="color:#7f96b2">DAL</div><div class="ctr"><b>12:00 PM</b><span>FOX</span></div><div class="tm r" style="color:#00b2a9">PHI</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#c9243f,var(--frame-mid),#69be28)"><div class="card-in">
+    <div class="tm" style="color:#c9243f">SF</div><div class="ctr"><b>3:25 PM</b><span>CBS</span></div><div class="tm r" style="color:#69be28">SEA</div>
+  </div></div></div>
+      <div class="nav"><b>Home</b><span>Compare</span><span>Leans</span><span>Leaders</span><span>Fantasy</span></div>
+    </div></div>
+    <div class="frame"><h3>After: Week 6 added under the row, row offers Week 5</h3><div class="screen pad">
+      
+  <div class="hdr"><div class="title">Pare<small>NFL</small></div>
+    <div class="ctl"><span class="stand">▤ Standings</span><span class="ic">☆</span><span class="ic">⚙</span></div></div>
+  <div class="strip"><span class="chip">1</span><span class="chip">2</span><span class="chip">3</span><span class="chip">4</span><span class="chip">5</span><span class="chip on">6</span><span class="chip">7</span><span class="chip">8</span><span class="weeks">Weeks ▾</span></div>
+      <div class="list"><button class="row"><span class="ar">↑</span><span><b>Show Week 5</b><small>Earlier games</small></span></button>
+  <div class="divider"><span>Week 6</span><i></i></div>
+  <div class="day"><span>Thursday, Oct 9</span><i></i></div>
+  
+  <div class="card" style="background:linear-gradient(90deg,#e31837,var(--frame-mid),#00338d)"><div class="card-in">
+    <div class="tm" style="color:#e31837">KC</div><div class="ctr"><b>7:15 PM</b><span>NBC</span></div><div class="tm r" style="color:#00338d">BUF</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#7f96b2,var(--frame-mid),#00b2a9)"><div class="card-in">
+    <div class="tm" style="color:#7f96b2">DAL</div><div class="ctr"><b>12:00 PM</b><span>FOX</span></div><div class="tm r" style="color:#00b2a9">PHI</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#c9243f,var(--frame-mid),#69be28)"><div class="card-in">
+    <div class="tm" style="color:#c9243f">SF</div><div class="ctr"><b>3:25 PM</b><span>CBS</span></div><div class="tm r" style="color:#69be28">SEA</div>
+  </div></div>
+  <div class="card" style="background:linear-gradient(90deg,#ffb612,var(--frame-mid),#e64100)"><div class="card-in">
+    <div class="tm" style="color:#ffb612">GB</div><div class="ctr"><b>12:00 PM</b><span>FOX</span></div><div class="tm r" style="color:#e64100">CHI</div>
+  </div></div></div>
+      <div class="nav"><b>Home</b><span>Compare</span><span>Leans</span><span>Leaders</span><span>Fantasy</span></div>
+    </div></div></div>
+</body></html>

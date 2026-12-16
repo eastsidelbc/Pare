@@ -11,9 +11,12 @@
 
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useViewState } from '@/lib/navigation/viewState';
 import { useOpenInCompare } from '@/lib/hooks/useOpenInCompare';
+import { useTimedNotice } from '@/lib/hooks/useTimedNotice';
+import { MAX_COMPARISONS_NOTICE } from '@/lib/comparisons/notice';
+import StatusToast from '@/components/ui/StatusToast';
 import type { LeagueBundle } from '@/lib/myteam/apiTypes';
 import { FANTASY_POSITIONS, type RatingWindow } from '@/lib/myteam/types';
 import { buildRosterView, weekKickoffRange, type RosterRow } from '@/lib/myteam/viewModel';
@@ -21,7 +24,6 @@ import { startersTotal } from '@/lib/myteam/livePoll';
 import FilterRow, { type PositionFilter } from './FilterRow';
 import { LiveFreshness, StartersTotal, type LiveView, type RowLive } from './LivePoints';
 import type { DetailContext } from './MatchupDetails';
-import { MAX_COMPARISONS_NOTICE } from './notice';
 import Onboarding from './Onboarding';
 import PinnedPanel from './PinnedPanel';
 import RosterView, { type RosterSection } from './RosterView';
@@ -67,7 +69,7 @@ export default function MyTeamScreen({
   const [expanded, setExpanded] = useViewState<ReadonlySet<string>>(`${viewKey}:open`, new Set(initialExpanded));
   const [pins, setPins] = useViewState<string[]>(`${viewKey}:pins`, initialPins);
   const [pinnedOpen, setPinnedOpen] = useViewState<ReadonlySet<string>>(`${viewKey}:pinnedOpen`, new Set(initialPinnedOpen));
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, showNotice] = useTimedNotice();
   const startSit = useMemo(() => new Set(startSitIds ?? []), [startSitIds]);
   const openInCompare = useOpenInCompare();
 
@@ -82,14 +84,8 @@ export default function MyTeamScreen({
     setPinnedOpen(new Set());
   }
 
-  useEffect(() => {
-    if (!notice) return;
-    const t = setTimeout(() => setNotice(null), 2200);
-    return () => clearTimeout(t);
-  }, [notice]);
-
   const onOpenCompare = (team: string, opp: string) => {
-    if (openInCompare(team, opp) === 'full') setNotice(MAX_COMPARISONS_NOTICE);
+    if (openInCompare(team, opp) === 'full') showNotice(MAX_COMPARISONS_NOTICE);
   };
 
   const keep = (r: RosterRow) => filter === 'ALL' || r.player.position === filter;
@@ -203,24 +199,7 @@ export default function MyTeamScreen({
         />
       </div>
 
-      {(switchingName || notice) && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="pointer-events-none fixed inset-x-0 z-[70] flex justify-center"
-          style={{ bottom: 'calc(var(--nav-reserve) + 16px)' }}
-        >
-          <div
-            className="whitespace-nowrap rounded-full"
-            style={{
-              padding: '10px 16px', fontSize: 12, fontWeight: 700, color: 'var(--text)',
-              background: 'var(--card-deep-a)', border: '1px solid var(--frame-mid)', boxShadow: 'var(--shadow-pop)',
-            }}
-          >
-            {switchingName ? `Loading ${switchingName}…` : notice}
-          </div>
-        </div>
-      )}
+      <StatusToast message={switchingName ? `Loading ${switchingName}…` : notice} />
     </>
   );
 }

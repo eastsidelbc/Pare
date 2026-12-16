@@ -11,7 +11,8 @@
  * The single-compare case = one comparison in the store, so /compare behaves as
  * before (plus a 1-tab indicator). Deep link ?home=&away= still works: it opens (or switches
  * to) that matchup once, then the URL goes back to plain /compare, so the Compare tab returns to
- * the comparison you were on, not the link's (navigation contract rule 3).
+ * the comparison you were on, not the link's (navigation contract rule 3). At the cap (8 tabs) the
+ * link adds nothing and the "Compare is full" toast says why.
  *
  * Shell: `PageShell` fit mode (navigation contract rule 1's one exception, docs/design-system.md
  * §10) — the page is the visible screen (100dvh) and only the comparison panes scroll.
@@ -36,6 +37,9 @@ import ComparePane from '@/components/compare/ComparePane';
 import CompareTabBar from '@/components/compare/CompareTabBar';
 import CompareQuadrants from '@/components/compare/CompareQuadrants';
 import OfflineStatusBanner from '@/components/OfflineStatusBanner';
+import StatusToast from '@/components/ui/StatusToast';
+import { MAX_COMPARISONS_NOTICE } from '@/lib/comparisons/notice';
+import { useTimedNotice } from '@/lib/hooks/useTimedNotice';
 
 /** Stable handler set for one pane (kept identity-constant per comparison id). */
 interface PaneHandlers {
@@ -80,6 +84,7 @@ export default function CompareWorkspace() {
   } = useComparisons();
 
   const activeIndex = Math.max(0, comparisons.findIndex((c) => c.id === activeId));
+  const [notice, showNotice] = useTimedNotice();
 
   // Deterministic defaults (used only to validate/repair invalid selections).
   const defaultTeams = useMemo(() => {
@@ -110,6 +115,7 @@ export default function CompareWorkspace() {
     } else {
       const id = addComparison(a, b); // respects MAX_COMPARISONS (null if capped)
       if (id) setActive(id);
+      else showNotice(MAX_COMPARISONS_NOTICE);
     }
     // Consumed: the store now holds the matchup. Plain /compare is the tab's last screen.
     router.replace('/compare', { scroll: false });
@@ -411,6 +417,7 @@ export default function CompareWorkspace() {
           isLoadingDefense={isLoadingDefense}
         />
       )}
+      <StatusToast message={notice} />
     </PageShell>
   );
 }

@@ -40,6 +40,22 @@ interface LastSession {
 }
 let lastSession: LastSession | null = null;
 
+/**
+ * Set by the first mount. A later mount is a client navigation (a tab return), never the server
+ * or hydration render, so its initial state may read the saved prefs and LastSession right away:
+ * the first frame is the right screen and the spot lands before paint (nav-simplify phase P).
+ */
+let mountedBefore = false;
+
+function firstState() {
+  if (!mountedBefore) return null;
+  const saved = loadMyTeam();
+  const c = lastSession;
+  const cached = saved?.username && saved.userId && c && c.username === saved.username && c.leagueId === saved.leagueId ? c : null;
+  const phase: MyTeamPhase = cached ? 'ready' : saved?.username ? 'boot' : 'entry';
+  return { prefs: saved ?? DEFAULT_MY_TEAM, phase, cached };
+}
+
 export type MyTeamPhase = 'boot' | 'entry' | 'lookup' | 'notfound' | 'noleagues' | 'pickleague' | 'loading' | 'ready' | 'error';
 
 interface MyTeamContextValue {
@@ -74,16 +90,18 @@ function pickLeague(leagues: FantasyLeague[], saved: string | null): string | nu
 }
 
 export function MyTeamProvider({ children }: { children: React.ReactNode }) {
-  const [prefs, setPrefs] = useState<MyTeamState>(DEFAULT_MY_TEAM);
+  // Initial state only: the mount effect below still runs the same lookups / refresh.
+  const [seed] = useState(firstState);
+  const [prefs, setPrefs] = useState<MyTeamState>(seed?.prefs ?? DEFAULT_MY_TEAM);
   const [hydrated, setHydrated] = useState(false);
-  const [phase, setPhase] = useState<MyTeamPhase>('boot');
-  const [leagues, setLeagues] = useState<FantasyLeague[]>([]);
-  const [season, setSeason] = useState<number | null>(null);
-  const [bundle, setBundle] = useState<LeagueBundle | null>(null);
+  const [phase, setPhase] = useState<MyTeamPhase>(seed?.phase ?? 'boot');
+  const [leagues, setLeagues] = useState<FantasyLeague[]>(seed?.cached?.leagues ?? []);
+  const [season, setSeason] = useState<number | null>(seed?.cached?.season ?? null);
+  const [bundle, setBundle] = useState<LeagueBundle | null>(seed?.cached?.bundle ?? null);
   const [switching, setSwitching] = useState<string | null>(null);
   const [lookedUp, setLookedUp] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const loadedAt = useRef(0);
+  const loadedAt = useRef(seed?.cached?.loadedAt ?? 0);
   // Drops responses from superseded requests (fast league switches, unlink mid-load).
   const requestId = useRef(0);
 
@@ -145,6 +163,7 @@ export function MyTeamProvider({ children }: { children: React.ReactNode }) {
 
   // Hydrate from localStorage after mount (server + first client render use defaults).
   useEffect(() => {
+    mountedBefore = true;
     const saved = loadMyTeam();
     if (saved) setPrefs(saved);
     setHydrated(true);

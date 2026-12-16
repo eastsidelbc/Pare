@@ -34,10 +34,10 @@ export default function GameScreen({ gameId }: { gameId: string }) {
   const { lines, state: linesState } = useWeekPropLines(week);
   const stats = useSharedNflStats();
 
-  // Open Compare pane / line card kept for the session (rule 6): they change the page's height, so
-  // Back from a prop needs them as they were for the spot to land on the same rows.
+  // Open Compare pane / line card / "Show all lines" kept for the session (rule 6): they change the
+  // page's height, so Back from a prop needs them as they were for the spot to land on the same rows.
   const [statsOpen, setStatsOpen] = useViewState(`leans:game:${gameId}:stats`, false);
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useViewState(`leans:game:${gameId}:all`, false);
   const [openLine, setOpenLine] = useViewState<LineKind | null>(`leans:game:${gameId}:line`, null);
   const [offMetrics, setOffMetrics] = useState<string[]>(DEFAULT_OFFENSE_METRICS);
   const [defMetrics, setDefMetrics] = useState<string[]>(DEFAULT_DEFENSE_METRICS);
@@ -60,17 +60,16 @@ export default function GameScreen({ gameId }: { gameId: string }) {
   );
 
   const propsState = linesState === 'error' ? 'error' : lines && bundle ? 'ready' : 'loading';
-  // Back from a prop / a tab return: the scroll spot + "Show all lines" come back once the props
-  // and the Market card (above them) have rendered (PageShell's usePlace).
+  // A tab return: the scroll spot comes back once the props and the Market card (above them) have
+  // rendered (PageShell's usePlace). Back from a prop is the browser's own restore.
   const ready = !!matchup && propsState !== 'loading' && marketSettled;
-  const place = { extra: () => ({ showAll }), onRestore: (p: { showAll?: boolean }) => setShowAll(!!p.showAll) };
 
   const title = matchup ? `${matchup.away.abbr} @ ${matchup.home.abbr}` : 'Game';
   const header = <LeansTitleBar title={title} sub={week != null ? `Week ${week}` : undefined} />;
 
   if (!matchup) {
     return (
-      <LeansShell header={header} ready={ready} place={place}>
+      <LeansShell header={header} ready={ready}>
         <div className="flex flex-col px-3" style={{ gap: 8, paddingTop: 8 }}>
           {status === 'loading' ? (
             <MatchupCardSkeleton />
@@ -89,7 +88,7 @@ export default function GameScreen({ gameId }: { gameId: string }) {
   }
 
   return (
-    <LeansShell header={header} ready={ready} place={place}>
+    <LeansShell header={header} ready={ready}>
       <GameView
         market={market}
         matchup={matchup}

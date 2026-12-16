@@ -104,7 +104,7 @@ export default function ChecksWeeks({ checks, name, opp, initialView = 'his' }: 
     <section data-checks-weeks aria-label="Week by week" className="flex flex-col" style={{ gap: 6 }}>
       <div className="flex items-center justify-between" style={{ gap: 8 }}>
         <h2 style={{ ...LABEL11, margin: 0 }}>Week by week</h2>
-        {def && <ViewToggle id="leans-checks-weeks" label="Whose weeks" options={options} value={shown} onChange={setView} />}
+        {def && <ViewToggle label="Whose weeks" options={options} value={shown} onChange={setView} />}
       </div>
       {shown === 'his' ? (
         <div role="table" aria-label={`${name} week by week`} data-view="his" data-dense={dense ? 'yes' : undefined} style={WHY_BOX}>

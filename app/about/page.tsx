@@ -48,12 +48,6 @@ export default function AboutPage() {
               Privacy Policy
             </Link>
           </p>
-          {/* TEMPORARY (bottom-bar audit 05): remove with app/debug/viewport. */}
-          <p>
-            <Link href="/debug/viewport" className="site-footer-link underline underline-offset-2" style={{ fontSize: 'inherit' }}>
-              Screen-fit test (temporary)
-            </Link>
-          </p>
         </section>
       </div>
     </PageShell>

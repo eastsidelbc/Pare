@@ -11,8 +11,9 @@
  * after the week loaded still show up.
  *
  * Owns:
- *  • a CONTIGUOUS window of loaded weeks (`weeks[min..max]`), lazy-extended as
- *    you scroll (append/prepend) or jumped (reset far, extend adjacent);
+ *  • a CONTIGUOUS window of loaded weeks (`weeks[min..max]`), extended down as
+ *    you scroll (append), up by the "↑ Week N−1" tap row (`loadEarlierWeek`),
+ *    or jumped (reset far, extend adjacent);
  *  • the active (in-view) week that drives the header label;
  *  • the shared NFL stats (fetched once here for every inline compare peek);
  *  • the single-open accordion id, and which cards have their matchup notes opened (`notesOpen`);
@@ -32,7 +33,8 @@
  *  so both are in state at first paint. The viewport starts at week N via
  *  pendingScrollWeek — ScheduleScreen snaps there instantly before the browser
  *  paints, so the user sees the current week and can scroll UP to week N-1
- *  without first needing to scroll down to create scroll room.
+ *  without first needing to scroll down to create scroll room. Above N-1 sits
+ *  the tap row; earlier weeks load only when it's tapped (nav-simplify D2).
  */
 
 'use client';
@@ -108,8 +110,12 @@ export interface ScheduleContextValue {
   setActiveWeek: (w: number) => void;
   /** Load the next week (max+1) at the bottom of the window. */
   appendWeek: () => void;
-  /** Load the previous week (min-1) at the top of the window. */
-  prependWeek: () => void;
+  /**
+   * Tap row: add week min-1 at the top of the window once its data is in (no skeleton, so
+   * nothing above the row ever changes height). Resolves when added (or nothing to add);
+   * rejects when the fetch fails, so the row can offer a retry.
+   */
+  loadEarlierWeek: () => Promise<void>;
   /** Go to a week: extend if adjacent, reset the window if far. */
   jumpToWeek: (w: number) => void;
   /** Merge live scoreboard data into the window (by matchup id). */
@@ -262,7 +268,7 @@ export function ScheduleProvider({
 
   /**
    * Add week `target` at one end of the window. Already loaded ahead → real cards at once;
-   * else a skeleton entry now (so a prepend can anchor the scroll) and the data when it lands.
+   * else a skeleton entry now (so a jump has a section to scroll to) and the data when it lands.
    */
   const extend = useCallback(
     (target: number, loadingRef: { current: boolean }, setEdge: (w: number) => void) => {
@@ -295,12 +301,34 @@ export function ScheduleProvider({
     extend(target, loadingBottomRef, setMax);
   }, [extend]);
 
+  /** A jump to week min-1 (chip / picker): skeleton at once, so the jump has a target. */
   const prependWeek = useCallback(() => {
     if (loadingTopRef.current) return;
     const target = minRef.current - 1;
     if (target < MIN_WEEK) return;
     extend(target, loadingTopRef, setMin);
   }, [extend]);
+
+  const loadEarlierWeek = useCallback(async () => {
+    const target = minRef.current - 1;
+    if (target < MIN_WEEK || loadingTopRef.current) return;
+    // Loaded ahead (the usual case) → added in this same tap, no loading state.
+    const ready = ahead.take(target);
+    if (ready) {
+      setWeeks((prev) => ({ ...prev, [target]: entryFrom(target, ready) }));
+      setMin(target);
+      return;
+    }
+    loadingTopRef.current = true;
+    try {
+      const week = await ahead.load(target);
+      if (minRef.current - 1 !== target) return; // the window was reset / moved meanwhile
+      setWeeks((prev) => ({ ...prev, [target]: entryFrom(target, week) }));
+      setMin(target);
+    } finally {
+      loadingTopRef.current = false;
+    }
+  }, [ahead, entryFrom]);
 
   const resetTo = useCallback((w: number) => {
     loadingTopRef.current = false;
@@ -323,8 +351,8 @@ export function ScheduleProvider({
   }, [ahead, entryFrom]);
 
   // Keep the weeks just past each end loading ahead, in the background once the screen is idle:
-  // two below (scrolling down is the common way), one above. Schedule data is small and the
-  // server caches it for 5 min.
+  // two below (scrolling down is the common way), one above (the tap row's week, so a tap adds it
+  // at once). Schedule data is small and the server caches it for 5 min.
   useEffect(() => {
     const run = () => {
       ahead.prefetch(max + 1);
@@ -526,7 +554,7 @@ export function ScheduleProvider({
       clearPendingScroll,
       setActiveWeek,
       appendWeek,
-      prependWeek,
+      loadEarlierWeek,
       jumpToWeek,
       patchLiveMatchups,
     }),
@@ -546,7 +574,7 @@ export function ScheduleProvider({
       pendingScrollWeek,
       clearPendingScroll,
       appendWeek,
-      prependWeek,
+      loadEarlierWeek,
       jumpToWeek,
       patchLiveMatchups,
     ],

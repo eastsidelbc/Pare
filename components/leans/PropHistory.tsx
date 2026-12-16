@@ -78,7 +78,7 @@ export default function PropHistory({ his, defense, name, opp, position, stat, s
     <section data-prop-history aria-label="Week by week" className="flex flex-col" style={{ gap: 6 }}>
       <div className="flex items-center justify-between" style={{ gap: 8 }}>
         <div style={bigLabel ? LABEL11 : LABEL9}>Week by week</div>
-        <ViewToggle id="leans-prop-history" label="Whose weeks" options={options} value={view} onChange={setView} />
+        <ViewToggle label="Whose weeks" options={options} value={view} onChange={setView} />
       </div>
       {view === 'his' ? (
         <div role="table" aria-label={`${name} week by week`} data-view="his" style={WHY_BOX}>

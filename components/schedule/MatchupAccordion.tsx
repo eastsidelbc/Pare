@@ -10,7 +10,8 @@
  *
  * "Open full" promotes the draft into the workspace: dedupe to an existing tab
  * for the same pair (setActive) or addComparison (respecting the cap), carry the
- * inline edits, then navigate to /compare.
+ * inline edits, then navigate to /compare. At the cap (8 tabs) it stays on Home and shows the
+ * "Compare is full" toast instead of a navigation that does nothing.
  *
  * Entrance: cards fade up only in Home's first paint of the session (AUDIT C5, design-system
  * §9.8 "play on change, then settle"). A return to Home, or a week loaded ahead as you scroll,
@@ -27,6 +28,9 @@ import MatchupCard from './MatchupCard';
 import PostGameBox from './PostGameBox';
 import ComparePane from '@/components/compare/ComparePane';
 import { useComparisons } from '@/components/ComparisonsProvider';
+import StatusToast from '@/components/ui/StatusToast';
+import { MAX_COMPARISONS_NOTICE } from '@/lib/comparisons/notice';
+import { useTimedNotice } from '@/lib/hooks/useTimedNotice';
 import { DEFAULT_OFFENSE_METRICS, DEFAULT_DEFENSE_METRICS } from '@/lib/metricsConfig';
 import type { TeamData } from '@/lib/useNflStats';
 import { type Matchup } from '@/lib/schedule';
@@ -73,6 +77,7 @@ export default function MatchupAccordion({
   // Read once at mount: only cards in Home's first paint of the session fade up.
   const [intro] = useState(() => introOpen);
   const { comparisons, addComparison, setActive, updateComparison } = useComparisons();
+  const [notice, showNotice] = useTimedNotice();
 
   // Ephemeral local draft (NOT in the store) seeded from the matchup.
   const [draftA, setDraftA] = useState(matchup.away.name);
@@ -120,9 +125,13 @@ export default function MatchupAccordion({
       }
     }
 
-    if (id) setActive(id);
+    if (!id) {
+      showNotice(MAX_COMPARISONS_NOTICE);
+      return;
+    }
+    setActive(id);
     router.push('/compare');
-  }, [comparisons, draftA, draftB, offMetrics, defMetrics, addComparison, updateComparison, setActive, router]);
+  }, [comparisons, draftA, draftB, offMetrics, defMetrics, addComparison, updateComparison, setActive, router, showNotice]);
 
   return (
     <motion.div
@@ -200,6 +209,8 @@ export default function MatchupAccordion({
           </motion.div>
         )}
       </AnimatePresence>
+
+      <StatusToast message={notice} />
     </motion.div>
   );
 }

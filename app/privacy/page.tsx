@@ -16,7 +16,7 @@ import PageTitle from '@/components/navigation/PageTitle';
 export const metadata = { title: 'Privacy Policy · Pare' };
 
 /** Bump when the policy text changes (and on first deploy). */
-const EFFECTIVE_DATE = 'December 15, 2026';
+const EFFECTIVE_DATE = 'December 16, 2026';
 const SUPPORT_EMAIL = 'support@pare.gg';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -71,10 +71,9 @@ export default function PrivacyPage() {
               <code>pare:myteam</code> (if you use the Fantasy tab: your Sleeper username, your Sleeper user and
               league IDs, and your Season / Last 4 choice), <code>pare:leans-tap-hint:v1</code> (only that you
               closed the &quot;Tap any row&quot; tip on a Leans prop page) and <code>pare:leans-market-tip:v1</code>{' '}
-              (only that you closed the Market explainer on a Leans prop page). While a tab is open, Pare also keeps
-              where you scrolled on each screen in that tab&apos;s session storage (<code>pare:place:v1:</code>
-              plus the page address), so Back and the bottom tabs return you to the same spot; the browser clears it
-              when the tab closes.
+              (only that you closed the Market explainer on a Leans prop page). Where you scrolled on each screen is
+              kept only in the open page&apos;s memory, so the bottom tabs return you to the same spot; nothing about
+              it is saved, and it is gone when you close or reload the page.
               Prop lines come from our server&apos;s sports data, and the old <code>pare:leans-props:v1</code> entry
               (prop lines you used to type) is deleted from your device the next time you open Leans. Pare sets no
               cookies of its own.

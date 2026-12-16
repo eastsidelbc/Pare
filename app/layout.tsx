@@ -109,21 +109,6 @@ export default async function RootLayout({
             paint from the user agent (lib/platform.ts) — no server headers(), so
             pages stay static / ISR. CSS hides web-only chrome off it. */}
         <script dangerouslySetInnerHTML={{ __html: IN_APP_SCRIPT }} />
-        {/* Authoritative viewport height for standalone PWAs: iOS can report
-            100dvh taller than the real usable area, clipping the bottom of the
-            fixed app shell. Drive it from window.innerHeight instead. */}
-        <script dangerouslySetInnerHTML={{
-          __html: `
-            (function () {
-              var setH = function () {
-                document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px');
-              };
-              setH();
-              window.addEventListener('resize', setH);
-              window.addEventListener('orientationchange', setH);
-            })();
-          `,
-        }} />
         <script dangerouslySetInnerHTML={{
           __html: `
             // Register Service Worker for PWA functionality (gated by env flag)

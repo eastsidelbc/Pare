@@ -16,6 +16,8 @@
  * Phase 7: Compare on PageShell's fit mode (the window never scrolls, the panes do and run behind
  * the pill), a deep link is consumed so the tab returns to the comparison you were on, tap Compare
  * → the panes to the top, any pane's scroll pauses the ambient effects (phone and iPad).
+ * Nav-simplify P: every frame of a tab return is on the spot (no flash of the top), and browser
+ * Back from a Leans game lands on the list's spot with its data kept.
  */
 import { expect, test, type Page } from '@playwright/test';
 import { mockApi, seedLinked } from './fixtures/myteam';
@@ -81,6 +83,14 @@ test.describe('Standings on document scroll', () => {
     expect(overflowY).toBe('visible');
     const tall = await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight);
     expect(tall).toBe(true);
+    // No locked body, no rollout gate: the document scrolls and bounces natively (rule 10).
+    const root = await page.evaluate(() => ({
+      body: getComputedStyle(document.body).overflowY,
+      // null where the engine has no overscroll-behavior (Playwright's WebKit build on Windows).
+      bounce: CSS.supports('overscroll-behavior-y', 'auto') ? getComputedStyle(document.documentElement).overscrollBehaviorY : null,
+    }));
+    expect(root.body).not.toBe('hidden');
+    if (root.bounce !== null) expect(root.bounce).toBe('auto');
 
     await page.evaluate(() => window.scrollTo(0, 400));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
@@ -184,7 +194,8 @@ test('nothing fixed spans the bottom edge (Safari can run the page behind its to
 test.describe('Pushed screens on PageShell (phase 2)', () => {
   for (const path of ['/about', '/privacy', '/teams', '/no-such-page']) {
     test(`${path}: the window scrolls, sticky header with Back, Home lit in the nav`, async ({ page }) => {
-      await page.setViewportSize({ width: page.viewportSize()?.width ?? 393, height: 400 });
+      // 320 tall: About (the shortest, one paragraph less since phase 10) still runs past the screen.
+      await page.setViewportSize({ width: page.viewportSize()?.width ?? 393, height: 320 });
       await page.goto(path);
       await expect(page.getByRole('button', { name: 'Back' })).toBeVisible();
       await expect(nav(page).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
@@ -697,6 +708,37 @@ test.describe('Home on document scroll (phase 6)', () => {
       return divider.getBoundingClientRect().top - strip.getBoundingClientRect().bottom;
     }, week);
 
+  /** The "↑ Week N−1" tap row (nav-simplify H). */
+  const earlierRow = (page: Page) => page.locator('button[data-earlier-week]');
+  /** The tap row's top minus the week strip's bottom (px). */
+  const earlierRowGap = (page: Page) =>
+    page.evaluate(() => {
+      const row = document.querySelector('button[data-earlier-week]');
+      const strip = document.querySelector('.week-strip-row');
+      if (!row || !strip) return -999;
+      return row.getBoundingClientRect().top - strip.getBoundingClientRect().bottom;
+    });
+  /** Samples window.scrollY + the tap row's top every frame until stopped. */
+  const startRowSampling = (page: Page) =>
+    page.evaluate(() => {
+      const w = window as unknown as { __rows: { y: number; top: number | null }[]; __rowsOn: boolean };
+      w.__rows = [];
+      w.__rowsOn = true;
+      const tick = () => {
+        if (!w.__rowsOn) return;
+        const row = document.querySelector('button[data-earlier-week]');
+        w.__rows.push({ y: window.scrollY, top: row ? row.getBoundingClientRect().top : null });
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  const stopRowSampling = (page: Page) =>
+    page.evaluate(() => {
+      const w = window as unknown as { __rows: { y: number; top: number | null }[]; __rowsOn: boolean };
+      w.__rowsOn = false;
+      return w.__rows;
+    });
+
   /** Taps a header control where a finger would (Playwright's click() first scrolls it "into view"). */
   async function tapAt(page: Page, loc: ReturnType<Page['locator']>) {
     const box = await loc.boundingBox();
@@ -805,11 +847,101 @@ test.describe('Home on document scroll (phase 6)', () => {
     const first = Number(await page.locator('section[data-week]').first().getAttribute('data-week'));
     expect(await atBottom(page)).toBeGreaterThan(100);
     await homeTab(page).click();
-    // The top of the list: the first week's divider just below the strip. (Once there, the week
-    // above may be added and the scroll anchored, so the same games stay on screen.)
-    await expect.poll(() => dividerGap(page, first)).toBeGreaterThanOrEqual(0);
-    expect(await dividerGap(page, first)).toBeLessThan(40);
+    // The top of the list: the "↑ Week N−1" row just below the strip (week 1 first: its divider).
+    // Nothing is added on the way up any more (nav-simplify D2), so the scroll ends at 0.
+    await expect.poll(() => scrollY(page)).toBe(0);
+    if (first > 1) {
+      expect(await earlierRowGap(page)).toBeGreaterThanOrEqual(0);
+      expect(await earlierRowGap(page)).toBeLessThan(40);
+    } else {
+      expect(await dividerGap(page, first)).toBeLessThan(40);
+    }
+    expect(Number(await page.locator('section[data-week]').first().getAttribute('data-week'))).toBe(first);
     await expect(page).toHaveURL(/\/$/);
+  });
+
+  // Nav-simplify H (D2, Kobe 2026-12-16): earlier weeks load from a "↑ Week N−1" tap row at the
+  // top of the list, not on scroll-up with the scroll anchored. The week goes in UNDER the row,
+  // so the row (and everything above it) stays put: no scroll correction, Safari included.
+  test('the "↑ Week N−1" row: a tap adds that week under it, the row names the week before, nothing jumps', async ({ page }) => {
+    await shortScreen(page);
+    await openHome(page);
+    const first = Number(await page.locator('section[data-week]').first().getAttribute('data-week'));
+    test.skip(first <= 1, 'week 1 is loaded: no earlier week');
+    await expect(earlierRow(page)).toHaveAccessibleName(`Show Week ${first - 1}`);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForTimeout(200);
+    expect(await earlierRowGap(page)).toBeGreaterThanOrEqual(0);
+    expect(await earlierRowGap(page)).toBeLessThan(40);
+    const rowTop = await earlierRow(page).evaluate((el) => el.getBoundingClientRect().top);
+    await startRowSampling(page);
+    await tapAt(page, earlierRow(page));
+
+    const added = page.locator(`section[data-week="${first - 1}"]`);
+    await expect(added).toHaveCount(1);
+    if (first - 1 > 1) await expect(earlierRow(page)).toHaveAccessibleName(`Show Week ${first - 2}`);
+    else await expect(earlierRow(page)).toHaveCount(0);
+    // Added under the row (or in its place, once week 1 is in), above the week that was first;
+    // real cards (loaded ahead, or loaded before it's added).
+    const addedTop = await added.evaluate((el) => el.getBoundingClientRect().top);
+    const oldTop = await page.locator(`section[data-week="${first}"]`).evaluate((el) => el.getBoundingClientRect().top);
+    expect(addedTop).toBeGreaterThanOrEqual(rowTop - 1);
+    if (first - 1 > 1) expect(addedTop).toBeGreaterThanOrEqual(rowTop + 44 - 1);
+    expect(oldTop).toBeGreaterThan(addedTop);
+    expect(await added.locator('.skeleton').count()).toBe(0);
+    // Every frame from the tap on: the window at 0, the row where the finger was.
+    const samples = await stopRowSampling(page);
+    expect(samples.length).toBeGreaterThan(0);
+    for (const s of samples) {
+      expect(s.y).toBe(0);
+      if (s.top !== null) expect(Math.abs(s.top - rowTop)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('the row shows loading in place, an error offers a retry, and the retry adds the week', async ({ page }) => {
+    await shortScreen(page);
+    await openHome(page);
+    const first = Number(await page.locator('section[data-week]').first().getAttribute('data-week'));
+    test.skip(first < 3, 'needs two earlier weeks');
+    // The second earlier week fails, then answers slowly (it isn't loaded ahead, so the row waits).
+    const target = first - 2;
+    let mode: 'fail' | 'slow' = 'fail';
+    await page.route(new RegExp(`/api/schedule\\?week=${target}$`), async (route) => {
+      if (mode === 'fail') return route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"upstream"}' });
+      await new Promise((r) => setTimeout(r, 1500));
+      return route.continue();
+    });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await tapAt(page, earlierRow(page)); // week first-1 (loaded ahead / fetched normally)
+    await expect(page.locator(`section[data-week="${first - 1}"]`)).toHaveCount(1);
+    await expect(earlierRow(page)).toHaveAccessibleName(`Show Week ${target}`);
+
+    await tapAt(page, earlierRow(page));
+    await expect(earlierRow(page)).toHaveText(`Week ${target} didn’t load · Retry`);
+    await expect(page.locator(`section[data-week="${target}"]`)).toHaveCount(0);
+
+    mode = 'slow';
+    const before = await earlierRow(page).boundingBox();
+    await tapAt(page, earlierRow(page));
+    await expect(earlierRow(page)).toHaveAttribute('aria-busy', 'true');
+    await expect(earlierRow(page)).toHaveText(`Loading Week ${target}…`);
+    const loading = await earlierRow(page).boundingBox();
+    expect(loading?.y).toBe(before?.y);
+    expect(loading?.height).toBe(44);
+    await expect(page.locator(`section[data-week="${target}"]`)).toHaveCount(1, { timeout: 15_000 });
+    if (target > 1) await expect(earlierRow(page)).toHaveAccessibleName(`Show Week ${target - 1}`);
+    else await expect(earlierRow(page)).toHaveCount(0);
+  });
+
+  test('no row once week 1 is the first week loaded', async ({ page }) => {
+    await shortScreen(page);
+    await openHome(page);
+    const chip = page.getByRole('group', { name: 'Weeks' }).getByRole('button', { name: /^Week 1\b/ });
+    await chip.evaluate((el) => el.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' }));
+    await tapAt(page, chip);
+    await expect(page.locator('section[data-week="1"]')).toHaveCount(1);
+    await expect(page.locator('section[data-week]').first()).toHaveAttribute('data-week', '1');
+    await expect(earlierRow(page)).toHaveCount(0);
   });
 
   test('neighbor weeks load ahead: a fast scroll to the end finds real cards, no skeletons', async ({ page }) => {
@@ -905,12 +1037,18 @@ test.describe('Compare fits the screen (phase 7)', () => {
         y: window.scrollY,
         doc: document.documentElement.scrollHeight,
         vh: window.innerHeight,
-        docScroll: document.querySelector('.doc-scroll') !== null,
+        docScroll: document.querySelector('[data-shell="document"]') !== null,
+        fit: document.querySelector('[data-shell="fit"]') !== null,
+        // null where the engine has no overscroll-behavior (Playwright's WebKit build on Windows).
+        bounce: CSS.supports('overscroll-behavior-y', 'none') ? getComputedStyle(document.documentElement).overscrollBehaviorY : null,
       };
     });
     expect(m.y).toBe(0);
     expect(m.doc).toBeLessThanOrEqual(m.vh + 1);
     expect(m.docScroll).toBe(false);
+    expect(m.fit).toBe(true);
+    // The frame doesn't bounce; only the panes scroll (app/globals.css fit-mode rule).
+    if (m.bounce !== null) expect(m.bounce).toBe('none');
     expect((await page.locator('header').first().boundingBox())?.y).toBe(0);
     const bottom = await pane(page).evaluate((el) => el.getBoundingClientRect().bottom);
     expect(Math.abs(bottom - m.vh)).toBeLessThanOrEqual(1);
@@ -989,5 +1127,188 @@ test.describe('Compare fits the screen (phase 7)', () => {
     test.skip(fx === 'no scroll', 'pane too short to scroll');
     expect(fx).toBe('paused');
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.fx ?? null)).toBeNull();
+  });
+});
+
+test.describe('Tab returns land on the spot before paint (nav-simplify P)', () => {
+  // Same method as docs/plans/2026-12-16-nav-simplify/flash-probe.cjs: sample window.scrollY every
+  // frame from the tap on; every frame on the new screen must be on the spot (±40px). Before phase P
+  // Next jumped to the top first and usePlace restored after paint: 1–2 frames at the top.
+  const tab = (page: Page, name: string) => nav(page).getByRole('link', { name, exact: true });
+
+  test.beforeEach(async ({ page }) => {
+    // A returning visitor: no first-launch picker over Home.
+    await page.addInitScript(() => {
+      window.localStorage.setItem('pare:favorites', JSON.stringify({ version: 1, teams: [], pin: true, glow: true, onboarded: true }));
+    });
+  });
+
+  /** Scrolls to `y` (or as far as the page goes); skips when the page is too short to tell. */
+  async function scrollTo(page: Page, y: number) {
+    await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+    await page.waitForTimeout(300);
+    const at = await scrollY(page);
+    test.skip(at < 150, 'page too short to scroll');
+    return at;
+  }
+
+  /** Runs `act` (the return) and checks every sampled frame on the screen it lands on. */
+  async function expectEveryFrameOnSpot(page: Page, target: number, url: RegExp, act: () => Promise<void>) {
+    await page.evaluate(() => {
+      const w = window as unknown as { __spot: { y: number; path: string }[]; __spotOn: boolean };
+      w.__spot = [];
+      w.__spotOn = true;
+      const tick = () => {
+        w.__spot.push({ y: Math.round(window.scrollY), path: location.pathname });
+        if (w.__spotOn) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await act();
+    await expect(page).toHaveURL(url);
+    await page.waitForTimeout(800);
+    const frames = await page.evaluate(() => {
+      const w = window as unknown as { __spot: { y: number; path: string }[]; __spotOn: boolean };
+      w.__spotOn = false;
+      return w.__spot;
+    });
+    const path = frames[frames.length - 1]?.path;
+    const landed = frames.filter((f) => f.path === path);
+    expect(landed.length).toBeGreaterThan(5);
+    expect(landed.filter((f) => Math.abs(f.y - target) > 40).map((f) => f.y), `target ${target}`).toEqual([]);
+  }
+
+  test('Leaders (via Home)', async ({ page }) => {
+    await page.goto('/leaderboards');
+    await expect(page.getByRole('navigation', { name: 'Jump to section' })).toBeVisible();
+    const y = await scrollTo(page, 2500);
+    await tab(page, 'Home').click();
+    await expect(page).toHaveURL(/\/$/);
+    await page.waitForTimeout(500);
+    await expectEveryFrameOnSpot(page, y, /\/leaderboards$/, () => tab(page, 'Leaders').click());
+  });
+
+  test('Leans (via Leaders)', async ({ page }) => {
+    await page.goto('/leans');
+    await expect(page.locator('.leans-frame-card, [data-tier], [data-board-note], :text("No games this week")').first()).toBeVisible();
+    await expect(page.locator('[data-carousel-skeleton]')).toHaveCount(0);
+    const y = await scrollTo(page, 1200);
+    await tab(page, 'Leaders').click();
+    await expect(page).toHaveURL(/\/leaderboards$/);
+    await page.waitForTimeout(500);
+    await expectEveryFrameOnSpot(page, y, /\/leans$/, () => tab(page, 'Leans').click());
+  });
+
+  test('Home (via Leaders)', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('section[data-week] button[aria-expanded]').first()).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--header-h'))).not.toBe('');
+    await page.waitForTimeout(500); // the first visit's snap to this week
+    const y = await scrollTo(page, 1500);
+    await tab(page, 'Leaders').click();
+    await expect(page).toHaveURL(/\/leaderboards$/);
+    await page.waitForTimeout(500);
+    await expectEveryFrameOnSpot(page, y, /\/$/, () => tab(page, 'Home').click());
+  });
+
+  test('Fantasy (via Home, no username)', async ({ page }) => {
+    await shortScreen(page);
+    await page.goto('/myteam');
+    await expect(page.locator('[data-state="onboarding-entry"]')).toBeVisible();
+    const y = await scrollTo(page, 300);
+    await tab(page, 'Home').click();
+    await expect(page).toHaveURL(/\/$/);
+    await page.waitForTimeout(500);
+    await expectEveryFrameOnSpot(page, y, /\/myteam$/, () => tab(page, 'Fantasy').click());
+  });
+
+  test('Leans list → game → browser Back: on the spot, data kept', async ({ page }) => {
+    await page.goto('/leans');
+    const cards = page.locator('.leans-frame-card');
+    await expect(page.locator('.leans-frame-card, [data-tier], [data-board-note], :text("No games this week")').first()).toBeVisible();
+    await expect(page.locator('[data-carousel-skeleton]')).toHaveCount(0);
+    test.skip((await cards.count()) < 3, 'too few games this week');
+    const y = await scrollTo(page, 900);
+    await page.locator('a[href^="/leans/"]').first().evaluate((el: HTMLElement) => el.click());
+    await expect(page).toHaveURL(/\/leans\/./);
+    await page.waitForTimeout(1000);
+    await expectEveryFrameOnSpot(page, y, /\/leans$/, async () => { await page.goBack(); });
+    await expect(page.locator('[data-carousel-skeleton]')).toHaveCount(0);
+    await expect(cards.first()).toBeVisible();
+  });
+});
+
+/**
+ * Nav-simplify A: one always-mounted outline per control, moved by a CSS transition. These guard the
+ * cases the old unmount handoff never had to: the first paint, a resize, and reduced motion.
+ */
+test.describe('ActivePill (one pill per control)', () => {
+  const STANDINGS = '[aria-label="Standings view"]';
+  /** Largest gap (px) between a control's outline and its active item, on any edge. */
+  const outlineGap = (page: Page, control: string, activeItem: string) =>
+    page.evaluate(
+      ([c, a]) => {
+        const pill = document.querySelector(`${c} > span.pointer-events-none.absolute`);
+        const item = document.querySelector(`${c} > ${a}`);
+        if (!pill || !item) return Infinity; // not hydrated yet
+        const p = pill.getBoundingClientRect();
+        const i = item.getBoundingClientRect();
+        return Math.max(Math.abs(p.left - i.left), Math.abs(p.top - i.top), Math.abs(p.width - i.width), Math.abs(p.height - i.height));
+      },
+      [control, activeItem],
+    );
+
+  test('first paint: the outline shows on the active item, never slides in from the corner', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __firstPaint: number[] };
+      w.__firstPaint = [];
+      const controls: [string, string][] = [
+        ['nav[aria-label="Primary"]', '[aria-current="page"]'],
+        ['[aria-label="Standings view"]', '[aria-pressed="true"]'],
+      ];
+      const tick = () => {
+        for (const [c, a] of controls) {
+          const pill = document.querySelector<HTMLElement>(`${c} > span.pointer-events-none.absolute`);
+          const item = document.querySelector(`${c} > ${a}`);
+          if (!pill || !item || getComputedStyle(pill).visibility !== 'visible') continue;
+          const p = pill.getBoundingClientRect();
+          const i = item.getBoundingClientRect();
+          // Left + top only: a late web font can change a width for one sampled (not painted) frame.
+          w.__firstPaint.push(Math.max(Math.abs(p.left - i.left), Math.abs(p.top - i.top)));
+        }
+        if (performance.now() < 4000) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await openStandings(page);
+    await page.waitForTimeout(1500);
+    const gaps = await page.evaluate(() => (window as unknown as { __firstPaint: number[] }).__firstPaint);
+    expect(gaps.length).toBeGreaterThan(10);
+    expect(Math.max(...gaps)).toBeLessThan(1);
+  });
+
+  test('the control growing (font load, rotation) re-places the outline on its item', async ({ page }) => {
+    await openStandings(page);
+    await expect.poll(() => outlineGap(page, STANDINGS, '[aria-pressed="true"]')).toBeLessThan(1);
+    // Widen the active item → the capsule grows → the outline follows without a tap.
+    await page.locator(`${STANDINGS} > [aria-pressed="true"]`).evaluate((el: HTMLElement) => {
+      el.style.paddingInline = '24px';
+    });
+    await expect.poll(() => outlineGap(page, STANDINGS, '[aria-pressed="true"]')).toBeLessThan(1);
+  });
+
+  test('reduced motion: a switch puts the outline on the new item at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openStandings(page);
+    await expect.poll(() => outlineGap(page, STANDINGS, '[aria-pressed="true"]')).toBeLessThan(1);
+    const gap = await page.evaluate(async (c) => {
+      const conf = [...document.querySelectorAll<HTMLElement>(`${c} > button`)].find((b) => b.textContent?.includes('Conf'))!;
+      conf.click();
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const p = document.querySelector(`${c} > span.pointer-events-none.absolute`)!.getBoundingClientRect();
+      const i = conf.getBoundingClientRect();
+      return Math.max(Math.abs(p.left - i.left), Math.abs(p.width - i.width));
+    }, STANDINGS);
+    expect(gap).toBeLessThan(1);
   });
 });
