@@ -1,4 +1,5 @@
 // Measures "top flash then jump" on tab returns at pare.gg. Read-only.
+/* eslint-disable @typescript-eslint/no-require-imports -- plain Node script, run with `node` */
 const pw = require(require('path').resolve(process.cwd(), 'node_modules/playwright'));
 const BASE = process.env.BASE || 'https://pare.gg';
 const engine = process.argv[2] || 'chromium';

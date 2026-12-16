@@ -5,6 +5,9 @@
  * window), shared by every Leans screen in the session: list → game → prop →
  * back never refetches. A failed fetch is not cached (the next mount retries). An open tab
  * re-asks for the bundle when you come back to it after that window (props grade game by game).
+ *
+ * The last loaded value per key is also kept (any age), and each hook starts from it, so a
+ * tab return or Back renders full data on its first frame; a stale copy refreshes behind it.
  * Only team abbreviations, event ids and week numbers go over the wire — no user data.
  */
 
@@ -25,18 +28,32 @@ interface Entry<T> {
   promise: Promise<T>;
 }
 
+/** The last value a key loaded, and when (kept past the TTL: it's what a return shows first). */
+export interface Kept<T> {
+  at: number;
+  value: T;
+}
+
 function memo<T>() {
   const map = new Map<string, Entry<T>>();
-  return (key: string, load: () => Promise<T>): Promise<T> => {
+  const kept = new Map<string, Kept<T>>();
+  const get = (key: string, load: () => Promise<T>): Promise<T> => {
     const hit = map.get(key);
     if (hit && Date.now() - hit.at < LEAN_CONFIG.data.cacheTtlMs) return hit.promise;
-    const promise = load().catch((err: unknown) => {
-      map.delete(key);
-      throw err;
-    });
+    const promise = load().then(
+      (value) => {
+        kept.set(key, { at: Date.now(), value });
+        return value;
+      },
+      (err: unknown) => {
+        map.delete(key);
+        throw err;
+      },
+    );
     map.set(key, { at: Date.now(), promise });
     return promise;
   };
+  return { get, peek: (key: string): Kept<T> | undefined => kept.get(key) };
 }
 
 const bundles = memo<LeansBundle>();
@@ -57,26 +74,35 @@ export function teamsKey(teams: readonly string[]): string {
 
 export function fetchLeansBundle(teams: readonly string[]): Promise<LeansBundle> {
   const key = teamsKey(teams);
-  return bundles(key, async () => hydrateBundle(await json<LeansBundle>(`/api/leans/data?teams=${encodeURIComponent(key)}`)));
+  return bundles.get(key, async () => hydrateBundle(await json<LeansBundle>(`/api/leans/data?teams=${encodeURIComponent(key)}`)));
 }
 
 export function fetchWeekMatchups(week: number): Promise<Matchup[]> {
-  return weeks(String(week), async () => reviveMatchups((await json<{ matchups: SerializedMatchup[] }>(`/api/schedule?week=${week}`)).matchups));
+  return weeks.get(String(week), async () => reviveMatchups((await json<{ matchups: SerializedMatchup[] }>(`/api/schedule?week=${week}`)).matchups));
 }
 
 export function fetchGameMarket(eventId: string): Promise<GameMarket | null> {
-  return markets(eventId, () => json<GameMarket | null>(`/api/leans/market?event=${encodeURIComponent(eventId)}`));
+  return markets.get(eventId, () => json<GameMarket | null>(`/api/leans/market?event=${encodeURIComponent(eventId)}`));
 }
+
+/** Kept copies (lib/leans/client.ts header): what a hook shows on its first render. */
+export const peekLeansBundle = (teams: readonly string[]) => bundles.peek(teamsKey(teams));
+export const peekGameMarket = (eventId: string) => markets.peek(eventId);
+export const peekWeekPropLines = (week: number) => propWeeks.peek(String(week));
+export const peekWeekMatchups = (week: number) => weeks.peek(String(week));
 
 /** Market facts for one game (lib/leans/market.ts); null while loading, on failure, or with no ESPN event. */
 /** The game's market facts + whether the request has settled (loaded or failed). */
 export function useGameMarketLoad(eventId: string | null): { market: GameMarket | null; settled: boolean } {
-  const [loaded, setLoaded] = useState<{ id: string; market: GameMarket | null } | null>(null);
+  const [loaded, setLoaded] = useState<{ id: string; market: GameMarket | null } | null>(() => {
+    const kept = eventId ? peekGameMarket(eventId) : undefined;
+    return eventId && kept ? { id: eventId, market: kept.value } : null;
+  });
   useEffect(() => {
     if (!eventId) return;
     let alive = true;
     fetchGameMarket(eventId)
-      .then((market) => alive && setLoaded({ id: eventId, market }))
+      .then((market) => alive && setLoaded((prev) => (prev?.id === eventId && prev.market === market ? prev : { id: eventId, market })))
       .catch(() => alive && setLoaded({ id: eventId, market: null }));
     return () => {
       alive = false;
@@ -91,18 +117,21 @@ export function useGameMarket(eventId: string | null): GameMarket | null {
 }
 
 export function fetchWeekPropLines(week: number): Promise<Record<string, GamePropLine[]>> {
-  return propWeeks(String(week), async () => (await json<{ games: Record<string, GamePropLine[]> }>(`/api/leans/props?week=${week}`)).games);
+  return propWeeks.get(String(week), async () => (await json<{ games: Record<string, GamePropLine[]> }>(`/api/leans/props?week=${week}`)).games);
 }
 
 /** The book's prop lines for every game of a week, keyed by Matchup id. */
 export function useWeekPropLines(week: number | null): { lines: Record<string, GamePropLine[]> | null; state: LoadState } {
-  const [loaded, setLoaded] = useState<{ week: number; lines: Record<string, GamePropLine[]> } | null>(null);
+  const [loaded, setLoaded] = useState<{ week: number; lines: Record<string, GamePropLine[]> } | null>(() => {
+    const kept = week != null ? peekWeekPropLines(week) : undefined;
+    return week != null && kept ? { week, lines: kept.value } : null;
+  });
   const [failed, setFailed] = useState<number | null>(null);
   useEffect(() => {
     if (week == null) return;
     let alive = true;
     fetchWeekPropLines(week)
-      .then((lines) => alive && setLoaded({ week, lines }))
+      .then((lines) => alive && setLoaded((prev) => (prev?.week === week && prev.lines === lines ? prev : { week, lines })))
       .catch(() => alive && setFailed(week));
     return () => {
       alive = false;
@@ -132,17 +161,21 @@ export function propsLoadState(s: { gamesStatus: 'loading' | 'ready' | 'empty'; 
  */
 export function useLeansBundle(teams: readonly string[]): { bundle: LeansBundle | null; state: LoadState } {
   const key = teamsKey(teams);
-  const [loaded, setLoaded] = useState<{ key: string; bundle: LeansBundle } | null>(null);
+  const [first] = useState(() => {
+    const kept = bundles.peek(key);
+    return kept ? { loaded: { key, bundle: kept.value }, at: kept.at } : null;
+  });
+  const [loaded, setLoaded] = useState<{ key: string; bundle: LeansBundle } | null>(first?.loaded ?? null);
   const [failedKey, setFailedKey] = useState<string | null>(null);
   const [round, setRound] = useState(0);
-  const loadedAt = useRef(Date.now());
+  const loadedAt = useRef(first?.at ?? Date.now());
   useEffect(() => {
     let alive = true;
     fetchLeansBundle(key ? key.split(',') : [])
       .then((bundle) => {
         if (!alive) return;
-        loadedAt.current = Date.now();
-        setLoaded({ key, bundle });
+        loadedAt.current = bundles.peek(key)?.at ?? Date.now();
+        setLoaded((prev) => (prev?.key === key && prev.bundle === bundle ? prev : { key, bundle }));
       })
       .catch(() => alive && setFailedKey(key));
     return () => {

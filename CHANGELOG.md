@@ -57,6 +57,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   - See: `docs/devnotes/2026-11-26-nav-ios26-position.md`.
 
 ### Fixed
+- **Leans tab return lands on your spot at once** (2026-12-16, branch `feat/nav-k-kept-data`) — coming back to Leans no longer shows the top of the page for ~0.4–0.7 s before jumping to where you were: the games, prop lines and lean data already in memory show on the first frame (was 4–5 frames, now 1; the last frame goes in the next phase). Same data freshness, no extra requests.
+  - See: `docs/devnotes/2026-12-16-nav-k-kept-data.md`.
 - **Nav pill slides sideways again; review fixes for the new navigation** (2026-12-16, branch `fix/native-scroll-review`). The bottom nav's gold outline no longer jumps up and down when a tab switch moves the page; it slides, and so do the header capsules' outlines. Tabbing with a keyboard and opening Home's Weeks picker no longer scroll the page. Tapping Leans on a prop brings back the Props view, not Games. A prop or player screen keeps its open rows when you come back to the tab.
   - See: `docs/devnotes/2026-12-16-native-scroll-review-fixes.md`.
 - **Safari: the page now runs behind Safari's toolbar, with the nav pill floating above it** (2026-12-15, branch `fix/floating-nav-pill`) — the bottom nav pill is pinned on its own instead of inside an invisible full-width bar on the bottom edge, which made iOS 26 Safari paint a solid strip under its toolbar. On pages that scroll the page itself (Standings today; the rest as the native-scroll plan moves them) the screen now fills to the bottom edge in Safari, like apple.com. The `?nonav=1` / `?navfloat=1` test switches are removed.
