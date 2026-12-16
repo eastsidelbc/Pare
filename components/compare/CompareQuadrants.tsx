@@ -128,6 +128,7 @@ export default function CompareQuadrants({
               <div
                 key={p}
                 data-scroll-pane
+                data-pane-key={`page-${p}`}
                 className="h-full shrink-0 overflow-y-auto"
                 style={{ width: width || '100%', touchAction: 'pan-y', overscrollBehavior: 'contain' }}
               >

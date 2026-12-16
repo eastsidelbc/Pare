@@ -32,6 +32,13 @@ describe('place storage', () => {
     expect(readPlace(s, '/leans/2026-w14-LAR-SF')).toEqual({ top: 1200, left: 312, showAll: true });
     expect(readPlace(s, '/about')).toBeNull();
   });
+  it('Compare: each pane’s spot rides along by pane key; junk pane values are dropped', () => {
+    const s = memory();
+    savePlace(s, '/compare', { top: 0, left: 0, panes: { 'cmp-1': 420, 'page-0': 0, bad: Number.NaN } });
+    expect(readPlace(s, '/compare')).toEqual({ top: 0, left: 0, panes: { 'cmp-1': 420 } });
+    s.setItem(placeKey('/compare'), JSON.stringify({ top: 0, left: 0, panes: { a: 'x', b: 12, c: -4 } }));
+    expect(readPlace(s, '/compare')).toEqual({ top: 0, left: 0, panes: { b: 12 } });
+  });
   it('Leans Games and Props keep separate spots (one entry per view URL, phase 5)', () => {
     const s = memory();
     savePlace(s, '/leans', { top: 900, left: 168 });

@@ -39,6 +39,39 @@ const atBottom = (page: Page) =>
     return window.scrollY;
   });
 
+/** The gold outline (ActivePill) inside a control. */
+const NAV_PILL = 'nav[aria-label="Primary"] span.pointer-events-none.absolute';
+const pillIn = (label: string) => `[aria-label="${label}"] span.pointer-events-none.absolute`;
+
+/** Records the outline's top + left every frame until stopped (survives client navigations). */
+const startPillSampling = (page: Page, selector: string) =>
+  page.evaluate((sel) => {
+    const w = window as unknown as { __pill: { top: number; left: number }[]; __pillOn: boolean };
+    w.__pill = [];
+    w.__pillOn = true;
+    const tick = () => {
+      document.querySelectorAll(sel).forEach((el) => {
+        const r = el.getBoundingClientRect();
+        w.__pill.push({ top: r.top, left: r.left });
+      });
+      if (w.__pillOn) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }, selector);
+const stopPillSampling = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { __pill: { top: number; left: number }[]; __pillOn: boolean };
+    w.__pillOn = false;
+    return w.__pill;
+  });
+/** The outline stayed on its row and slid there (passed through spots between the two items). */
+function expectSideways(samples: { top: number; left: number }[]) {
+  expect(samples.length).toBeGreaterThan(10);
+  const tops = samples.map((s) => s.top);
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
+  expect(new Set(samples.map((s) => Math.round(s.left))).size).toBeGreaterThan(3);
+}
+
 test.describe('Standings on document scroll', () => {
   test('the window scrolls, not an inner box; the header stays on screen', async ({ page }) => {
     await shortScreen(page);
@@ -69,6 +102,19 @@ test.describe('Standings on document scroll', () => {
     expect(lastBottom).toBeLessThanOrEqual(navTop);
   });
 
+  test('keyboard focus on a header control doesn’t move the page', async ({ page }) => {
+    // Review Strong 1: the root's scroll-padding-top made Chromium scroll the window up on each Tab
+    // into the sticky header. Jump targets clear the header with their own scroll-margin-top.
+    await shortScreen(page);
+    await openStandings(page);
+    const y = await atBottom(page);
+    expect(y).toBeGreaterThan(100);
+    await page.getByRole('button', { name: 'Back' }).focus();
+    await page.getByRole('group', { name: 'Standings view' }).getByRole('button', { name: 'Conf' }).focus();
+    await page.waitForTimeout(200);
+    expect(await scrollY(page)).toBe(y);
+  });
+
   test('switching the view goes back to the top', async ({ page }) => {
     await shortScreen(page);
     await openStandings(page);
@@ -76,6 +122,21 @@ test.describe('Standings on document scroll', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     await page.getByRole('group', { name: 'Standings view' }).getByRole('button', { name: 'Conf' }).click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test('the view capsule’s outline slides sideways while the switch scrolls the window to the top', async ({ page }) => {
+    await shortScreen(page);
+    await openStandings(page);
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(0);
+    const conf = page.getByRole('group', { name: 'Standings view' }).getByRole('button', { name: 'Conf' });
+    const box = await conf.boundingBox();
+    if (!box) throw new Error('no box');
+    await startPillSampling(page, pillIn('Standings view'));
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); // a finger tap, no scroll-into-view
+    await expect.poll(() => scrollY(page)).toBe(0);
+    await page.waitForTimeout(900);
+    expectSideways(await stopPillSampling(page));
   });
 
   test('Back from Home returns Home; Back on a shared link goes Home, never out of Pare', async ({ page }) => {
@@ -203,6 +264,30 @@ test.describe('Tab bar rules (phase 2)', () => {
     await expect(page).toHaveURL(/\/standings$/);
     await expect(page.getByRole('group', { name: 'Standings view' })).toBeVisible();
     expect(await scrollY(page)).toBe(0);
+  });
+
+  test('the gold outline slides sideways only, even when the switch changes the window scroll', async ({ page }) => {
+    // Kobe on device: the outline jumped up and down on a switch to Home. The nav is fixed, so a
+    // scroll change between the two screens must not read as a vertical move.
+    await shortScreen(page);
+    await openStandings(page);
+    expect(await atBottom(page)).toBeGreaterThan(100);
+    await page.waitForTimeout(300); // the spot is saved once scrolling settles
+
+    // Scrolled screen (Standings, Home tab) → Compare (the window at 0).
+    await startPillSampling(page, NAV_PILL);
+    await nav(page).getByRole('link', { name: 'Compare' }).click();
+    await expect(page).toHaveURL(/\/compare/);
+    await page.waitForTimeout(900);
+    expectSideways(await stopPillSampling(page));
+
+    // And back: Home → Standings, its spot restored (the window scrolls down again).
+    await startPillSampling(page, NAV_PILL);
+    await nav(page).getByRole('link', { name: 'Home' }).click();
+    await expect(page).toHaveURL(/\/standings$/);
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(100);
+    await page.waitForTimeout(900);
+    expectSideways(await stopPillSampling(page));
   });
 
   test('the nav pill is glass: see-through tint + blur', async ({ page }) => {
@@ -523,6 +608,60 @@ test.describe('Leans on document scroll (phase 5)', () => {
     await page.getByRole('button', { name: 'Back' }).click();
     await expect(page).toHaveURL(/\/leans\?view=props$/);
   });
+
+  test('Back on a game the Leans tab reopened goes up to the list, not to the other tab', async ({ page }) => {
+    // Kobe's call (2026-12-15 review): each tab has its own stack, like iOS.
+    await openLeans(page);
+    test.skip((await cards(page).count()) < 1, 'no games this week');
+    await cards(page).first().click();
+    await expect(page).toHaveURL(/\/leans\/\d{4}-w/);
+    await nav(page).getByRole('link', { name: 'Leaders' }).click();
+    await expect(page).toHaveURL(/\/leaderboards$/);
+    await leansTab(page).click();
+    await expect(page).toHaveURL(/\/leans\/\d{4}-w/);
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page).toHaveURL(/\/leans$/);
+    await expect(leansTab(page)).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('a prop screen keeps its open rows on a tab return (so the spot lands on the same rows)', async ({ page }) => {
+    // Review Strong 4: the rows lived in plain useState and came back closed.
+    await openLeans(page, '/leans?view=props');
+    const row = page.locator('[data-tier] a[data-rank]').first();
+    test.skip((await row.count()) === 0, 'no leaning props this week');
+    await row.click();
+    await expect(page).toHaveURL(/\/leans\/prop\//);
+    const propPath = new URL(page.url()).pathname;
+    const toggles = page.locator('main [data-expand] > button[aria-expanded]');
+    await expect(toggles.first()).toBeVisible();
+    const n = await toggles.count();
+    for (let i = 0; i < n; i++) {
+      await toggles.nth(i).click();
+      await expect(toggles.nth(i)).toHaveAttribute('aria-expanded', 'true');
+    }
+    await viaCompare(page, new RegExp(`${propPath}$`));
+    await expect(toggles).toHaveCount(n);
+    for (let i = 0; i < n; i++) await expect(toggles.nth(i)).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('Games → Props → a prop → tap Leans → back on Props, not Games', async ({ page }) => {
+    // Review Strong 3: the view switch only replaces the query, so the tab's first screen kept
+    // its Games URL and the tap landed there.
+    await openLeans(page);
+    const box = await toggle(page, 'Props').boundingBox();
+    if (!box) throw new Error('no box');
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page).toHaveURL(/\/leans\?view=props$/);
+    const row = page.locator('[data-tier] a[data-rank]').first();
+    await expect(page.locator('[data-tier], [data-board-note]').first()).toBeVisible();
+    test.skip((await row.count()) === 0, 'no leaning props this week');
+    await row.click();
+    await expect(page).toHaveURL(/\/leans\/prop\//);
+    await expect(leansTab(page)).toHaveAttribute('href', '/leans?view=props');
+    await leansTab(page).click();
+    await expect(page).toHaveURL(/\/leans\?view=props$/);
+    await expect(toggle(page, 'Props')).toHaveAttribute('aria-pressed', 'true');
+  });
 });
 
 test.describe('Home on document scroll (phase 6)', () => {
@@ -701,6 +840,33 @@ test.describe('Home on document scroll (phase 6)', () => {
     await expect.poll(() => dividerGap(page, first)).toBeGreaterThanOrEqual(0);
     expect(await dividerGap(page, first)).toBeLessThan(40);
   });
+
+  test('opening the Weeks picker scrolls only the list to the current week, never the page', async ({ page }) => {
+    // Review Strong 2: scrollIntoView on the current week also scrolled the window.
+    await shortScreen(page);
+    await openHome(page);
+    // Down, then a little up: the week strip (hidden on the way down) shows again.
+    await page.evaluate(() => window.scrollBy({ top: 400, behavior: 'instant' }));
+    await page.waitForTimeout(150);
+    await page.evaluate(() => window.scrollBy({ top: -100, behavior: 'instant' }));
+    const strip = page.locator('.week-strip-row');
+    await expect(strip).toHaveAttribute('data-hidden', 'false');
+    await page.waitForTimeout(400);
+    const y = await scrollY(page);
+    await tapAt(page, strip.locator('button[aria-haspopup="listbox"]'));
+    const list = page.getByRole('listbox', { name: 'Choose a week' });
+    await expect(list).toBeVisible();
+    await page.waitForTimeout(200);
+    expect(await scrollY(page)).toBe(y);
+    const inView = await list.evaluate((el) => {
+      const cur = el.querySelector('[aria-selected="true"]');
+      if (!cur) return false;
+      const a = el.getBoundingClientRect();
+      const b = cur.getBoundingClientRect();
+      return b.top >= a.top && b.bottom <= a.bottom;
+    });
+    expect(inView).toBe(true);
+  });
 });
 
 test.describe('Compare fits the screen (phase 7)', () => {
@@ -774,6 +940,29 @@ test.describe('Compare fits the screen (phase 7)', () => {
     await expect(pane(page)).toBeVisible();
     await page.waitForTimeout(300); // past the store's persist debounce
     expect(await activePair(page)).toBe(phone ? 'Buffalo Bills / Baltimore Ravens' : 'Kansas City Chiefs / Detroit Lions');
+  });
+
+  test('no back chevron: Compare is a tab, the nav is the way out', async ({ page }) => {
+    await openCompare(page);
+    await expect(page.locator('header').first().getByRole('link')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Back to schedule' })).toHaveCount(0);
+  });
+
+  test('another tab and back → each pane at its spot', async ({ page }) => {
+    await shortScreen(page);
+    await openCompare(page);
+    await expect.poll(() => pane(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(100);
+    const spot = await pane(page).evaluate((el) => {
+      el.scrollTop = Math.round((el.scrollHeight - el.clientHeight) * 0.6);
+      return el.scrollTop;
+    });
+    await page.waitForTimeout(300); // the spot is saved once scrolling settles
+    await nav(page).getByRole('link', { name: 'Leaders' }).click();
+    await expect(page).toHaveURL(/\/leaderboards$/);
+    await compareTab(page).click();
+    await expect(page).toHaveURL(/\/compare$/);
+    await expect.poll(() => pane(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(spot - 5);
+    expect(await pane(page).evaluate((el) => el.scrollTop)).toBeLessThan(spot + 5);
   });
 
   test('tapping Compare while on Compare scrolls the panes to the top', async ({ page }) => {

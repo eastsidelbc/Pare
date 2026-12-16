@@ -44,11 +44,11 @@ export function LeansShell({
 }
 
 /** Pushed-screen title row: ‹ back · "{title} · {sub}" centred. */
-export function LeansTitleBar({ title, sub, backHref = '/leans' }: { title: string; sub?: string; backHref?: string }) {
+export function LeansTitleBar({ title, sub, backHref }: { title: string; sub?: string; backHref?: string }) {
   return (
     <div className="mx-auto grid h-11 w-full max-w-[600px] items-center" style={{ gridTemplateColumns: '44px 1fr 44px', padding: '0 6px' }}>
-      {/* Came from inside the app → real Back (keeps the list's scroll + filter); straight from
-          a shared link → the list, never out of Pare. */}
+      {/* Came from a Leans screen → real Back (keeps the list's scroll + filter); from another
+          tab or a shared link → up: `backHref`, else the list in its last view. */}
       <BackButton fallbackHref={backHref} />
       <h1 className="truncate text-center" style={{ fontSize: 13, fontWeight: 800, letterSpacing: '0.02em', color: 'var(--text)' }}>
         {title}

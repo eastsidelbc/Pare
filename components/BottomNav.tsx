@@ -30,9 +30,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CalendarDays, GitCompareArrows, Scale, Shirt, Trophy, type LucideIcon } from 'lucide-react';
 import ActivePill from '@/components/ui/ActivePill';
-import { currentUrl, recordEntryUrl } from '@/lib/navigation/back';
+import { arrivals, currentUrl } from '@/lib/navigation/back';
 import { markReturn } from '@/lib/navigation/place';
-import { TAB_ROOTS, tabForPath, tabMemory, tabTapAction, type TabId } from '@/lib/navigation/tabs';
+import { tabForPath, tabMemory, tabTapAction, type TabId } from '@/lib/navigation/tabs';
 import { GlassLabel, glassColor, GLASS_COLOR_TRANSITION } from '@/components/ui/glassControl';
 
 interface NavItem {
@@ -55,16 +55,23 @@ const plainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey
 export default function BottomNav() {
   const pathname = usePathname() ?? '/';
   const activeTab = tabForPath(pathname);
-  // Mounted once in the root layout: the first URL of this visit, for every BackButton.
-  useEffect(recordEntryUrl, []);
-  // Each screen you land on becomes its tab's last screen (contract rule 3).
-  useEffect(() => tabMemory.remember(currentUrl()), [pathname]);
+  // Mounted once in the root layout. Each screen you land on becomes its tab's last screen
+  // (contract rule 3), and BackButton learns where it came from (rule 4).
+  useEffect(() => {
+    tabMemory.remember(currentUrl());
+    arrivals.arrive(currentUrl());
+  }, [pathname]);
+  // A view switch only replaces the query (Leans Games ⇄ Props), so the screen's URL is read
+  // again on every tap, before the tap navigates (capture phase runs before React's handlers).
+  useEffect(() => {
+    const onTapAnywhere = () => tabMemory.remember(currentUrl());
+    document.addEventListener('click', onTapAnywhere, true);
+    return () => document.removeEventListener('click', onTapAnywhere, true);
+  }, []);
 
   /** Contract rule 3. 'switch' and 'root' are the Link's own navigation; 'top' stays put. */
   const onTap = (e: MouseEvent, tab: TabId, href: string) => {
     if (!plainClick(e)) return;
-    // The query may have changed since we landed here (a view switch): remember it as it is now.
-    tabMemory.remember(currentUrl());
     const action = tabTapAction(tab, pathname);
     if (action === 'switch' || action === 'root') {
       // Back to that tab's last screen, or down to the tab's first screen: both at their spot.
@@ -106,8 +113,8 @@ export default function BottomNav() {
       >
         {ITEMS.map((item) => {
           const active = item.tab === activeTab;
-          // The tab you're on → its first screen; another tab → its last screen.
-          const href = active ? TAB_ROOTS[item.tab] : tabMemory.target(item.tab);
+          // The tab you're on → its first screen (in its last view); another tab → its last screen.
+          const href = active ? tabMemory.root(item.tab) : tabMemory.target(item.tab);
           const color = glassColor(active);
           const Icon = item.icon;
           return (

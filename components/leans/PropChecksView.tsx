@@ -25,6 +25,7 @@ import { allowsText } from '@/lib/leans/copy';
 import type { EvaluatedProp } from '@/lib/leans/evaluate';
 import { HINT_KEY, readFlag, writeFlag } from '@/lib/leans/placeMemory';
 import { browserStore } from '@/lib/navigation/place';
+import { useViewState } from '@/lib/navigation/viewState';
 import type { InfoText, MarketCardData, PropChecks } from '@/lib/leans/propChecks';
 import type { WeatherFact } from '@/lib/leans/weather';
 import ChecksCharts from './ChecksCharts';
@@ -136,9 +137,10 @@ export interface PropChecksViewProps {
 
 export default function PropChecksView({ e, checks, market = null, weather = null, loading, top = null, below = null, hint }: PropChecksViewProps) {
   const [info, setInfo] = useState<InfoText | null>(null);
-  const [tierOpen, setTierOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [howOpen, setHowOpen] = useState(false);
+  // Kept for the session: open rows change the page's height (a tab return lands on the same rows).
+  const [tierOpen, setTierOpen] = useViewState(`leans:prop:${e.prop.id}:tier`, false);
+  const [moreOpen, setMoreOpen] = useViewState(`leans:prop:${e.prop.id}:more`, false);
+  const [howOpen, setHowOpen] = useViewState(`leans:prop:${e.prop.id}:how`, false);
   const [hintShown, dismissHint] = useHint();
   const showHint = hint ?? hintShown;
   const { prop } = e;
@@ -221,7 +223,7 @@ export default function PropChecksView({ e, checks, market = null, weather = nul
         </div>
       )}
 
-      <ExpandRow id="fantasy-tier" title="Fantasy matchup tier" note={TIER_TAG} open={tierOpen} onToggle={() => setTierOpen((v) => !v)}>
+      <ExpandRow id="fantasy-tier" title="Fantasy matchup tier" note={TIER_TAG} open={tierOpen} onToggle={() => setTierOpen(!tierOpen)}>
         <div className="flex flex-col" style={{ ...CARD, gap: 8 }}>
           <TierBars rating={e.rating} note={allowsText(prop.opp, prop.position, e.rating, e.ratingOf)} />
           <p style={NOTE}>
@@ -231,7 +233,7 @@ export default function PropChecksView({ e, checks, market = null, weather = nul
         </div>
       </ExpandRow>
       {checks && checks.more.length > 0 && (
-        <ExpandRow id="more-stats" title="More stats" open={moreOpen} onToggle={() => setMoreOpen((v) => !v)}>
+        <ExpandRow id="more-stats" title="More stats" open={moreOpen} onToggle={() => setMoreOpen(!moreOpen)}>
           <div className="flex flex-col" style={CARD}>
             <CheckStack>
               {checks.more.map((r, i) => (
@@ -242,7 +244,7 @@ export default function PropChecksView({ e, checks, market = null, weather = nul
         </ExpandRow>
       )}
       {below}
-      <ExpandRow id="how-pare" title="How Pare makes a lean" open={howOpen} onToggle={() => setHowOpen((v) => !v)}>
+      <ExpandRow id="how-pare" title="How Pare makes a lean" open={howOpen} onToggle={() => setHowOpen(!howOpen)}>
         <p style={{ ...CARD, ...NOTE }}>
           Pare checks the line three ways: his last 4 games, his whole season, and how many points this defense gives up to his position. It shows a lean only
           when all three point the same way — otherwise “No lean”. Fewer than 4 games played: “Not enough games yet”. The rows above are info only: they

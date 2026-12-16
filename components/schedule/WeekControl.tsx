@@ -38,6 +38,7 @@ export default function WeekControl({ activeWeek, onStep, onJump }: WeekControlP
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const activeItemRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const atMin = activeWeek <= MIN_WEEK;
   const atMax = activeWeek >= MAX_WEEK;
@@ -59,9 +60,13 @@ export default function WeekControl({ activeWeek, onStep, onJump }: WeekControlP
     };
   }, [open]);
 
-  // When opening, bring the current week into view in the menu.
+  // When opening, center the current week in the menu. Scrolls the list only: scrollIntoView
+  // would also scroll the window (the page jumped under the open menu).
   useEffect(() => {
-    if (open) activeItemRef.current?.scrollIntoView({ block: 'center' });
+    const list = listRef.current;
+    const item = activeItemRef.current;
+    if (!open || !list || !item) return;
+    list.scrollTop = item.offsetTop - (list.clientHeight - item.offsetHeight) / 2;
   }, [open]);
 
   const pick = (w: number) => {
@@ -125,6 +130,7 @@ export default function WeekControl({ activeWeek, onStep, onJump }: WeekControlP
 
       {open && (
         <div
+          ref={listRef}
           role="listbox"
           aria-label="Choose a week"
           className="absolute right-0 z-50 overflow-y-auto"

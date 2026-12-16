@@ -169,9 +169,8 @@ function WeekSectionImpl({
       ref={(el) => registerSection(entry.week, el)}
       data-week={entry.week}
       className="pt-2"
-      // Jumps land the divider just below the week strip, which overlays the top of the page
-      // under the sticky header (the root's scroll-padding-top clears the header itself).
-      style={{ scrollMarginTop: WEEK_STRIP_H }}
+      // Jumps land the divider just below the sticky header and the week strip under it.
+      style={{ scrollMarginTop: `calc(var(--header-h, 0px) + ${WEEK_STRIP_H}px)` }}
     >
       <WeekDivider week={entry.week} />
 

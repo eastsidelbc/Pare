@@ -19,6 +19,7 @@ import type { LeaderBoard, LeaderRow } from '@/lib/leaders';
 import LeaderCard from './LeaderCard';
 import CardGrid from '@/components/ui/CardGrid';
 import ActivePill from '@/components/ui/ActivePill';
+import { BELOW_HEADER } from './currentSection';
 import { GlassLabel, glassCapsule } from '@/components/ui/glassControl';
 import { LEADER_GRID } from './grid';
 import { useViewState } from '@/lib/navigation/viewState';
@@ -58,7 +59,7 @@ export default function FantasyBoards({ boards, label, id }: { boards: LeaderBoa
   }, [boards, mode, minGames]);
 
   return (
-    <section id={id} className="mb-4" style={{ scrollMarginTop: 8 }}>
+    <section id={id} className="mb-4" style={{ scrollMarginTop: BELOW_HEADER }}>
       <div className="mb-2 mt-1 flex items-center gap-2">
         <span
           className="whitespace-nowrap"

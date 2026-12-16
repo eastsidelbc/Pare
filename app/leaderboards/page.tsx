@@ -9,7 +9,7 @@
  * stat boards filtered to first-year players; an empty rookie board is hidden, and
  * the whole Rookies block hides if none have data.
  * Header: "H1 · Inline" + a glass jump capsule (FAN · OFF · DEF · ST · R) — in-page
- * anchors (they clear the sticky header via `scroll-padding-top`); the current section wears
+ * anchors (each section clears the sticky header with its own `scroll-margin-top`); the current section wears
  * the gold ring (JumpNav).
  */
 
@@ -23,6 +23,7 @@ import PageShell from '@/components/navigation/PageShell';
 import PageTitle from '@/components/navigation/PageTitle';
 import RefreshOnReturn from '@/components/leaderboards/RefreshOnReturn';
 import JumpNav, { type JumpLink } from '@/components/leaderboards/JumpNav';
+import { BELOW_HEADER } from '@/components/leaderboards/currentSection';
 import { SectionLabel } from '@/components/standings/StandingsRow';
 
 // Page ISR window: 5 min. (It was 21600 on paper, but the root layout's 5-min schedule
@@ -88,7 +89,7 @@ export default async function LeaderboardsPage() {
 
         {rookieGroups.length > 0 && (
           // One wrapper = one jump target, so "R" stays lit through all rookie sections.
-          <div id="lb-rookies" style={{ scrollMarginTop: 8 }}>
+          <div id="lb-rookies" style={{ scrollMarginTop: BELOW_HEADER }}>
             <RookiesDivider season={season} />
             {rookieGroups.map(({ key, label, boards: rb }) => (
               <BoardSection key={key} label={label} boards={rb} />
@@ -103,7 +104,7 @@ export default async function LeaderboardsPage() {
 function BoardSection({ label, boards, id }: { label: string; boards: LeaderBoard[]; id?: string }) {
   if (boards.length === 0) return null;
   return (
-    <section id={id} className="mb-4" style={{ scrollMarginTop: 8 }}>
+    <section id={id} className="mb-4" style={{ scrollMarginTop: BELOW_HEADER }}>
       <SectionLabel>{label}</SectionLabel>
       <CardGrid {...LEADER_GRID}>
         {boards.map((board) => (

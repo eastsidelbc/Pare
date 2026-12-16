@@ -2,8 +2,9 @@
  * usePlace — a screen on document scroll keeps its spot (navigation contract rule 5,
  * docs/design-system.md §10). Used by `PageShell`, so every moved page gets it.
  *
- *   while you scroll    window.scrollY (+ a `[data-carousel-scroller]`'s scrollLeft, + `extra`)
- *                       saved per URL in sessionStorage (debounced, flushed on leave)
+ *   while you scroll    window.scrollY (+ a `[data-carousel-scroller]`'s scrollLeft, + each
+ *                       `[data-pane-key]` pane's scrollTop on Compare, + `extra`) saved per URL
+ *                       in sessionStorage (debounced, flushed on leave)
  *   return to that URL  (Back, swipe back, a bottom-nav tap back to the tab's last screen)
  *                       restored ONCE, after `ready` (the screen's data has rendered) — and so
  *                       after Next's own jump to the top, which runs while the screen mounts
@@ -30,6 +31,16 @@ export interface PlaceOptions {
 
 const carousel = () => document.querySelector<HTMLElement>('[data-carousel-scroller]');
 
+/** Fit-screen panes (Compare): `[data-pane-key]` is the pane, or holds its `[data-scroll-pane]`. */
+function panes(): Map<string, HTMLElement> {
+  const out = new Map<string, HTMLElement>();
+  document.querySelectorAll<HTMLElement>('[data-pane-key]').forEach((el) => {
+    const pane = el.matches('[data-scroll-pane]') ? el : el.querySelector<HTMLElement>('[data-scroll-pane]');
+    if (pane && el.dataset.paneKey) out.set(el.dataset.paneKey, pane);
+  });
+  return out;
+}
+
 export function usePlace(ready: boolean, opts: PlaceOptions = {}): void {
   const pending = useRef<PlaceEntry | null>(null);
   const optsRef = useRef(opts);
@@ -39,9 +50,14 @@ export function usePlace(ready: boolean, opts: PlaceOptions = {}): void {
     const store = browserStore('session');
     // Mount: a return to this URL → remember what to restore; else start fresh.
     const url = currentUrl();
+    // Pane spots add up across the visit: a pane unmounted by the pager keeps its last spot.
+    const paneTops: Record<string, number> = {};
     if (consumeReturn(url)) {
       pending.current = readPlace(store, url);
-      if (pending.current) optsRef.current.onRestore?.(pending.current);
+      if (pending.current) {
+        Object.assign(paneTops, pending.current.panes);
+        optsRef.current.onRestore?.(pending.current);
+      }
     } else {
       savePlace(store, url, { top: 0, left: 0 });
     }
@@ -61,7 +77,8 @@ export function usePlace(ready: boolean, opts: PlaceOptions = {}): void {
       if (window.location.pathname !== ownPath) return;
       const at = currentUrl();
       if (latest && latest.url !== at) write();
-      latest = { url: at, entry: { top: window.scrollY, left: carousel()?.scrollLeft ?? 0, ...optsRef.current.extra?.() } };
+      panes().forEach((pane, key) => { paneTops[key] = pane.scrollTop; });
+      latest = { url: at, entry: { top: window.scrollY, left: carousel()?.scrollLeft ?? 0, panes: { ...paneTops }, ...optsRef.current.extra?.() } };
       if (timer) clearTimeout(timer);
       timer = setTimeout(write, SAVE_DELAY_MS);
     };
@@ -83,5 +100,9 @@ export function usePlace(ready: boolean, opts: PlaceOptions = {}): void {
     window.scrollTo({ top: entry.top, behavior: 'instant' });
     const c = carousel();
     if (c) c.scrollLeft = entry.left;
+    const saved = entry.panes ?? {};
+    panes().forEach((pane, key) => {
+      if (saved[key]) pane.scrollTop = saved[key];
+    });
   }, [ready]);
 }

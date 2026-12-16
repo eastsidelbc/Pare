@@ -590,13 +590,14 @@
 
 /* Navigation contract rollout gate (design-system §10, plan docs/plans/2026-12-15-native-scroll.md).
    A page on PageShell (`.doc-scroll`) scrolls the document: body stops clipping (its overflow
-   goes to the viewport, so the window scrolls and Safari's toolbar can shrink), native bounce
-   comes back, and jump targets clear the sticky header. Pages not moved yet keep the locked
-   shell above. CSS-only, so no flash. Removed in the cleanup phase once every page is moved. */
+   goes to the viewport, so the window scrolls and Safari's toolbar can shrink) and native bounce
+   comes back. Pages not moved yet keep the locked shell above. CSS-only, so no flash. Removed in
+   the cleanup phase once every page is moved. No root scroll-padding-top: Chromium then scrolls
+   the window whenever focus lands in the sticky header; jump targets clear the header with their
+   own `scroll-margin-top: calc(var(--header-h) + …)` instead. */
 html:has(.doc-scroll) {
   background: var(--bg-deep);
   overscroll-behavior-y: auto;
-  scroll-padding-top: var(--header-h, 0px);
 }
 html:has(.doc-scroll) body {
   background: var(--bg-deep);

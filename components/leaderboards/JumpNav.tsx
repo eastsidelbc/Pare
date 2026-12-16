@@ -3,7 +3,7 @@
  * "you are here" marker (client).
  *
  * Each link is a plain in-page anchor; the document scrolls (PageShell), and the target lands
- * below the sticky header via `html { scroll-padding-top: var(--header-h) }`.
+ * below the sticky header via its own `scroll-margin-top` (`BELOW_HEADER`).
  * The section you're reading wears the glass-toggle active look shared with the bottom
  * nav (sliding gold pill — `ActivePill` 'leaders-jump' — + gold-bright 700 label), and
  * it follows you as you scroll.

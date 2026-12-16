@@ -1,3 +1,6 @@
+/** A jump target's `scroll-margin-top`: lands it 8px below the sticky header (`--header-h`, PageShell). */
+export const BELOW_HEADER = 'calc(var(--header-h, 0px) + 8px)';
+
 /**
  * Which jump section is "current" (JumpNav's you-are-here), as a pure rule:
  * the last section whose top has reached `band` px under the sticky header's bottom; at the very
