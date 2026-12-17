@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Compare on document scroll · iPad 834 mockups</title>
+<style>
+  :root {
+    --bg-deep: #0a0d14; --hairline: #1b2030; --text: #f1f5f9; --subtext: #94a3b8; --muted: #6b7280;
+    --gold: #d4a843; --gold-bright: #f5c842; --border: #2a3450;
+    --card-deep-a: #151520; --card-deep-mid: #0f121a; --card-deep-b: #121724;
+    --nav-pill-bg: rgba(3, 4, 8, 0.75); --glass-edge: rgba(255, 255, 255, 0.12); --frame-mid: rgba(255,255,255,.15);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; background: #05070b; color: var(--text); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 40px 0 6px; color: var(--gold-bright); }
+  p.lead { color: var(--subtext); max-width: 1000px; margin: 0 0 8px; }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .cap { width: 500px; }               /* 834 × 0.6 */
+  .cap b { display: block; }
+  .cap span { color: var(--subtext); font-size: 12px; }
+  .scale { width: 500px; height: 716px; margin-top: 10px; }
+  .ipad { transform: scale(.6); transform-origin: 0 0; position: relative; width: 834px; height: 1194px; border-radius: 28px;
+          overflow: hidden; background: var(--bg-deep); outline: 14px solid #1d2230; }
+  .status { position: absolute; inset: 0 0 auto 0; height: 24px; z-index: 6; font-size: 13px; font-weight: 600; padding: 4px 24px; background: var(--bg-deep); }
+  .sbar { position: absolute; left: 0; right: 0; top: 24px; z-index: 6; height: 50px; background: rgba(28,30,36,.85); display: flex; align-items: center; justify-content: center; }
+  .sbar .url { width: 46%; height: 34px; border-radius: 10px; background: rgba(255,255,255,.08); display: grid; place-items: center; }
+  .sbar.mini { height: 26px; } .sbar.mini .url { height: 20px; background: none; font-size: 12px; color: var(--subtext); }
+  .hdr { position: absolute; left: 0; right: 0; z-index: 5; height: 40px; background: var(--bg-deep); display: flex; align-items: center; justify-content: center; }
+  .ticker { font-size: 10px; font-weight: 600; color: var(--gold); }
+  .dots { display: flex; gap: 0; align-items: center; }
+  .dots i { width: 44px; height: 44px; display: grid; place-items: center; }
+  .dots i::after { content: ''; height: 7px; width: 7px; border-radius: 4px; background: var(--border); }
+  .dots i.on::after { width: 18px; background: var(--gold); }
+  .viewport { position: absolute; inset: 0; overflow: hidden; }
+  .grid { position: absolute; left: 0; right: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; }
+  .q { border-radius: 20px; border: 1px solid var(--hairline); padding: 6px; background: var(--bg-deep); }
+  .card { padding: 2px; border-radius: 18px; margin-bottom: 6px; }
+  .card > div { border-radius: 16px; background: linear-gradient(90deg, var(--card-deep-a), var(--card-deep-mid) 50%, var(--card-deep-b)); }
+  .hero { height: 44px; display: flex; justify-content: space-between; align-items: center; padding: 0 8px; font-weight: 900; font-size: 16px; }
+  .ph { height: 40px; display: grid; place-items: center; font-size: 10px; font-weight: 800; letter-spacing: .2em; color: var(--subtext); }
+  .stat { height: 40px; border-top: 1px solid var(--hairline); padding: 4px 10px 0; font-size: 13px; font-weight: 700; display: flex; flex-direction: column; }
+  .stat .bar { height: 9px; border-radius: 9px; margin-top: 6px; display: flex; gap: 2px; overflow: hidden; }
+  .add { display: grid; place-items: center; min-height: 160px; border: 1.5px dashed rgba(245,200,66,.35); color: var(--subtext); font-size: 10px; font-weight: 800; letter-spacing: .22em; }
+  .pill { position: absolute; left: 50%; transform: translateX(-50%); width: 320px; height: 58px; border-radius: 999px; z-index: 7; bottom: 20px;
+          background: var(--nav-pill-bg); backdrop-filter: blur(14px); border: 1px solid var(--glass-edge);
+          display: flex; justify-content: space-around; align-items: center; font-size: 11px; color: var(--subtext); }
+  .pill .on { color: var(--gold-bright); }
+  .floatdots { position: absolute; left: 50%; transform: translateX(-50%); bottom: 84px; z-index: 7; border-radius: 999px; background: var(--nav-pill-bg); backdrop-filter: blur(14px); border: 1px solid var(--glass-edge); }
+  .tag { position: absolute; z-index: 9; font-size: 14px; font-weight: 700; padding: 4px 10px; border-radius: 6px; background: #2563eb; color: #fff; }
+  .tag.bad { background: #ef4444; } .tag.ok { background: #16a34a; }
+  table.score { border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+  table.score td, table.score th { border: 1px solid #222a3a; padding: 6px 10px; text-align: left; }
+  table.score th { background: #111827; }
+  .win { color: #22c55e; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Compare on document scroll · iPad Pro 11" portrait (834 × 1194), shown at 60 %</h1>
+<p class="lead">The 2×2 grid keeps its pages of four and the sideways swipe. The window scrolls the whole page of four
+(today a box inside the page does). Question for this round: where do the page dots go, now that the end of the content
+scrolls away? (Today they sit under the grid; they are 7 px tall, below the 44 pt target.)</p>
+
+<h2>Options</h2>
+<div class="row" id="r"></div>
+
+<h2>Scorecard</h2>
+<table class="score">
+  <tr><th></th><th>D1 dots in the header</th><th>D2 dots float over the nav</th><th>D3 dots after the grid</th></tr>
+  <tr><td>Always visible</td><td class="win">yes</td><td class="win">yes</td><td>only at the end</td></tr>
+  <tr><td>44 pt targets</td><td class="win">yes (44 × 44 each)</td><td class="win">yes</td><td class="win">yes</td></tr>
+  <tr><td>Covers stats</td><td class="win">no (header row has room)</td><td>yes, a 44 px capsule over the cards</td><td class="win">no</td></tr>
+  <tr><td>Code</td><td class="win">dots move into the header</td><td>new fixed layer + more nav reserve</td><td class="win">none (in flow)</td></tr>
+  <tr><td>Native analog</td><td>Safari tab overview</td><td>iOS home-screen dots over the dock</td><td>—</td></tr>
+</table>
+<p class="lead" style="margin-top:12px"><b>Recommendation: D1.</b> Always visible, never covers a card, and the header
+already has the empty width. Landscape (1194 wide) is the same header row with more room.</p>
+
+<script>
+const T = [['MIN','DET','#4f2683','#0076b6'],['BUF','KC','#00338d','#e31837'],['SF','SEA','#aa0000','#69be28'],['PHI','DAL','#004c54','#869397']];
+function card(t, n, a, b, seed) {
+  let h = `<div class="card" style="background:linear-gradient(90deg,${a},var(--frame-mid) 50%,${b})"><div><div class="ph">${t}</div>`;
+  for (let i = 0; i < n; i++) { const p = 35 + ((i*37+seed)%30);
+    h += `<div class="stat"><div style="display:flex;justify-content:space-between"><span>${20+(i*7+seed)%15}</span><span>${18+(i*5+seed)%14}</span></div><div class="bar"><div style="width:${p}%;background:${a}"></div><div style="flex:1;background:${b}"></div></div></div>`; }
+  return h + '</div></div>';
+}
+function quad([ta, tb, a, b], i) {
+  return `<div class="q"><div class="hero"><span>${ta}</span><span style="font-size:10px;color:var(--muted)">vs</span><span>${tb}</span></div>${card('OFFENSE', 7, a, b, i)}${card('DEFENSE', 8, a, b, i+3)}</div>`;
+}
+function dots(n = 2, on = 0) { return `<div class="dots">${Array.from({length: n}, (_, i) => `<i class="${i===on?'on':''}"></i>`).join('')}</div>`; }
+function ipad({ opt, scrolled = 0, tags = [] }) {
+  const mini = scrolled > 0;
+  const top = 24 + (mini ? 26 : 50);
+  let s = `<div class="status">9:41</div><div class="sbar ${mini ? 'mini' : ''}"><div class="url">pare.gg</div></div>`;
+  s += `<div class="hdr" style="top:${top}px"><div style="flex:1"></div><div class="ticker">Tap team names to change teams · rank badges for info</div><div style="flex:1;display:flex;justify-content:flex-end;padding-right:8px">${opt === 'D1' ? dots() : ''}</div></div>`;
+  const gridTop = top + 40 - scrolled;
+  const grid = `<div class="grid" style="top:${gridTop}px">${T.map(quad).join('')}</div>`;
+  const gridH = 2 * (44 + 6 + 2*4 + 40*16 + 80 + 12) + 24;   // rough
+  const after = opt === 'D3' ? `<div style="position:absolute;left:0;right:0;top:${gridTop + gridH}px;display:flex;justify-content:center">${dots()}</div>` : '';
+  const float = opt === 'D2' ? `<div class="floatdots">${dots()}</div>` : '';
+  const pill = `<div class="pill"><span>Home</span><span class="on">Compare</span><span>Leans</span><span>Leaders</span><span>Fantasy</span></div>`;
+  const tg = tags.map(([t, y, c='']) => `<div class="tag ${c}" style="left:20px;top:${y}px">${t}</div>`).join('');
+  return `<div class="scale"><div class="ipad"><div class="viewport">${grid}${after}</div>${s}${float}${pill}${tg}</div></div>`;
+}
+function cap(t, sub, html) { return `<div class="cap"><b>${t}</b><span>${sub}</span>${html}</div>`; }
+document.getElementById('r').innerHTML = [
+  cap('D1 · at rest', 'Dots (44 × 44 each) at the right end of the sticky header row.', ipad({ opt: 'D1' })),
+  cap('D1 · scrolled', 'Header sticks; dots stay; Safari\'s top bar shrinks.', ipad({ opt: 'D1', scrolled: 520, tags: [['dots stay', 130, 'ok']] })),
+  cap('D2 · scrolled', 'A glass capsule of dots floats above the nav pill (iOS home-screen style).', ipad({ opt: 'D2', scrolled: 520, tags: [['covers cards', 1000, 'bad']] })),
+  cap('D3 · scrolled to the end', 'Dots after the grid, in the flow — you only see them at the bottom.', ipad({ opt: 'D3', scrolled: 900, tags: [['hidden until the end', 130, 'bad']] })),
+].join('');
+</script>
+</body>
+</html>
