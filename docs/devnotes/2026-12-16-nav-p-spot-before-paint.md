@@ -55,13 +55,13 @@ unmounts on leave) booted in an effect, so `ready` came one render late.
   (old code) the 4 tab-return tests fail on both engines (1–2 wrong frames) and Back passes, so they catch the flash.
 - `flash-probe.cjs` (iPhone 14 Pro size; Chromium at 4× CPU slowdown). "Frames" = frames not on the spot after the tap.
 
-| Return | Before, pare.gg `52cf457` (Chromium / WebKit) | After, local prod build (Chromium / WebKit) |
-|---|---|---|
-| Leaders (via Home) | 1 / 1 | **0 / 0** |
-| Leans (via Leaders) | 1 / 1 | **0 / 0** |
-| Home (via Leaders) | 1 / 1 | **0 / 0** |
-| Fantasy (via Home, no username) | 2 / 2 | **0 / 0** |
-| Leans list, browser Back | 0 / 0 | 0 / 0 (no `popstate` window restore) |
+| Return | Before, pare.gg `52cf457` (Chromium / WebKit) | After, local prod build (Chromium / WebKit) | After, pare.gg `3a40545` (Chromium / WebKit) |
+|---|---|---|---|
+| Leaders (via Home) | 1 / 1 | **0 / 0** | **0 / 0** |
+| Leans (via Leaders) | 1 / 1 | **0 / 0** | **0 / 0** |
+| Home (via Leaders) | 1 / 1 | **0 / 0** | **0 / 0** |
+| Fantasy (via Home, no username) | 2 / 2 | **0 / 0** | **0 / 0** |
+| Leans list, browser Back | 0 / 0 | 0 / 0 (no `popstate` window restore) | 0 / 0 |
 
 - Existing tab-memory / tab-tap / Back / pushed-screen / pane e2e pass unchanged.
 - Seen while testing, not from this change: "Leaders … a jump lands the section below the sticky header" fails often
