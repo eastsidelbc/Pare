@@ -73,6 +73,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   - See: `docs/devnotes/2026-11-26-nav-ios26-position.md`.
 
 ### Fixed
+- **Team menu "Compare … vs…" at 8 tabs shows "Compare is full"** (2026-12-16, branch `fix/nav-followups`) — the Standings team menu no longer opens Compare on some other tab when 8 are open: it stays put and shows the same 2.2 s toast as Home and Compare links. Also: unused CSS moved out, iOS app pages bounce like Safari (swipe back still off; needs an Xcode build).
+  - See: `docs/devnotes/2026-12-16-nav-followups.md`.
 - **"Compare is full" notice at 8 tabs on Home and Compare links** (2026-12-16, branch `feat/nav-simplify-rest`) — with 8 comparisons open, Home's "Open full" no longer jumps to Compare and shows some other tab: it stays on Home and shows "Compare is full (8 tabs) — close one first" for 2.2 s, the same toast My Team uses. A Compare link (`/compare?away=&home=`) at 8 shows the same toast and adds no 9th tab (on a fresh page load it used to point Compare at a tab that didn't exist). One toast for the app (`StatusToast`).
   - See: `docs/devnotes/2026-12-16-nav-n-compare-full.md`.
 - **Every tab return lands on your spot in the first frame** (2026-12-16, branch `feat/nav-simplify-rest`) — tapping back to Home, Leans, Leaders or Fantasy no longer flashes the top of the page for a frame first (was 1 frame, 2 on Fantasy): the bottom nav no longer jumps to the top, and the spot comes back before the screen is drawn. Back is left to the browser (it already landed on the spot). Spots are kept in memory instead of the browser's session storage (Privacy page updated); "Show all lines" on a Leans game stays open for the session like the other cards.

@@ -33,9 +33,13 @@ struct PareWebView: UIViewRepresentable {
         webView.scrollView.backgroundColor = background
         webView.underPageBackgroundColor = background
 
-        // App-shell rule: header/nav stay put, no rubber-band, no swipe-back through tab history.
-        webView.scrollView.bounces = false
-        webView.scrollView.alwaysBounceVertical = false
+        // The page scrolls the document (navigation contract, docs/design-system.md §10), so it
+        // rubber-bands like Safari; the sticky header and fixed nav stay put. Compare (fit screen)
+        // turns its own bounce off in CSS (overscroll-behavior). No horizontal bounce.
+        // Swipe back stays off for now: WebKit's swipe walks browser history across tabs, not the
+        // per-tab stack the header Back button uses (Kobe tries it first, 2026-12-16).
+        webView.scrollView.bounces = true
+        webView.scrollView.alwaysBounceVertical = true
         webView.scrollView.alwaysBounceHorizontal = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.allowsBackForwardNavigationGestures = false

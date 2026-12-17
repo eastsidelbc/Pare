@@ -70,3 +70,21 @@ test('8 tabs open → Home "Open full" shows the toast and stays on Home', async
   expect(new URL(page.url()).pathname).toBe('/');
   await expectStillEight(page);
 });
+
+test('8 tabs open → team quick menu "Compare … vs…" shows the toast and stays put', async ({ page }) => {
+  await seedFull(page);
+  await page.goto('/standings');
+  const picker = page.getByRole('dialog', { name: 'Pick your teams' });
+  if (await picker.isVisible()) await picker.getByRole('button', { name: 'Skip for now' }).click();
+
+  await page.getByRole('group', { name: 'Standings view' }).getByRole('button', { name: 'Splits' }).click();
+  const row = page.getByRole('button', { name: /Open team menu$/ }).first();
+  await expect(row).toBeVisible();
+  await row.click();
+  await page.getByRole('button', { name: /^Compare [A-Z]+ vs/ }).click();
+
+  await expect(toast(page)).toBeVisible();
+  await expect(toast(page)).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe('/standings');
+  await expectStillEight(page);
+});
