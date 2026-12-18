@@ -13,9 +13,6 @@ import { useMemo } from 'react';
 import { TeamData } from './useNflStats';
 import { rankAmong } from './ranking';
 
-/** Dev-only diagnostic logging (stripped from production hot paths). */
-const RANKING_DEBUG = process.env.NODE_ENV !== 'production';
-
 export interface RankingResult {
   rank: number;
   formattedRank: string; // "T-12th", "1st", etc.
@@ -44,23 +41,8 @@ export function useRanking(
   const { higherIsBetter = true, excludeSpecialTeams = true } = options;
 
   return useMemo(() => {
-    // 🔒 TYPE SAFETY: Improved error handling with logging
-    if (!allData || allData.length === 0) {
-      if (RANKING_DEBUG) console.warn(`[useRanking] No data provided for ranking calculation (metric: ${metricKey})`);
-      return null;
-    }
-    
-    if (!metricKey) {
-      if (RANKING_DEBUG) console.warn(`[useRanking] No metric key provided for ranking calculation`);
-      return null;
-    }
-    
-    if (!targetTeamName) {
-      if (RANKING_DEBUG) console.warn(`[useRanking] No target team name provided for ranking calculation (metric: ${metricKey})`);
-      return null;
-    }
-
-    if (RANKING_DEBUG) console.log(`🏆 [USE-RANKING] Computing rank for ${targetTeamName} - ${metricKey}`);
+    // No data / key / team → no rank.
+    if (!allData || allData.length === 0 || !metricKey || !targetTeamName) return null;
 
     // Filter out special teams if requested
     let filteredData = allData;
@@ -70,34 +52,21 @@ export function useRanking(
       );
     }
 
-    if (RANKING_DEBUG) console.log(`🏆 [USE-RANKING] Filtered data: ${filteredData.length} teams`);
-
     // Get the target team's value
     const targetTeam = filteredData.find(team => team.team === targetTeamName);
     if (!targetTeam) {
-      if (RANKING_DEBUG) console.log(`🏆 [USE-RANKING] Target team not found: ${targetTeamName}`);
       return null;
     }
 
     // Get numeric value for the metric
     const targetValue = parseFloat(String(targetTeam[metricKey] || '0'));
     if (isNaN(targetValue)) {
-      if (RANKING_DEBUG) console.log(`🏆 [USE-RANKING] Invalid metric value for ${targetTeamName}: ${targetTeam[metricKey]}`);
       return null;
     }
-
-    if (RANKING_DEBUG) console.log(`🏆 [USE-RANKING] Target value: ${targetValue}`);
 
     // Rank = number of better teams + 1 (shared tie-aware core, lib/ranking.ts)
     const values = filteredData.map(team => parseFloat(String(team[metricKey] || '0')));
     const { rank, formattedRank, isTied, teamsWithSameValue } = rankAmong(targetValue, values, higherIsBetter);
-
-    if (RANKING_DEBUG) console.log(`🏆 [USE-RANKING] Results:`, {
-      rank,
-      isTied,
-      teamsWithSameValue,
-      higherIsBetter
-    });
 
     return {
       rank,

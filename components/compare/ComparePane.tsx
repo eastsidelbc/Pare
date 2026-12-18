@@ -6,12 +6,6 @@
  * teams, metrics, data + change handlers all arrive as props; NO data fetching,
  * store access, or ranking/bar math here.
  *
- * The desktop panel layout (OffensePanel/DefensePanel → TeamDropdown) was
- * retired 2026-10-02: it was a dead branch. `isMobile` is true at every call
- * site — useIsMobile() is <1024px, the phone pager only runs <768px, and the
- * tablet/desktop quadrant grid hardcodes isMobile — so the desktop `else` never
- * executed. Those components moved to /_to-delete.
- *
  * Fixed-position chrome (offline banner, floating metrics button) is rendered
  * by the parent workspace, NOT here, because a Framer Motion transform on the
  * pager track would otherwise capture `position: fixed` descendants.
@@ -25,9 +19,6 @@ import MobileCompareLayout from '@/components/mobile/MobileCompareLayout';
 import BlankComparePicker from '@/components/compare/BlankComparePicker';
 
 export interface ComparePaneProps {
-  /** Retained for call-site compatibility; the desktop layout was retired, so
-   *  every pane now renders mobile regardless of this value. */
-  isMobile: boolean;
   /** Inline (Home accordion) peek: render the compact panels only, no chrome.
    *  Same Compare UI as the full/tab view — this is the "one component, three
    *  places" from VISION.md, not a duplicate. */
@@ -45,10 +36,6 @@ export interface ComparePaneProps {
   selectedOffenseMetrics: string[];
   selectedDefenseMetrics: string[];
   isLoading: boolean;
-  /** Retained for call-site compatibility (were used by the retired desktop
-   *  panels; the mobile layout uses the single `isLoading`). */
-  isLoadingOffense: boolean;
-  isLoadingDefense: boolean;
   onTeamAChange: (team: string) => void;
   /** Blank comparison only: fill both teams from a "This week" pill. */
   onPickMatchup?: (teamA: string, teamB: string) => void;

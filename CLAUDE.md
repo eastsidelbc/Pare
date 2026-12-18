@@ -101,7 +101,7 @@ All live from free public APIs — **no** CSV/PFR layer (removed 2026-10-01). En
 - **Single sources:** team abbr aliasing `lib/teams.ts` (`WSH→WAS`, `JAC→JAX`, `LA→LAR`), stat types `lib/types.ts`, API in-memory backup helper `lib/apiCache.ts`, `cn()` in `lib/utils.ts`.
 - **Card grids:** always `components/ui/CardGrid.tsx` (`auto-fit`, `minCard` floor, `maxCols` cap — Standings 4, Leaders 5). No per-page breakpoints.
 - **Rank badges:** top 5 gold, bottom 5 red, 6–27 slate (`--badge-*` sub-palette is intentional).
-- **Errors:** Next `app/error.tsx` + `app/global-error.tsx` (`ErrorBoundary` retired). `global-error.tsx` keeps literal hex — CSS vars don't load there.
+- **Errors:** Next `app/error.tsx` + `app/global-error.tsx` (`ErrorBoundary` retired); the shared block is `components/ui/ErrorCard.tsx` (also Compare's stats error, retry = refetch). `global-error.tsx` keeps literal hex — CSS vars don't load there.
 
 ### theScore bar math
 

@@ -1,7 +1,8 @@
 /**
  * CompareTabBar — compact Sleeper-style tab/dot indicator for the Compare
  * workspace. Shows one chip per comparison (teamA·teamB abbreviations), marks
- * the active one, tapping a chip calls onSelect, the × calls onClose.
+ * the active one, tapping a chip calls onSelect, the × calls onClose. Every control has a 44 pt
+ * hit area (compare-audit O6).
  *
  * Presentational only — all state lives in the comparisons store. An optional
  * `onAdd` renders the "+" affordance (create flow is Vision Step 3; when no
@@ -51,67 +52,73 @@ export default function CompareTabBar({
   const loneBlank = comparisons.length === 1 && !(comparisons[0].teamA && comparisons[0].teamB);
   const showClose = !loneBlank;
 
+  // Row is 44 tall so every control's 44 pt hit area (`pare-hit44` / `-pill`) fits inside the
+  // horizontal scroller without clipping. Each chip is a pill holding two sibling buttons
+  // (never nested): the tab itself and its ×. Buttons = native Tab / Enter / Space.
   return (
-    <div
-      className="flex-none flex items-center gap-1 overflow-x-auto px-2 py-1 no-scrollbar"
-      style={{ background: 'var(--bg-deep)' }}
-      role="tablist"
-      aria-label="Comparisons"
-    >
-      {comparisons.map((c) => {
-        const isActive = c.id === activeId;
-        // Every pill is washed in its two teams' colors (Round 5 "R"): bright when
-        // active, dimmed when inactive so you can still tell matchups apart.
-        const pal = c.teamA && c.teamB ? getMatchupPalettes(c.teamA, c.teamB) : null;
-        const wash = (alpha: number) =>
-          pal ? `linear-gradient(90deg, rgba(${pal.a.rgb}, ${alpha}), rgba(${pal.b.rgb}, ${alpha}))` : 'transparent';
-        const activeBg = pal ? wash(0.22) : 'color-mix(in srgb, var(--text) 8%, transparent)';
-        const inactiveBg = wash(0.14);
-        return (
-          <div
-            key={c.id}
-            role="tab"
-            aria-selected={isActive}
-            onClick={() => onSelect(c.id)}
-            className="group flex items-center gap-1 rounded-full pl-2.5 pr-1 py-1 text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors select-none"
-            style={{
-              background: isActive ? activeBg : inactiveBg,
-              color: isActive ? 'var(--text)' : 'var(--muted)',
-              border: `1px solid ${isActive ? 'color-mix(in srgb, var(--text) 28%, transparent)' : 'color-mix(in srgb, var(--text) 10%, transparent)'}`,
-            }}
-          >
-            <span className="tabular-nums">{shortLabel(c.teamA, c.teamB)}</span>
-            {showClose && (
+    <div className="flex-none flex h-[44px] items-center overflow-x-auto pl-2 pr-3 no-scrollbar" style={{ background: 'var(--bg-deep)' }}>
+      <div className="flex items-center gap-1" role="tablist" aria-label="Comparisons">
+        {comparisons.map((c) => {
+          const isActive = c.id === activeId;
+          const label = shortLabel(c.teamA, c.teamB);
+          // Every pill is washed in its two teams' colors (Round 5 "R"): bright when
+          // active, dimmed when inactive so you can still tell matchups apart.
+          const pal = c.teamA && c.teamB ? getMatchupPalettes(c.teamA, c.teamB) : null;
+          const wash = (alpha: number) =>
+            pal ? `linear-gradient(90deg, rgba(${pal.a.rgb}, ${alpha}), rgba(${pal.b.rgb}, ${alpha}))` : 'transparent';
+          const activeBg = pal ? wash(0.22) : 'color-mix(in srgb, var(--text) 8%, transparent)';
+          const inactiveBg = wash(0.14);
+          return (
+            <div
+              key={c.id}
+              className="flex items-center rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors select-none"
+              style={{
+                background: isActive ? activeBg : inactiveBg,
+                color: isActive ? 'var(--text)' : 'var(--muted)',
+                border: `1px solid ${isActive ? 'color-mix(in srgb, var(--text) 28%, transparent)' : 'color-mix(in srgb, var(--text) 10%, transparent)'}`,
+              }}
+            >
               <button
                 type="button"
-                aria-label={`Close ${shortLabel(c.teamA, c.teamB)} comparison`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onClose(c.id);
-                }}
-                className="grid place-items-center rounded-full transition-opacity hover:opacity-100 active:opacity-60"
-                style={{
-                  width: 14,
-                  height: 14,
-                  // Soft gold — visible, but quieter than the gold "+" (Neon Frame).
-                  color: `color-mix(in srgb, var(--gold-bright) ${isActive ? 70 : 50}%, transparent)`,
-                }}
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => onSelect(c.id)}
+                className={`pare-hit44 touch-optimized rounded-full py-1 pl-2.5 tabular-nums ${showClose ? 'pr-1' : 'pr-2.5'}`}
               >
-                <X size={10} strokeWidth={2.5} />
+                {label}
               </button>
-            )}
-          </div>
-        );
-      })}
+              {showClose && (
+                <button
+                  type="button"
+                  aria-label={`Close ${label} comparison`}
+                  onClick={() => onClose(c.id)}
+                  className="pare-hit44-pill grid place-items-center rounded-full touch-optimized transition-opacity hover:opacity-100 active:opacity-60"
+                  style={{
+                    // 36 wide: the 44 pt hit spills 4 px each side — into the label's padding and
+                    // the 4 px gap, never onto the label text or the next chip.
+                    width: 36,
+                    height: 22,
+                    // Soft gold — visible, but quieter than the gold "+" (Neon Frame).
+                    color: `color-mix(in srgb, var(--gold-bright) ${isActive ? 70 : 50}%, transparent)`,
+                  }}
+                >
+                  <X size={10} strokeWidth={2.5} />
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
 
       {onAdd && (
+        // ml-[14px]: the "+"'s 44 pt hit (10 px spill) stays clear of the last chip's × (4 px spill).
         <button
           type="button"
           aria-label={canAdd ? 'Add comparison' : 'Maximum comparisons reached'}
           title={canAdd ? 'New comparison' : 'Max comparisons reached'}
           disabled={!canAdd}
           onClick={onAdd}
-          className="flex-none grid place-items-center rounded-full touch-optimized transition-opacity active:opacity-70"
+          className="pare-hit44-pill ml-[14px] flex-none grid place-items-center rounded-full touch-optimized transition-opacity active:opacity-70"
           style={{
             width: 24,
             height: 24,

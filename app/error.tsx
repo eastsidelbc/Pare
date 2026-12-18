@@ -8,34 +8,12 @@
  */
 import PageShell from '@/components/navigation/PageShell';
 import PageTitle from '@/components/navigation/PageTitle';
+import ErrorCard from '@/components/ui/ErrorCard';
 
 export default function Error({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <PageShell bordered header={<PageTitle label="Error" back />}>
-      <div className="mx-auto flex max-w-[600px] flex-col items-center gap-3.5 px-6 py-16 text-center">
-        <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: '1.5px', textTransform: 'uppercase', color: 'var(--gold)' }}>
-          Something went wrong
-        </div>
-        <p style={{ fontSize: 14, lineHeight: 1.5, color: 'var(--subtext)', maxWidth: 340 }}>
-          Pare hit an unexpected error loading this view. It&apos;s usually temporary.
-        </p>
-        <button
-          onClick={reset}
-          className="touch-optimized"
-          style={{
-            marginTop: 4,
-            minHeight: 44,
-            fontSize: 13,
-            fontWeight: 700,
-            color: 'var(--bg)',
-            background: 'var(--gold)',
-            borderRadius: 'var(--radius-md, 10px)',
-            padding: '10px 20px',
-          }}
-        >
-          Try again
-        </button>
-      </div>
+      <ErrorCard message="Pare hit an unexpected error loading this view. It's usually temporary." onRetry={reset} />
     </PageShell>
   );
 }

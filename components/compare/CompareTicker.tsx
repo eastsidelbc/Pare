@@ -38,7 +38,7 @@ export default function CompareTicker() {
 
   if (reduced || done) {
     return (
-      <div className="truncate px-1 text-center" style={{ fontSize: '10px', fontWeight: 600, color: 'var(--gold)' }}>
+      <div className="truncate px-1 text-center" style={{ fontSize: '11px', fontWeight: 600, color: 'var(--gold)' }}>
         Tap team names to change teams · rank badges for info
       </div>
     );
@@ -57,7 +57,7 @@ export default function CompareTicker() {
           // width and the shift no longer equals a copy, causing a jump.
           width: 'max-content',
           animation: `ticker-marquee ${DURATION_S}s linear ${LOOPS}`,
-          fontSize: '10px',
+          fontSize: '11px',
           fontWeight: 600,
           color: 'var(--gold)',
         }}

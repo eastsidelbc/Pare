@@ -137,7 +137,6 @@ export default function PropScreen({ propId }: { propId: string }) {
         <div data-team-stats style={{ margin: '0 -12px' }}>
           <ComparePane
             inline
-            isMobile
             showHero={false}
             teamA={matchup.away.name}
             teamB={matchup.home.name}
@@ -146,8 +145,6 @@ export default function PropScreen({ propId }: { propId: string }) {
             selectedOffenseMetrics={offMetrics}
             selectedDefenseMetrics={defMetrics}
             isLoading={stats.isLoading}
-            isLoadingOffense={stats.isLoadingOffense}
-            isLoadingDefense={stats.isLoadingDefense}
             onTeamAChange={() => {}}
             onTeamBChange={() => {}}
             onOffenseMetricsChange={setOffMetrics}

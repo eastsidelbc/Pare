@@ -376,8 +376,6 @@ export default function ScheduleScreen() {
               offenseData={stats.offenseData}
               defenseData={stats.defenseData}
               statsLoading={stats.isLoading}
-              offenseLoading={stats.isLoadingOffense}
-              defenseLoading={stats.isLoadingDefense}
               registerSection={registerSection}
               isCurrentWeek={w === currentNflWeek}
             />

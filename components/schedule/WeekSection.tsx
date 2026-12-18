@@ -43,8 +43,6 @@ interface WeekSectionProps {
   offenseData: TeamData[];
   defenseData: TeamData[];
   statsLoading: boolean;
-  offenseLoading: boolean;
-  defenseLoading: boolean;
   /** Register this section's DOM node (or null on unmount) for scroll tracking. */
   registerSection: (week: number, el: HTMLElement | null) => void;
   /** The live NFL week → shows the "Pick your teams" prompt when none are picked. */
@@ -135,8 +133,6 @@ function WeekSectionImpl({
   offenseData,
   defenseData,
   statsLoading,
-  offenseLoading,
-  defenseLoading,
   registerSection,
   isCurrentWeek = false,
 }: WeekSectionProps) {
@@ -171,8 +167,6 @@ function WeekSectionImpl({
       offenseData={offenseData}
       defenseData={defenseData}
       isLoading={statsLoading}
-      isLoadingOffense={offenseLoading}
-      isLoadingDefense={defenseLoading}
     />
   );
 

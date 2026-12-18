@@ -83,8 +83,6 @@ interface ScheduleStats {
   offenseData: TeamData[];
   defenseData: TeamData[];
   isLoading: boolean;
-  isLoadingOffense: boolean;
-  isLoadingDefense: boolean;
 }
 
 export interface ScheduleContextValue {
@@ -238,13 +236,7 @@ export function ScheduleProvider({
 
   // Shared NFL stats for every inline compare peek — one app-wide copy from
   // <NflStatsProvider> (root layout), the same data the Compare tab reads.
-  const {
-    offenseData,
-    defenseData,
-    isLoading,
-    isLoadingOffense,
-    isLoadingDefense,
-  } = useSharedNflStats();
+  const { offenseData, defenseData, isLoading } = useSharedNflStats();
 
   const toggleOpen = useCallback((id: string) => {
     setOpenId((prev) => (prev === id ? null : id));
@@ -532,8 +524,8 @@ export function ScheduleProvider({
   }, [liveHealthy, currentNflWeek, refreshWeek]);
 
   const stats = useMemo<ScheduleStats>(
-    () => ({ offenseData, defenseData, isLoading, isLoadingOffense, isLoadingDefense }),
-    [offenseData, defenseData, isLoading, isLoadingOffense, isLoadingDefense],
+    () => ({ offenseData, defenseData, isLoading }),
+    [offenseData, defenseData, isLoading],
   );
 
   const value = useMemo<ScheduleContextValue>(
