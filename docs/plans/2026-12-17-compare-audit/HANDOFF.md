@@ -27,7 +27,8 @@ Resume prompts: [`PROMPT.md`](PROMPT.md).
 
 ## Next steps
 
-1. Kobe's eye check of the new toggle row (phone, iPad quadrants, Home peek, Leans game screen).
+1. Kobe's eye check of the PG / L4 / TOT switch centered in both card headers (in sync, 44 px headers) on phone,
+   iPad quadrants, Home peek, Leans game screen. Dev note: `docs/devnotes/2026-12-17-compare-toggle-in-cards.md`.
 2. Time stats in TOT: **done** 2026-12-17 (M:SS, branch `fix/compare-time-format`, dev note
    [`2026-12-17-compare-time-format.md`](../../devnotes/2026-12-17-compare-time-format.md)).
 3. Accepted, not fixed: iPad remove tab 22 wide; WebKit swipe e2e skip.

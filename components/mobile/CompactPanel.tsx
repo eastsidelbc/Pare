@@ -9,7 +9,7 @@
 
 'use client';
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { TeamData } from '@/lib/useNflStats';
 import type { DisplayMode } from '@/lib/useDisplayMode';
@@ -39,6 +39,8 @@ interface CompactPanelProps {
   onMetricsChange?: (metrics: string[]) => void;
   /** PG / L4 / TOT — one switch per comparison (MobileCompareLayout) drives both cards. */
   mode: DisplayMode;
+  /** The comparison's PG / L4 / TOT switch (shared mode), centered in this card's header. */
+  modeToggle?: ReactNode;
 }
 
 function CompactPanel({
@@ -54,6 +56,7 @@ function CompactPanel({
   onTeamBChange,
   onMetricsChange,
   mode,
+  modeToggle,
 }: CompactPanelProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   // The sheet renders into <body> (the Compare pager moves panels with transforms, which would
@@ -174,6 +177,7 @@ function CompactPanel({
       <div className="relative z-[1]">
       <CompactPanelHeader
         type={type}
+        center={modeToggle}
         onEditMetrics={onMetricsChange ? openPicker : undefined}
       />
       {onMetricsChange && pickerUsed &&

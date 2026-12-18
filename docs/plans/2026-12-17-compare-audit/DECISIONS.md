@@ -65,3 +65,6 @@ zero-code native options win over the plan's original recommendations:
   recommended" → fixed "New" chip width, iPad inactive dot contrast, sub-11 px text (blank picker, week pills, team
   selector); **accepted** iPad remove tab 22 wide (no room) and the WebKit swipe e2e skip. Dev note:
   `docs/devnotes/2026-12-17-compare-device-check.md`.
+- **Toggle placement, revised (Kobe, 2026-12-17, after seeing the row):** PG / L4 / TOT goes back inside the cards,
+  centered in **both** headers (between the label and STATS), the two copies in sync (one mode per comparison). Headers
+  grow 28 → 44 px to keep full 44 × 44 zones. Dev note: `docs/devnotes/2026-12-17-compare-toggle-in-cards.md`.
