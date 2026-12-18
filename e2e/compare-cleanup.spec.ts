@@ -110,7 +110,7 @@ test.describe('Compare cleanup (phone)', () => {
     await expect.poll(() => inertPages(page)).toEqual([true, false, true]);
   });
 
-  test('PG / L4 / TOT: centered in both card headers, in sync, 11 px in --subtext, full 44 x 44 zones', async ({ page }) => {
+  test('PG / L4 / TOT: centered in both slim card headers, in sync, 11 px in --subtext, 44 x 44 zones', async ({ page }) => {
     await seed(page, 1);
     await page.goto('/compare');
     const live = page.locator('[data-swipe-pager] [data-page-index]:not([inert])');
@@ -121,21 +121,26 @@ test.describe('Compare cleanup (phone)', () => {
       for (const btn of await btns.all()) {
         const m = await btn.evaluate((el) => {
           const r = el.getBoundingClientRect();
-          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          const zone = getComputedStyle(el, '::after');
+          const at = (dy: number) => {
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + dy);
+            return hit !== null && (hit === el || el.contains(hit));
+          };
           return {
             font: getComputedStyle(el).fontSize,
             w: r.width,
-            h: r.height,
-            hit: hit !== null && (hit === el || el.contains(hit)),
+            zoneH: parseFloat(zone.height),
+            // The zone runs from the header's top 44 px down, over the first row's stat name.
+            hit: at(4) && at(r.height / 2) && at(40),
           };
         });
         expect(m.font).toBe('11px');
-        expect(m.h).toBeGreaterThanOrEqual(44);
         expect(m.w).toBeGreaterThanOrEqual(44);
+        expect(m.zoneH).toBe(44);
         expect(m.hit).toBe(true);
       }
     }
-    // Each sits in its card's header, centered between the label and STATS; the header is 44 tall.
+    // Each sits in its card's header, centered between the label and STATS; the header stays slim (28).
     for (const card of ['Offense', 'Defense']) {
       const place = await live.getByRole('group', { name: `${card} stat view` }).evaluate((el) => {
         const header = el.closest('[data-panel-header]');
@@ -149,7 +154,7 @@ test.describe('Compare cleanup (phone)', () => {
       });
       expect(place.label.toLowerCase()).toBe(card.toLowerCase());
       expect(place.offCenter).toBeLessThanOrEqual(8); // pl-3 vs pr-1.5 → ~3 px off
-      expect(place.headerH).toBe(44);
+      expect(place.headerH).toBe(28);
     }
     // Default mode is per-game, so L4 is inactive.
     const l4 = live.getByRole('button', { name: 'Switch to last 4 games average' }).first();

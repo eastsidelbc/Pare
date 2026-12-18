@@ -1,16 +1,18 @@
 /**
- * DisplayModeToggle — one PG | L4 | TOT switch per comparison (Kobe's device check, 2026-12-17).
+ * DisplayModeToggle — PG | L4 | TOT, centered in each Compare card header (CompactPanelHeader `center`).
  *
- *            [ PG ]  [ L4 ]  [ TOT ]
+ *   OFFENSE          PG | L4 | TOT          STATS
  *
- * Centered in BOTH card headers (CompactPanelHeader `center`). The two copies share one mode
- * (MobileCompareLayout), so a tap on either switches Offense AND Defense and they never disagree.
- * Each button is a full 44 × 44 tap zone inside the 44 px header: nothing spills onto the hero or
- * the first metric row.
+ * Both copies (Offense + Defense) share the comparison's one mode (MobileCompareLayout), so a tap on
+ * either switches both cards. Plain text in the slim 28 px header (Kobe, 2026-12-17: the original
+ * size, no pill): active = gold + heavier. Each choice is 44 wide and its tap zone runs 44 tall from
+ * the header's top down over the first row's stat name (not tappable), so a full 44 × 44 target
+ * without a taller header and without overlapping its neighbours.
  */
 
 'use client';
 
+import { Fragment } from 'react';
 import type { DisplayMode } from '@/lib/useDisplayMode';
 
 interface DisplayModeToggleProps {
@@ -28,36 +30,29 @@ const OPTIONS: ReadonlyArray<{ mode: DisplayMode; label: string; aria: string }>
 
 export default function DisplayModeToggle({ mode, onChange, label }: DisplayModeToggleProps) {
   return (
-    <div className="flex justify-center" role="group" aria-label={label}>
-      {OPTIONS.map((o) => {
+    <div className="flex items-center" role="group" aria-label={label}>
+      {OPTIONS.map((o, i) => {
         const active = mode === o.mode;
         return (
-          <button
-            key={o.mode}
-            type="button"
-            onClick={() => !active && onChange(o.mode)}
-            className="touch-optimized flex h-[44px] min-w-[44px] items-center justify-center"
-            style={{
-              fontSize: 11,
-              fontWeight: 800,
-              letterSpacing: '0.14em',
-              color: active ? 'var(--gold-bright)' : 'var(--subtext)',
-              transition: 'color .15s',
-            }}
-            aria-label={o.aria}
-            aria-pressed={active}
-          >
-            <span
-              className="rounded-full px-2.5 py-1"
+          <Fragment key={o.mode}>
+            {i > 0 && <span aria-hidden="true" style={{ color: 'var(--border)', fontSize: 9 }}>|</span>}
+            <button
+              type="button"
+              onClick={() => !active && onChange(o.mode)}
+              className="touch-optimized relative flex h-[28px] min-w-[44px] items-center justify-center after:absolute after:inset-x-0 after:top-0 after:h-[44px] after:content-['']"
               style={{
-                background: active ? 'color-mix(in srgb, var(--gold-bright) 10%, transparent)' : 'transparent',
-                border: `1px solid ${active ? 'color-mix(in srgb, var(--gold-bright) 45%, transparent)' : 'transparent'}`,
-                transition: 'background-color .15s, border-color .15s',
+                fontSize: 11,
+                fontWeight: active ? 900 : 700,
+                letterSpacing: '0.14em',
+                color: active ? 'var(--gold-bright)' : 'var(--subtext)',
+                transition: 'color .15s',
               }}
+              aria-label={o.aria}
+              aria-pressed={active}
             >
               {o.label}
-            </span>
-          </button>
+            </button>
+          </Fragment>
         );
       })}
     </div>

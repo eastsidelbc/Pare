@@ -68,3 +68,6 @@ zero-code native options win over the plan's original recommendations:
 - **Toggle placement, revised (Kobe, 2026-12-17, after seeing the row):** PG / L4 / TOT goes back inside the cards,
   centered in **both** headers (between the label and STATS), the two copies in sync (one mode per comparison). Headers
   grow 28 → 44 px to keep full 44 × 44 zones. Dev note: `docs/devnotes/2026-12-17-compare-toggle-in-cards.md`.
+- **Toggle size (Kobe, 2026-12-17):** "way smaller… the original size, but centered", no pill, active bolder. Headers
+  back to 28 px; 44 × 44 zones kept by running each zone down over the first row's stat name (not tappable), not by
+  a taller header. Dev note: `docs/devnotes/2026-12-17-compare-toggle-slim.md`.
