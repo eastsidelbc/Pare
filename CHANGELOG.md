@@ -25,6 +25,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   - See: `docs/devnotes/2026-12-13-rb-rec-prop-page.md`.
 
 ### Changed
+- **Compare: slim PG | L4 | TOT switch** (2026-12-17, branch `ui/compare-toggle-slim`) — card headers are back to the original slim 28 px: plain text, no pill, the active choice gold and bolder, still centered in both cards and in sync. Each choice keeps a 44 × 44 tap zone that reaches down over the first row's stat name.
+  - See: `docs/devnotes/2026-12-17-compare-toggle-slim.md`.
 - **Compare: PG / L4 / TOT back inside the cards, in sync** (2026-12-17, branch `ui/compare-toggle-in-offense`) — the switch moved from its own row under the team names into the Offense and Defense card headers, centered between the label and STATS. Both copies share one setting: tap either and both cards (and both switches) change. Headers are 44 px tall so each choice keeps a full 44 × 44 tap zone.
   - See: `docs/devnotes/2026-12-17-compare-toggle-in-cards.md`.
 - **Compare: one PG / L4 / TOT switch per comparison** (2026-12-17, branch `fix/compare-device-check`) — the per-game / last-4 / total switch moved out of the Offense and Defense card headers into one row under the team names; one tap switches both cards (phone, iPad quadrants, Home peek, Leans game + prop screens). Each choice is a full 44 × 44 tap zone. Also from Kobe's device check: chip labels ("New") are at least 44 wide, iPad inactive page dots are brighter (3:1), and the blank picker, week matchup pills and team selector use 11 px text minimum. Footer stays on Compare (confirmed).
