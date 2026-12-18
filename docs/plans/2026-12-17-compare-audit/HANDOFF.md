@@ -16,10 +16,18 @@ Resume prompts: [`PROMPT.md`](PROMPT.md).
   logs out, 44 pt tab row / iPad dots / 44-tall remove tab, keyboard tabs, 11 px tip, metric sheet on first open,
   shared `ErrorCard` with retry = refetch. Dev note:
   [`docs/devnotes/2026-12-17-compare-phase-3.md`](../../devnotes/2026-12-17-compare-phase-3.md).
-- **Final review: next** (brief in [`PROMPT.md`](PROMPT.md)).
+- **Final review: done.** Six Important items fixed and shipped 2026-12-17 (branch `fix/compare-review`): no empty
+  scroll on short pages (footer kept: agent's call, Kobe to confirm in `DECISIONS.md`), no tablist (buttons +
+  `aria-current`), inert neighbor pages, 44 pt PG / L4 / TOT zones, 11 px minimum, `--subtext` for small dim text.
+  Dev note: [`docs/devnotes/2026-12-17-compare-review-fixes.md`](../../devnotes/2026-12-17-compare-review-fixes.md).
 
 ## Next steps
 
-1. Final review agent over phases 1–3.
-2. After the batch: Kobe's device check (plan, "Kobe's device check"; with S-A a swipe keeps the window spot rather
-   than each page's own).
+1. Kobe's device check (plan, "Kobe's device check": S-A one window spot, D3 dots after the grid, a short comparison
+   scrolls only the footer / nothing in the app). Also look at the 11 px metric names on iPhone + iPad quadrants.
+2. Confirm the footer on Compare (`DECISIONS.md`, last entry).
+3. Minors for Kobe (not fixed on purpose): iPad remove tab is 44 tall but 22 wide · "New" chip min width · iPad
+   inactive dot contrast · WebKit swipe e2e skip (Playwright WebKit doesn't drive framer drag).
+4. Kobe's calls from the review fixes: PG / L4 / TOT full 44 × 44 each needs `min-width: 44px` (they spread out) and
+   a taller header row (the card's clip cuts the top ~8 px); other sub-11 px text on Compare (blank picker, week
+   matchup pills, team selector); time stats show raw in TOT (fix in progress in the main folder).

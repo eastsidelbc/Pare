@@ -48,13 +48,27 @@ const activeId = (page: Page) =>
 const pageLeft = (page: Page, i: number) =>
   page.locator(`[data-swipe-pager] [data-page-index="${i}"]`).evaluate((el) => Math.round(el.getBoundingClientRect().left));
 
-/** A quick horizontal drag across the pager (pointer events, like a finger). */
+/**
+ * A quick horizontal drag across the pager (pointer events, like a finger). It starts on a spot
+ * with no control under it: framer-motion's track carries the control along with the mouse, so a
+ * mouse drag that starts on a rank badge ends with a click on it and opens its menu (a finger's pan
+ * never clicks; this is a mouse-only harness artifact).
+ */
 async function swipe(page: Page, dir: 'left' | 'right') {
   const box = await page.locator('[data-swipe-pager]').boundingBox();
   if (!box) throw new Error('pager not on screen');
-  const y = box.y + Math.min(box.height / 2, 300);
   const from = dir === 'left' ? box.x + box.width * 0.75 : box.x + box.width * 0.25;
   const to = dir === 'left' ? box.x + box.width * 0.2 : box.x + box.width * 0.8;
+  const y = await page.evaluate(
+    ([x, top, bottom]) => {
+      for (let y = top; y < bottom; y += 4) {
+        const el = document.elementFromPoint(x, y);
+        if (el?.closest('[data-swipe-pager]') && !el.closest('button, a, [role="button"], [role="listbox"]')) return y;
+      }
+      return top;
+    },
+    [from, box.y + 120, Math.min(box.y + box.height, page.viewportSize()!.height - 120)],
+  );
   await page.mouse.move(from, y);
   await page.mouse.down();
   await page.mouse.move(to, y, { steps: 8 });
@@ -75,7 +89,10 @@ test.describe('Compare pager (phone)', () => {
     await swipe(page, 'left');
     await expect.poll(() => activeId(page)).toBe(id(1));
     await expect.poll(() => pageLeft(page, 1)).toBe(0);
-    await expect(page.getByRole('tablist', { name: 'Comparisons' }).getByRole('tab', { selected: true })).toContainText('MIN');
+    await expect(page.getByRole('group', { name: 'Comparisons' }).locator('button[aria-current="true"]')).toContainText('MIN');
+    // The landed page's new neighbor mounts in a transition after the slide; let it commit before the next drag
+    // (under a loaded full run a drag that starts mid-commit was sometimes dropped).
+    await expect.poll(() => page.locator('[data-swipe-pager] [data-page-index="2"]').evaluate((el) => el.childElementCount)).toBeGreaterThan(0);
 
     await swipe(page, 'right');
     await expect.poll(() => activeId(page)).toBe(id(0));
@@ -86,7 +103,7 @@ test.describe('Compare pager (phone)', () => {
     await seed(page, 3);
     await page.goto('/compare');
     await expect(page.locator('[data-swipe-pager]')).toBeVisible();
-    await page.getByRole('tablist', { name: 'Comparisons' }).getByRole('tab', { name: /^GB · CHI/ }).click();
+    await page.getByRole('group', { name: 'Comparisons' }).getByRole('button', { name: /^GB · CHI/ }).click();
     await expect.poll(() => activeId(page)).toBe(id(2));
     await expect.poll(() => pageLeft(page, 2)).toBe(0);
   });

@@ -195,7 +195,7 @@ function CompactComparisonRow({
         
         {/* Center: Metric Name — fixed-width, never stretches */}
         <div className="text-center px-1 leading-none">
-          <span className="uppercase whitespace-nowrap" style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '1.5px', color: 'var(--subtext)' }}>
+          <span className="uppercase whitespace-nowrap" style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '1.5px', color: 'var(--subtext)' }}>
             {metricConfig.name}
           </span>
         </div>

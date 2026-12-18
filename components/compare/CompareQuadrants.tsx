@@ -203,7 +203,7 @@ function Quadrant({
         aria-label="Add comparison"
       >
         <AddMark size={44} />
-        <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.22em', color: 'var(--subtext)' }}>ADD COMPARISON</span>
+        <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.22em', color: 'var(--subtext)' }}>ADD COMPARISON</span>
       </button>
     );
   }
