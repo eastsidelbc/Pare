@@ -71,10 +71,11 @@ export function LeansLabel({ children, note, style }: { children: ReactNode; not
         ...style,
       }}
     >
-      <span className="whitespace-nowrap">{children}</span>
-      <span aria-hidden className="h-px flex-1" style={{ background: 'var(--hairline)' }} />
+      <span className="flex-none whitespace-nowrap">{children}</span>
+      <span aria-hidden className="h-px min-w-3 flex-1" style={{ background: 'var(--hairline)' }} />
+      {/* Never wraps: on a narrow phone the note truncates with "…", the title stays whole (Round 07 B2). */}
       {note != null && (
-        <span className="whitespace-nowrap" style={{ letterSpacing: '0.04em', fontWeight: 700, color: 'var(--subtext)', textTransform: 'none' }}>
+        <span className="min-w-0 truncate" style={{ letterSpacing: '0.04em', fontWeight: 700, color: 'var(--subtext)', textTransform: 'none' }}>
           {note}
         </span>
       )}

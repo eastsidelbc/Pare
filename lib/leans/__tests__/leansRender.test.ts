@@ -126,13 +126,18 @@ describe('Leans game screen (/leans/[gameId])', () => {
     expect(closed).toContain('No prop lines yet');
     expect(closed).not.toContain('Add a prop line');
   });
-  it('game: leans show, other lines wait behind "Show all N lines"', () => {
+  it('game: leans go in Pare Leans; other lines sit in their position tab (Round 07 B2 — no "Show all")', () => {
     const lean = evaluateProp(savedProp(), b);
     const flat = evaluateProp(savedProp({ id: 'p2', playerId: LONDON.id, playerName: LONDON.name, position: 'WR', stat: 'rec_yd', line: 64.5 }), b);
     const html = render(createElement(GameView, { ...base, props: [lean, flat].map((e) => ({ e, why: propWhy(e, b) })) }));
-    expect(html).toContain('Data leans OVER');
-    expect(html).toContain('Show all 2 lines');
-    expect(html).not.toContain(LONDON.name);
+    expect(html).toMatch(/Pare Leans[\s\S]*data-section="leans"[\s\S]*Bijan Robinson[\s\S]*data-section="props"/);
+    expect(html).toContain('Tested · an edge, can still miss');
+    // The lean isn't repeated in its position tab: RB has none left, so the tabs are WR only (default).
+    expect(html).toMatch(/data-prop-tab="WR"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-prop-tab="WR"/);
+    expect(html).not.toContain('data-prop-tab="RB"');
+    expect(html).toMatch(/data-section="props"[\s\S]*Drake London/);
+    expect(html).not.toContain('Show all');
+    expect(html).not.toContain('Likely to score');
   });
   it('game: hero names are not buttons; "Compare these teams" is', () => {
     expect(closed).not.toContain('tap to change team');
@@ -140,16 +145,23 @@ describe('Leans game screen (/leans/[gameId])', () => {
     expect(closed).not.toContain('COMPARE');
     expect(render(createElement(GameView, { ...base, statsOpen: true }))).toContain('Hide team stats');
   });
-  it('game: a saved prop renders as a card with dots — no fantasy tier bars on any card (Round 03)', () => {
+  it('game: a prop is a closed row (record · dots, no body); open → dots, why rows, "Full prop page" (Round 07 B3 / B4)', () => {
     const e = evaluateProp(savedProp(), b);
-    const html = render(createElement(GameView, { ...base, props: [{ e, why: propWhy(e, b) }] }));
-    expect(html).toContain('data-prop-card');
-    expect(html).toContain('Data leans OVER');
-    expect(html).toContain('data-hits');
-    expect(html).not.toContain('data-meter');
-    expect(html).not.toContain('LV allows the 1st-most RB pts');
-    expect(html).toMatch(/LV allows <\/span><b[^>]*>132\.0<\/b><span> rush yds \/ game/);
-    expect(html).not.toContain('No prop lines yet');
+    const props = [{ e, why: propWhy(e, b) }];
+    const closed = render(createElement(GameView, { ...base, props }));
+    expect(closed).toMatch(/data-prop-row="[^"]+"[^>]*data-open="no"/);
+    expect(closed).toMatch(/aria-expanded="false"/);
+    expect(closed).toContain('data-lean="over"');
+    expect(closed).toContain('data-row-preview');
+    expect(closed).not.toContain('data-hits');
+    expect(closed).not.toContain('Full prop page');
+    const open = render(createElement(GameView, { ...base, props, openRows: [`lean:${e.prop.id}`] }));
+    expect(open).toMatch(/aria-expanded="true"/);
+    expect(open).toContain('data-hits');
+    expect(open).not.toContain('data-meter');
+    expect(open).toMatch(/LV allows <\/span><b[^>]*>132\.0<\/b><span> rush yds \/ game/);
+    expect(open).toContain('Full prop page');
+    expect(open).not.toContain('No prop lines yet');
   });
   it('game: a player who is Out / on IR shows no props at all (lean or not); the count skips them', () => {
     const withOut = { ...b, players: [...b.players, { ...BIJAN, id: 'out1', name: 'Outa Player', injury: 'O' as const }, { ...BIJAN, id: 'ir1', name: 'Irene Reserve', injury: 'IR' as const }] };
@@ -165,8 +177,7 @@ describe('Leans game screen (/leans/[gameId])', () => {
     );
     expect(html).not.toContain('Outa Player');
     expect(html).not.toContain('Irene Reserve');
-    expect(html).toContain('1 line');
-    expect(html).not.toContain('Show all');
+    expect((html.match(/data-prop-row=/g) ?? []).length).toBe(1);
   });
 });
 

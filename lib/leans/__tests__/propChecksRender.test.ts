@@ -12,7 +12,7 @@ import PropChecksView from '@/components/leans/PropChecksView';
 import PropDetailView from '@/components/leans/PropDetailView';
 import { evaluateProp, leagueFormFor, leansForGame, propWhy } from '../evaluate';
 import type { GameMarket } from '../market';
-import { hasChecks, marketFor, pregameOdds, propChecks } from '../propChecks';
+import { hasChecks, marketFor, openingOdds, propChecks } from '../propChecks';
 import type { LeansBundle, SavedProp } from '../types';
 import fixture from './fixtures/corum-w14.json';
 import { bundle as synthBundle, matchup, render, savedProp } from './renderFixtures';
@@ -20,7 +20,7 @@ import { bundle as synthBundle, matchup, render, savedProp } from './renderFixtu
 const FOOTER = '21+ · Info only, not betting advice · <span class="whitespace-nowrap">Gambling problem? 1-800-GAMBLER</span>';
 const B = fixture as unknown as LeansBundle;
 const MARKET = { homeSpread: { open: 1.5, current: -4.5 }, total: { open: 49.5, current: 46.5 } } as unknown as GameMarket;
-const ODDS = pregameOdds(MARKET, null, 'LAR', 'SF');
+const ODDS = openingOdds(MARKET, null, 'LAR', 'SF');
 
 const corum = (over: Partial<SavedProp> = {}): SavedProp => ({
   id: 'corum-rec', gameId: '2026-w14-LAR-SF', week: 14, playerId: '11586', playerName: 'Blake Corum', position: 'RB', team: 'LAR', opp: 'SF',
@@ -132,7 +132,8 @@ describe('RB receptions prop, no lean', () => {
     expect(html).toContain('Points over.');
     expect(html).toContain('Points under.');
     expect(html).toMatch(/data-line-text[^>]*>O\/U 1\.5</);
-    expect(html).toContain('6 of 7 data points point over · not tested'); // + implied points (the page has the pregame line)
+    expect(html).toMatch(/\d+ checks · not tested/); // counts, not % (A7)
+    expect(html).toMatch(/data-split-up[^>]*>▲ \d+ point over</);
     expect(html).not.toMatch(/leans over/i);
     expect(html).toContain('data-legend');
     expect(html).not.toContain('Checks split');
@@ -141,9 +142,9 @@ describe('RB receptions prop, no lean', () => {
 });
 
 describe('other markets keep today’s layout', () => {
-  it('a market with no checks config (QB receptions) keeps today’s layout; PropDetailView still renders tier bars + the old rows', () => {
+  it('a line market with no dedicated config (QB receptions) gets the basic checks (A10); PropDetailView itself still renders tier bars + the old rows', () => {
     const b = synthBundle();
-    expect(hasChecks({ prop: savedProp({ position: 'QB', stat: 'rec' }) })).toBe(false);
+    expect(hasChecks({ prop: savedProp({ position: 'QB', stat: 'rec' }) })).toBe(true);
     const e = evaluateProp(savedProp(), b);
     const html = render(createElement(PropDetailView, { e, why: propWhy(e, b), loading: false }));
     expect(html).toContain('data-meter');
@@ -160,19 +161,24 @@ describe('prop preview cards (game screen)', () => {
     compare: createElement('div', null, 'COMPARE'),
   } as const;
 
+  // Round 07 B4: the card is the opened row (key `section:propId`; a lean sits in Pare Leans).
+  const openKey = (e: ReturnType<typeof evaluateProp>) => `${e.lean?.verdict === 'over' || e.lean?.verdict === 'under' ? 'lean' : 'tab'}:${e.prop.id}`;
+
   it('rec:RB card: the Round 04 look + exactly 4 check lines, no tier bars, no "pass yds" row', () => {
     const e = evaluateProp(corum(), B);
     const checks = propChecks(e, B, ODDS);
-    const html = render(createElement(GameView, { ...base, props: [{ e, why: propWhy(e, B), checks }] }));
-    expect(html).toContain('data-prop-card');
-    expect(html).toContain('Data leans UNDER');
+    const html = render(createElement(GameView, { ...base, props: [{ e, why: propWhy(e, B), checks }], openRows: [openKey(e)] }));
+    expect(html).toContain('data-prop-open');
+    expect(html).toMatch(/data-lean="under"[^>]*>.*?UNDER<\/span>/);
+    expect(html).not.toContain('data-tally'); // no counts on the game screen (B3 / B4)
     expect(html).toContain('data-log-bars');
     expect(html).not.toContain('data-hits');
     const card = html.slice(html.indexOf('data-preview-checks'));
     expect(count(card, /data-check="/g)).toBe(4);
-    expect(card).toMatch(/Blake averages <\/span><b[^>]*>1\.8<\/b><span> rec, last 4 · <\/span><b[^>]*>1\.4<\/b><span> season/);
+    expect(card).toMatch(/Blake’s typical game: <\/span><b[^>]*>1\.5<\/b><span> rec · <\/span><b[^>]*>1\.8<\/b><span> avg, last 4/);
     expect(count(card, /data-check="agrees"/g)).toBe(1);
     expect(count(card, /data-check="watch"/g)).toBe(1);
+    expect(count(card, /data-check="mixed"/g)).toBe(1);
     expect(html).toMatch(/SF allows <\/span><b[^>]*>5\.5<\/b><span> RB rec \/ game, 2nd-most · <\/span><b[^>]*>3\.8<\/b><span> last 6/);
     expect(html).not.toContain('data-meter');
     expect(html).not.toContain('pass yds / game');
@@ -181,7 +187,8 @@ describe('prop preview cards (game screen)', () => {
   it('rush yds card: no tier bars, the old why rows', () => {
     const b = synthBundle();
     const e = evaluateProp(savedProp(), b);
-    const html = render(createElement(GameView, { ...base, matchup: matchup('ATL', 'LV'), props: [{ e, why: propWhy(e, b), checks: null }] }));
+    const html = render(createElement(GameView, { ...base, matchup: matchup('ATL', 'LV'), props: [{ e, why: propWhy(e, b), checks: null }], openRows: [openKey(e)] }));
+    expect(html).toContain('data-prop-open');
     expect(html).not.toContain('data-meter');
     expect(html).not.toContain('data-preview-checks');
     expect(html).toContain('data-why');

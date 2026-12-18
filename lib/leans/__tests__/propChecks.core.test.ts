@@ -262,24 +262,35 @@ describe('tally', () => {
       { kind: 'claim', idea: 'snaps', dir: 'up' },
     ]);
     expect([t.up, t.down]).toEqual([2, 1]);
-    expect(t.text).toBe('2 of 3 data points point over · not tested');
+    // Round 07 A7: counts, not % ("5 of 6 / 83%" read like a win chance).
+    expect([t.upText, t.downText, t.text]).toEqual(['▲ 2 point over', '1 point under ▼', '3 checks · not tested']);
   });
   it('TD / INT words name ▲; never "leans"', () => {
-    expect(tallyOf([{ kind: 'claim', idea: 'a', dir: 'up' }], DIR_WORDS.td).text).toBe('1 of 1 data points point toward scoring · not tested');
-    expect(tallyOf([], DIR_WORDS.int).text).toBe('No data points point either way · not tested');
+    const td = tallyOf([{ kind: 'claim', idea: 'a', dir: 'up' }], DIR_WORDS.td);
+    expect([td.upText, td.downText, td.text]).toEqual(['▲ 1 point toward scoring', '0 point against ▼', '1 check · not tested']);
+    expect(tallyOf([{ kind: 'claim', idea: 'a', dir: 'down' }], DIR_WORDS.int).upText).toBe('▲ 0 point toward an INT');
+    expect(tallyOf([], DIR_WORDS.int).text).toBe('No checks point either way · not tested');
     expect(tallyOf([{ kind: 'claim', idea: 'a', dir: 'up' }]).text).not.toMatch(/lean/i);
   });
-  it('percent split: rounded, ties and zero worded', () => {
+  it('mixed rows take their idea’s turn but never vote (A6)', () => {
+    const t = tallyOf([
+      { kind: 'claim', idea: 'typical', dir: 'mixed' },
+      { kind: 'claim', idea: 'typical', dir: 'up' }, // same idea: the mixed row already took its turn
+      { kind: 'claim', idea: 'snaps', dir: 'down' },
+    ]);
+    expect([t.up, t.down, t.total]).toEqual([0, 1, 1]);
+  });
+  it('bar width + counts: rounded, ties and zero worded', () => {
     const t = tallyOf([
       { kind: 'claim', idea: 'a', dir: 'up' },
       { kind: 'claim', idea: 'b', dir: 'down' },
       { kind: 'claim', idea: 'c', dir: 'down' },
     ]);
     expect([t.total, t.upPct]).toEqual([3, 33]);
-    expect(t.text).toBe('2 of 3 data points point under · not tested');
+    expect([t.upText, t.downText, t.text]).toEqual(['▲ 1 point over', '2 point under ▼', '3 checks · not tested']);
     const tie = tallyOf([{ kind: 'claim', idea: 'a', dir: 'up' }, { kind: 'claim', idea: 'b', dir: 'down' }], DIR_WORDS.td);
     expect(tie.upPct).toBe(50);
-    expect(tie.text).toBe('Split evenly: 1 toward scoring · 1 against · not tested');
+    expect(tie.text).toBe('2 checks · not tested');
     expect(tallyOf([]).upPct).toBe(0);
   });
 });
@@ -317,12 +328,13 @@ describe('game-log bars', () => {
 });
 
 describe('season-average line (card line 1)', () => {
-  it('"averages X, last 4 · Y season"; null under 4 games', () => {
+  it('Round 07 A2: "typical game: median · last-4 avg"; the median alone under 4 games; null with none', () => {
     const e = evaluateProp(corum(), B);
     const c = propChecks(e, B, null);
-    expect(c?.preview[0].label).toBe('Blake averages **1.8** rec, last 4 · **1.4** season');
+    expect(c?.preview[0].label).toBe('Blake’s typical game: **1.5** rec · **1.8** avg, last 4');
     const f = { first: 'Blake', stat: 'rec', games: B.players.find((p) => p.id === '11586')?.games.slice(0, 3) ?? [] } as unknown as PropFacts;
-    expect(avgLine(f, 'rec')).toBeNull();
+    expect(avgLine(f, 'rec')?.label).toMatch(/^Blake’s typical game: \*\*[\d.]+\*\* rec$/);
+    expect(avgLine({ ...f, games: [] } as unknown as PropFacts, 'rec')).toBeNull();
   });
 });
 
@@ -576,31 +588,33 @@ describe('buildChecks: a "Data only" TD config', () => {
     expect(s?.preview[0]).toMatchObject({ label: 'LAR +1.5, expected **24.0** pts → throws late', state: 'up' });
     expect(s?.groups[0]?.rows[0]).toMatchObject({ label: 'Game script: LAR +1.5', value: 'trails', state: 'up' });
   });
-  it('"Data only" top with the scored rate, "O/U 0.5", TD words, count bars vs 0.5', () => {
+  it('"Data only" top with the scored rate, the season % as the line (never "O/U 0.5"), TD words, count bars vs 0.5', () => {
     expect(c?.mode).toBe('data');
     expect(c?.top).toEqual({ kind: 'data', yes: { rate: expect.stringMatching(/^Scored in \d+%$/) } });
-    expect(c?.lineText).toEqual({ arrow: null, text: 'O/U 0.5' });
+    expect(c?.lineText).toEqual({ arrow: null, text: expect.stringMatching(/^\d+%$/) });
+    expect(c?.lineText.text).toBe(c?.top.kind === 'data' ? c.top.yes?.rate.replace('Scored in ', '') : '');
     expect(c?.dirWords).toBe(DIR_WORDS.td);
     expect(c?.bars.line).toBe(0.5);
     expect(c?.leanSide).toBeNull();
     expect(c?.def).toBeNull();
     expect(c?.his.cols).toEqual(['W', 'Opp', 'TD', 'Car']);
   });
-  it('one vote per idea in the tally; facts plain; never a lean', () => {
+  it('TD: no tally (A4: the season % stands in); facts plain; never a lean', () => {
     const states = c?.groups[0].rows.map((r) => r.state);
     expect(states?.[2]).toBe('fact');
-    expect((c?.tally?.up ?? 0) + (c?.tally?.down ?? 0)).toBeLessThanOrEqual(1);
-    expect(c?.tally?.text).toMatch(/(toward scoring|against|either way) · not tested$/);
+    expect(c?.tally).toBeNull();
+    expect(c?.scoring).toBeGreaterThan(0);
     expect(c?.split).toBeNull();
   });
-  it('renders on a card: "Data only" chip, Book %, the tally, O/U 0.5, count bars', () => {
+  it('renders on a card: "Data only" chip, Book %, the season % once (as the line), no tally, count bars', () => {
     const html = render(createElement(PropCard, { e, why: [], checks: c, book: 0.42 }));
     expect(html).toContain('data-data-only');
     expect(html).toContain('Data only');
     expect(html).toMatch(/Book <b[^>]*>42%<\/b>/);
-    expect(html).toMatch(/Scored in \d+%/);
-    expect(html).toContain('data-tally');
-    expect(html).toMatch(/data-line-text[^>]*>O\/U 0\.5</);
+    expect(html).not.toMatch(/Scored in \d+%/);
+    expect(html).not.toContain('data-tally');
+    expect(html).toMatch(/data-line-text[^>]*>\d+%</);
+    expect(html).not.toContain('O/U 0.5');
     expect(html).toContain('data-log-bars');
     const unpriced = render(createElement(PropCard, { e, why: [], checks: c, book: null }));
     expect(unpriced).not.toContain('Book <b');

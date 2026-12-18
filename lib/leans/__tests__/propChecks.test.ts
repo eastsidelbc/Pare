@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluateProp } from '../evaluate';
 import type { GameMarket } from '../market';
 import { propMatchupData } from '../matchupData';
-import { hasChecks, pregameOdds, propChecks, rankWords, rowState, splitCounts, topRbWeeks } from '../propChecks';
+import { hasChecks, hasOwnConfig, openingOdds, pregameOdds, propChecks, rankWords, rowState, splitCounts, topRbWeeks } from '../propChecks';
 import { allowWeeksFor, type AllowWeek, type PropTables } from '../tables';
 import type { LeansBundle, SavedProp } from '../types';
 import fixture from './fixtures/corum-w14.json';
@@ -73,34 +73,35 @@ describe('row states', () => {
   });
 });
 
-describe('pregame line (implied points)', () => {
-  it('the market opener wins: LAR −1.5, 49.5 → in the scoreboard shape', () => {
-    expect(pregameOdds(MARKET, MOVED, 'LAR', 'SF')).toMatchObject({ overUnder: 49.5, spreadLine: { team: 'LAR', line: -1.5 } });
+describe('pregame line (implied points) — Round 07 A1: today’s pregame line, not the opener', () => {
+  it('the market’s current line wins: SF −4.5, 46.5 → in the scoreboard shape', () => {
+    expect(pregameOdds(MARKET, null, 'LAR', 'SF')).toMatchObject({ spread: 'SF -4.5', overUnder: 46.5, spreadLine: { team: 'SF', line: -4.5 } });
   });
-  it('home favored at the open / pick’em', () => {
-    const fav = { homeSpread: { open: -3, current: -3 }, total: { open: 44, current: 44 } } as unknown as GameMarket;
-    expect(pregameOdds(fav, null, 'LAR', 'SF')?.spreadLine).toEqual({ team: 'SF', line: -3 });
-    const pk = { homeSpread: { open: 0, current: 1 }, total: { open: 44, current: 44 } } as unknown as GameMarket;
+  it('openingOdds keeps the opener (research / backtest callers): LAR −1.5, 49.5', () => {
+    expect(openingOdds(MARKET, MOVED, 'LAR', 'SF')).toMatchObject({ overUnder: 49.5, spreadLine: { team: 'LAR', line: -1.5 } });
+  });
+  it('per number: current, else the opener; home favored / pick’em', () => {
+    const fav = { homeSpread: { open: -3, current: null }, total: { open: 44, current: 45 } } as unknown as GameMarket;
+    expect(pregameOdds(fav, null, 'LAR', 'SF')).toMatchObject({ overUnder: 45, spreadLine: { team: 'SF', line: -3 } });
+    const pk = { homeSpread: { open: 1, current: 0 }, total: { open: 44, current: 44 } } as unknown as GameMarket;
     expect(pregameOdds(pk, null, 'LAR', 'SF')?.spreadLine).toBeNull();
   });
-  it('no opener (market not loaded / half missing) → the scoreboard line', () => {
+  it('no market line (not loaded / a number missing at both ends) → the scoreboard line', () => {
     expect(pregameOdds(null, MOVED, 'LAR', 'SF')).toBe(MOVED);
-    const half = { homeSpread: { open: 1.5, current: -4.5 }, total: { open: null, current: 46.5 } } as unknown as GameMarket;
+    const half = { homeSpread: { open: 1.5, current: -4.5 }, total: { open: null, current: null } } as unknown as GameMarket;
     expect(pregameOdds(half, MOVED, 'LAR', 'SF')).toBe(MOVED);
   });
-  it('a live game: the page reads the opener (25.5), not the moved line (21.0)', () => {
-    // The game is live: the client still holds the last pregame scoreboard line (ESPN sends no
-    // odds in-game and the live poll never erases one) — which had moved to SF −4.5 / 46.5.
-    const live = { ...matchup('LAR', 'SF', MOVED), state: 'in' as const, statusDetail: 'Q2 7:12', awayScore: 7, homeScore: 17 };
-    expect(pregameOdds(MARKET, live.odds, live.away.abbr, live.home.abbr)).toMatchObject({ overUnder: 49.5, spreadLine: { team: 'LAR', line: -1.5 } });
+  it('a live game: the market’s pregame book (live books skipped) → its last pregame line, never the opener', () => {
+    const live = { ...matchup('LAR', 'SF', null), state: 'in' as const, statusDetail: 'Q2 7:12', awayScore: 7, homeScore: 17 };
+    expect(pregameOdds(MARKET, live.odds, live.away.abbr, live.home.abbr)).toMatchObject({ overUnder: 46.5, spreadLine: { team: 'SF', line: -4.5 } });
     const e = evaluateProp(corumProp(), CORUM_BUNDLE);
     const implied = (odds: Parameters<typeof propChecks>[2]) => propChecks(e, CORUM_BUNDLE, odds)?.groups[1].rows.find((r) => r.key === 'implied')?.value;
-    expect(implied(pregameOdds(MARKET, MOVED, 'LAR', 'SF'))).toBe('25.5');
-    expect(implied(MOVED)).toBe('21.0');
+    expect(implied(pregameOdds(MARKET, null, 'LAR', 'SF'))).toBe('21.0');
+    expect(implied(openingOdds(MARKET, null, 'LAR', 'SF'))).toBe('25.5');
     // Other markets' matchup data reads the same object.
     const rush = evaluateProp(corumProp({ id: 'r', stat: 'rush_yd', line: 76.5, side: 'over' }), CORUM_BUNDLE);
-    const row = propMatchupData(rush, CORUM_BUNDLE, pregameOdds(MARKET, MOVED, 'LAR', 'SF'))?.rows.find((r) => r.label.startsWith('LAR points the line implies'));
-    expect(row?.value).toBe('25.5');
+    const row = propMatchupData(rush, CORUM_BUNDLE, pregameOdds(MARKET, null, 'LAR', 'SF'))?.rows.find((r) => r.label.startsWith('LAR points the line implies'));
+    expect(row?.value).toBe('21');
   });
 });
 
@@ -140,7 +141,8 @@ describe('bundle: RB weeks for every defense', () => {
 
 describe('Corum W14 receptions (real data) — the round-4 spec', () => {
   const e = evaluateProp(corumProp(), CORUM_BUNDLE);
-  const c = propChecks(e, CORUM_BUNDLE, pregameOdds(MARKET, MOVED, 'LAR', 'SF'));
+  // The spec was written against the opener (LAR −1.5, 49.5 → implied 25.5).
+  const c = propChecks(e, CORUM_BUNDLE, openingOdds(MARKET, MOVED, 'LAR', 'SF'));
 
   it('v1 still leans UNDER (3 of 4, 10 of 12, Avoid #5)', () => {
     expect(e.lean?.verdict).toBe('under');
@@ -174,8 +176,8 @@ describe('Corum W14 receptions (real data) — the round-4 spec', () => {
   });
   it('preview: 4 lines (gallery round 2) — line 1 adds the season, line 4 = his RB target share', () => {
     expect(c?.preview.map((p) => [p.label, p.state])).toEqual([
-      ['Blake averages **1.8** rec, last 4 · **1.4** season', 'agrees'],
-      ['SF allows **5.5** RB rec / game, 2nd-most · **3.8** last 6', 'fact'],
+      ['Blake’s typical game: **1.5** rec · **1.8** avg, last 4', 'agrees'],
+      ['SF allows **5.5** RB rec / game, 2nd-most · **3.8** last 6', 'mixed'], // season most, last 6 fewest → ⚠ mixed (A5)
       ['Snaps **40% → 68%**, last 3', 'watch'],
       ['**43%** of LAR RB targets, last 3', 'fact'],
     ]);
@@ -246,12 +248,12 @@ describe('no lean / other markets', () => {
     expect(e.lean?.verdict).toBe('none');
     const c = propChecks(e, CORUM_BUNDLE, null);
     expect(c?.groups.map((g) => g.rows.map((r) => r.state))).toEqual([
-      ['up', 'fact', 'fact'], // median 1.5 = the line → no way
+      ['fact', 'fact', 'fact'], // typical game (median 1.5) = the line → no way (A2), on both the avg and median rows
       ['up', 'down', 'up'], // no pregame line → no implied-points row
       ['up', 'up', 'fact'],
     ]);
-    expect(c?.preview.map((p) => p.state)).toEqual(['up', 'fact', 'up', 'fact']);
-    expect(c?.tally?.text).toBe('5 of 6 data points point over · not tested');
+    expect(c?.preview.map((p) => p.state)).toEqual(['fact', 'mixed', 'up', 'fact']);
+    expect([c?.tally?.upText, c?.tally?.downText, c?.tally?.text]).toEqual(['▲ 4 point over', '1 point under ▼', '5 checks · not tested']);
     expect(c?.lineText).toEqual({ arrow: null, text: 'O/U 1.5' });
     expect(c?.top).toEqual({ kind: 'none' });
     expect(c?.split).toBeNull();
@@ -263,10 +265,12 @@ describe('no lean / other markets', () => {
     expect(c?.groups.flatMap((g) => g.rows).every((r) => r.state === 'fact')).toBe(true);
     expect(c?.tally).toBeNull();
   });
-  it('a market with no config (QB receptions: no group builds it) → null (today’s layout); every group’s markets have one', () => {
+  it('a market with no config (QB receptions) → the basic config; every group’s markets have their own', () => {
+    // Round 07 A10: a line market with no dedicated config gets the basic one (typical game + record), never the old card.
     const odd = evaluateProp(corumProp({ id: 'q', position: 'QB', stat: 'rec' }), CORUM_BUNDLE);
-    expect(hasChecks(odd)).toBe(false);
-    expect(propChecks(odd, CORUM_BUNDLE, null)).toBeNull();
+    expect(hasChecks(odd)).toBe(true);
+    expect(hasOwnConfig(odd)).toBe(false);
+    expect(propChecks(odd, CORUM_BUNDLE, null)?.title).toBe('QB receptions checks');
     expect(hasChecks({ prop: corumProp({ stat: 'rush_yd' }) })).toBe(true);
     expect(hasChecks({ prop: corumProp({ position: 'WR' }) })).toBe(true);
     expect(propChecks(evaluateProp(corumProp(), CORUM_BUNDLE), null, null)).toBeNull();

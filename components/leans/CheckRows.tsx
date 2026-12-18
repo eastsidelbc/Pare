@@ -11,6 +11,7 @@
  *   watch   grey ⚠ (`--subtext`)      lean props: points against the lean
  *   up      green ▲ (`--green`)       data-only + no-lean props (TD: toward scoring)
  *   down    red ▼ (`--red`)           data-only + no-lean props (TD: against)
+ *   mixed   grey ⚠ (`--subtext`)      any prop: the row's two numbers disagree (Round 07 A6; never counted)
  *   fact    no icon
  *
  * Never color alone: the mark's shape differs, and every icon carries screen-reader text.
@@ -60,6 +61,8 @@ export function badgeOf(state: RowState, words: DirWords = DIR_WORDS.line): { ma
       return { mark: '▲', sr: `Points ${words.up}.`, color: 'var(--green)', bg: tint('var(--green)', 14), edge: tint('var(--green)', 50) };
     case 'down':
       return { mark: '▼', sr: `Points ${words.down}.`, color: 'var(--red)', bg: tint('var(--red)', 14), edge: tint('var(--red)', 50) };
+    case 'mixed':
+      return { mark: '⚠', sr: 'Mixed: these two numbers disagree.', color: 'var(--subtext)', bg: tint('var(--subtext)', 12), edge: 'var(--frame-mid)' };
     case 'fact':
       return null;
   }

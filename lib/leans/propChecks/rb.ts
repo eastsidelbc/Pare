@@ -35,7 +35,6 @@ import {
   pct,
   pctTrend,
   per,
-  rankScale,
   rankWords,
   rateTrend,
   RECENT,
@@ -51,7 +50,6 @@ import {
   type AllowKey,
   type Chart,
   type ChartBar,
-  type DefFact,
   type DefQuery,
   type DefWeekCtx,
   type GameScript,
@@ -64,6 +62,8 @@ import {
   type WatchStrength,
   type WeekCol,
   type WhoCell,
+  SCORING_RULE_TEXT,
+  TYPICAL_RULE_TEXT,
 } from './core';
 
 // ── RB receptions facts (the Round 03 Facts, memoized per prop) ─────────
@@ -130,7 +130,7 @@ const frozenStrength =
 const recAvg: RowSpec = {
   key: 'avg',
   kind: 'claim',
-  dir: { by: 'signal', signal: 'l4Hits' },
+  idea: 'typical', dir: { by: 'typical' },
   build: (f) => {
     const a = f.games.slice(-LAST);
     if (a.length < LAST) return null;
@@ -156,7 +156,7 @@ export const REC_RB: MarketConfig = {
       title: 'Him',
       rows: [
         recAvg,
-        { key: 'median', kind: 'claim', dir: { by: 'signal', signal: 'medianEdge' }, build: withRec((_f, r) => (r.mf.median === null ? null : { label: 'Median this season', value: one(r.mf.median) })) },
+        { key: 'median', kind: 'claim', idea: 'typical', dir: { by: 'typical' }, build: withRec((_f, r) => (r.mf.median === null ? null : { label: 'Median this season', value: one(r.mf.median) })) },
         {
           key: 'tgt',
           kind: 'fact',
@@ -210,14 +210,16 @@ export const REC_RB: MarketConfig = {
     },
   ],
   preview: [
-    { key: 'avg', kind: 'claim', dir: { by: 'signal', signal: 'l4Hits' }, build: (f) => avgLine(f, 'rec') },
+    { key: 'avg', kind: 'claim', idea: 'typical', dir: { by: 'typical' }, build: (f) => avgLine(f, 'rec') },
     {
       key: 'allowS',
-      kind: 'fact',
+      kind: 'claim',
+      // Season + last 6 agree → that way; disagree → ⚠ mixed (A5).
+      dir: { by: 'windows' },
       build: withRec((f, r) => {
         if (!r.mf.allow) return null;
         const recent = r.c1 ? ` · **${avg1(r.c1.perGame)}** last ${r.c1.games}` : '';
-        return { label: `${f.opp} allows **${avg1(r.mf.allow.perGame)}** RB rec / game, ${rankWords(r.mf.allow.rank, r.mf.allow.n, 'defense')}${recent}` };
+        return { label: `${f.opp} allows **${avg1(r.mf.allow.perGame)}** RB rec / game, ${rankWords(r.mf.allow.rank, r.mf.allow.n, 'defense')}${recent}`, windows: { season: rankOf(r.mf.allow), recent: rankOf(r.c1) } };
       }),
     },
     {
@@ -313,8 +315,8 @@ export const REC_RB: MarketConfig = {
     const underNeeds = Math.ceil(f.line) - 1;
     const window = r?.c1?.games ?? RB_CFG.backfieldWindow;
     return {
-      avg: { title: `Receptions, last ${LAST}`, text: `His average catches over his last ${LAST} games. The line is ${f.line}: the over needs ${overNeeds} or more, the under ${underNeeds} or fewer.` },
-      median: { title: 'Median', text: 'The middle number of his games this season: half above, half below. One big game moves it less than an average.' },
+      avg: { title: `Receptions, last ${LAST}`, text: `His average catches over his last ${LAST} games. The line is ${f.line}: the over needs ${overNeeds} or more, the under ${underNeeds} or fewer. ${TYPICAL_RULE_TEXT}` },
+      median: { title: 'Median', text: `The middle number of his games this season: half above, half below. One big game moves it less than an average. ${TYPICAL_RULE_TEXT}` },
       tgt: { title: 'Targets per game', text: 'Passes thrown his way each game. Receptions come from targets.' },
       share: { title: 'Share of team targets', text: `Of all passes ${f.team} throws, the percent aimed at him. Season vs his last ${RECENT} shows if his role is growing.` },
       snaps: { title: 'Snap share', text: `Percent of ${f.team} offensive plays he is on the field for. A jump usually means a bigger role.` },
@@ -348,9 +350,6 @@ const tgtOf = (g: PlayerGame) => g.tgt ?? 0;
 /** Touches = carries + catches (the "Touches" counts; shares use carries + targets, as v2 does). */
 const touchesOf = (g: PlayerGame) => attOf(g) + g.rec;
 const sumOf = <T>(xs: readonly T[], v: (x: T) => number) => xs.reduce((s, x) => s + v(x), 0);
-const signOf = (x: number | null | undefined) => (typeof x === 'number' && Number.isFinite(x) ? Math.sign(x) : 0);
-/** `a` when `a` and `b` point the same way, else null (a mixed pair = no way). */
-const sameWay = (a: number | null | undefined, b: number | null | undefined): number | null => (signOf(a) !== 0 && signOf(a) === signOf(b) ? (a ?? null) : null);
 
 /** v2 facts for one RB stat + Round 02's all-RB numbers (C1 last 6, C2 backfield share), memoized per prop. */
 interface RbFacts {
@@ -512,7 +511,7 @@ const RUN_WORDS = { fav: 'leads → runs', dog: 'chasing → throws' } as const;
 
 /** Defense fact text: "112 · 9th-most" with a number format. */
 const defWords = (d: { perGame: number; rank: number; n: number }, fmt: (n: number) => string = avg1) => `${fmt(d.perGame)} · ${rankWords(d.rank, d.n, 'defense')}`;
-const rankOf = (d: DefFact | RankFact | null | undefined) => (d ? { rank: d.rank, n: d.n } : null);
+const rankOf = (d: { rank: number; n: number } | null | undefined) => (d ? { rank: d.rank, n: d.n } : null);
 
 /** Season hit % vs the line in words: "8 of 12 under" / "7 of 12 over". */
 function seasonHitRow(f: PropFacts): RowOut | null {
@@ -539,18 +538,18 @@ export const RUSH_RB: MarketConfig = {
   leanMode: 'lean',
   watchStrength: frozenStrength('rush_yd:RB'),
   preview: [
-    { key: 'avg', kind: 'claim', dir: { by: 'signal', signal: 'l4Hits' }, build: (f) => avgLine(f, 'rush yds', whole) },
+    { key: 'avg', kind: 'claim', idea: 'typical', dir: { by: 'typical' }, build: (f) => avgLine(f, 'rush yds', whole) },
     {
       key: 'allow',
       kind: 'claim',
-      // Season + last 6 both one way → that way; split → no badge (the draft's "mixed = fact").
-      dir: { by: 'sign' },
+      // Season + last 6 agree → that way; disagree → ⚠ mixed (A5; was "split → no badge").
+      dir: { by: 'windows' },
       build: withRb(RUSH, (f, r) => {
         if (!r.mf.allow) return null;
         const recent = r.c1 ? ` · **${whole(r.c1.perGame)}** last ${r.c1.games}` : '';
         return {
           label: `${f.opp} allows **${whole(r.mf.allow.perGame)}** RB rush yds / game, ${rankWords(r.mf.allow.rank, r.mf.allow.n, 'defense')}${recent}`,
-          x: sameWay(f.signals.oppAllow, f.signals.defVsBackfield),
+          windows: { season: rankOf(r.mf.allow), recent: rankOf(r.c1) },
         };
       }),
     },
@@ -580,13 +579,13 @@ export const RUSH_RB: MarketConfig = {
         {
           key: 'avg',
           kind: 'claim',
-          dir: { by: 'signal', signal: 'l4Hits' },
+          idea: 'typical', dir: { by: 'typical' },
           build: (f) => {
             const a = avgWindow(f);
             return a.recent === null ? null : { label: `Rush yds, last ${LAST} avg`, value: whole(a.recent) };
           },
         },
-        { key: 'median', kind: 'claim', dir: { by: 'signal', signal: 'medianEdge' }, build: withRb(RUSH, (_f, r) => (r.mf.median === null ? null : { label: 'Median this season', value: whole(r.mf.median) })) },
+        { key: 'median', kind: 'claim', idea: 'typical', dir: { by: 'typical' }, build: withRb(RUSH, (_f, r) => (r.mf.median === null ? null : { label: 'Median this season', value: whole(r.mf.median) })) },
         {
           key: 'car',
           kind: 'claim',
@@ -718,8 +717,8 @@ export const RUSH_RB: MarketConfig = {
     ),
   },
   info: (f) => ({
-    avg: { title: `Rush yds, last ${LAST}`, text: `His average rushing yards over his last ${LAST} games. ${lineInfo(f, 'yards')}` },
-    median: { title: 'Median', text: 'The middle number of his games this season: half above, half below. One long run moves it less than an average.' },
+    avg: { title: `Rush yds, last ${LAST}`, text: `His average rushing yards over his last ${LAST} games. ${lineInfo(f, 'yards')} ${TYPICAL_RULE_TEXT}` },
+    median: { title: 'Median', text: `The middle number of his games this season: half above, half below. One long run moves it less than an average. ${TYPICAL_RULE_TEXT}` },
     car: { title: 'Carries per game', text: `Times he ran the ball each game, season vs his last ${LAST}. Yards follow carries.` },
     allowS: { title: 'RB rush yds allowed, season', text: `Rushing yards ${f.opp} gives up to all running backs combined per game this season, ranked against the other defenses. A committee backfield still counts.` },
     allowR: { title: `RB rush yds allowed, last ${DEF_WINDOW}`, text: `Same number, only ${f.opp}’s last ${DEF_WINDOW} games: how the run defense looks lately.` },
@@ -752,11 +751,11 @@ export const CARRIES_RB: MarketConfig = {
   leanMode: 'data',
   dataNote: 'Not tested yet: sandbox test planned.',
   preview: [
-    { key: 'avg', kind: 'claim', dir: { by: 'line' }, build: (f) => avgLine(f, 'carries') },
+    { key: 'avg', kind: 'claim', dir: { by: 'typical' }, build: (f) => avgLine(f, 'carries') },
     {
       key: 'allow',
       kind: 'claim',
-      dir: { by: 'sign' },
+      dir: { by: 'windows' },
       build: (f) => {
         const s = defFact(f, carriesQ);
         if (!s) return null;
@@ -764,7 +763,7 @@ export const CARRIES_RB: MarketConfig = {
         const recent = r ? ` · **${avg1(r.perGame)}** last ${r.games}` : '';
         return {
           label: `Teams run **${avg1(s.perGame)}** RB carries / game vs ${f.opp}, ${rankWords(s.rank, s.n, 'defense', s.tied)}${recent}`,
-          x: sameWay(rankScale(s.rank, s.n), r ? rankScale(r.rank, r.n) : null),
+          windows: { season: rankOf(s), recent: rankOf(r) },
         };
       },
     },
@@ -790,7 +789,8 @@ export const CARRIES_RB: MarketConfig = {
         {
           key: 'avg',
           kind: 'claim',
-          dir: { by: 'line' },
+          idea: 'typical',
+          dir: { by: 'typical' },
           build: (f) => {
             const a = avgWindow(f);
             return a.recent === null ? null : { label: `Carries, last ${LAST} avg`, value: avg1(a.recent), at: a.recent };
@@ -799,7 +799,8 @@ export const CARRIES_RB: MarketConfig = {
         {
           key: 'median',
           kind: 'claim',
-          dir: { by: 'line' },
+          idea: 'typical',
+          dir: { by: 'typical' },
           build: (f) => {
             const m = medianOf(valuesOf(f));
             return m === null ? null : { label: 'Median carries this season', value: one(m), at: m };
@@ -903,8 +904,8 @@ export const CARRIES_RB: MarketConfig = {
     },
   },
   info: (f) => ({
-    avg: { title: `Carries, last ${LAST}`, text: `How many times he ran it in his last ${LAST} games, on average. ${lineInfo(f, 'carries')}` },
-    median: { title: 'Median carries', text: 'His normal workload: half his games above, half below.' },
+    avg: { title: `Carries, last ${LAST}`, text: `How many times he ran it in his last ${LAST} games, on average. ${lineInfo(f, 'carries')} ${TYPICAL_RULE_TEXT}` },
+    median: { title: 'Median carries', text: `His normal workload: half his games above, half below. ${TYPICAL_RULE_TEXT}` },
     allowS: { title: 'RB carries vs this defense', text: `Carries teams give their running backs against ${f.opp} per game. Teams that lead run more, so this partly measures game script.` },
     allowR: { title: `RB carries, last ${DEF_WINDOW}`, text: `Same number, only ${f.opp}’s last ${DEF_WINDOW} games.` },
     script: { title: 'Game script', text: `The pregame spread and the points it implies for ${f.team}. A team that leads keeps running; a team that trails throws.` },
@@ -930,7 +931,7 @@ export const RUSH_REC_RB: MarketConfig = {
   leanMode: 'lean',
   watchStrength: frozenStrength('rush_rec_yd:RB'),
   preview: [
-    { key: 'avg', kind: 'claim', dir: { by: 'signal', signal: 'l4Hits' }, build: (f) => avgLine(f, 'total yds', whole) },
+    { key: 'avg', kind: 'claim', idea: 'typical', dir: { by: 'typical' }, build: (f) => avgLine(f, 'total yds', whole) },
     {
       key: 'allowS',
       kind: 'claim',
@@ -957,7 +958,7 @@ export const RUSH_REC_RB: MarketConfig = {
         {
           key: 'avg',
           kind: 'claim',
-          dir: { by: 'signal', signal: 'l4Hits' },
+          idea: 'typical', dir: { by: 'typical' },
           build: (f) => {
             const a = avgWindow(f);
             return a.recent === null ? null : { label: `Total yds, last ${LAST} avg`, value: whole(a.recent) };
@@ -1092,7 +1093,7 @@ export const RUSH_REC_RB: MarketConfig = {
     ),
   },
   info: (f) => ({
-    avg: { title: `Total yds, last ${LAST}`, text: `His rushing + receiving yards over his last ${LAST} games, on average. ${lineInfo(f, 'yards')}` },
+    avg: { title: `Total yds, last ${LAST}`, text: `His rushing + receiving yards over his last ${LAST} games, on average. ${lineInfo(f, 'yards')} ${TYPICAL_RULE_TEXT}` },
     season: { title: 'Season hit % vs line', text: `How many of his games this season went over / under ${f.line}.` },
     touches: { title: 'Touches per game', text: 'Carries + catches each game: volume is most of this prop.' },
     allowS: { title: 'RB scrimmage yds allowed, season', text: `Rushing + receiving yards ${f.opp} gives up to all running backs combined per game, ranked against the other defenses.` },
@@ -1120,14 +1121,16 @@ export const REC_YD_RB: MarketConfig = {
   leanMode: 'lean',
   watchStrength: frozenStrength('rec_yd:RB'),
   preview: [
-    { key: 'avg', kind: 'claim', dir: { by: 'signal', signal: 'l4Hits' }, build: (f) => avgLine(f, 'rec yds', whole) },
+    { key: 'avg', kind: 'claim', idea: 'typical', dir: { by: 'typical' }, build: (f) => avgLine(f, 'rec yds', whole) },
     {
       key: 'allowS',
-      kind: 'fact',
+      kind: 'claim',
+      // Season + last 6 agree → that way; disagree → ⚠ mixed (A5).
+      dir: { by: 'windows' },
       build: withRb(RECYD, (f, r) => {
         if (!r.mf.allow) return null;
         const recent = r.c1 ? ` · **${whole(r.c1.perGame)}** last ${r.c1.games}` : '';
-        return { label: `${f.opp} allows **${whole(r.mf.allow.perGame)}** RB rec yds / game, ${rankWords(r.mf.allow.rank, r.mf.allow.n, 'defense')}${recent}` };
+        return { label: `${f.opp} allows **${whole(r.mf.allow.perGame)}** RB rec yds / game, ${rankWords(r.mf.allow.rank, r.mf.allow.n, 'defense')}${recent}`, windows: { season: rankOf(r.mf.allow), recent: rankOf(r.c1) } };
       }),
     },
     {
@@ -1152,13 +1155,13 @@ export const REC_YD_RB: MarketConfig = {
         {
           key: 'avg',
           kind: 'claim',
-          dir: { by: 'signal', signal: 'l4Hits' },
+          idea: 'typical', dir: { by: 'typical' },
           build: (f) => {
             const a = avgWindow(f);
             return a.recent === null ? null : { label: `Rec yds, last ${LAST} avg`, value: whole(a.recent) };
           },
         },
-        { key: 'median', kind: 'claim', dir: { by: 'signal', signal: 'medianEdge' }, build: withRb(RECYD, (_f, r) => (r.mf.median === null ? null : { label: 'Median this season', value: whole(r.mf.median) })) },
+        { key: 'median', kind: 'claim', idea: 'typical', dir: { by: 'typical' }, build: withRb(RECYD, (_f, r) => (r.mf.median === null ? null : { label: 'Median this season', value: whole(r.mf.median) })) },
         {
           key: 'tgt',
           kind: 'fact',
@@ -1298,8 +1301,8 @@ export const REC_YD_RB: MarketConfig = {
     snaps: withRb(RECYD, (_f, r) => (r.mf.snaps && r.mf.snaps.recent !== null ? `His snaps went from ${pct(r.mf.snaps.season)} to ${pct(r.mf.snaps.recent)} the last ${RECENT} games.` : null)),
   },
   info: (f) => ({
-    avg: { title: `Rec yds, last ${LAST}`, text: `His average receiving yards over his last ${LAST} games. ${lineInfo(f, 'yards')}` },
-    median: { title: 'Median', text: 'The middle number of his games this season: half above, half below. One long screen moves it less than an average.' },
+    avg: { title: `Rec yds, last ${LAST}`, text: `His average receiving yards over his last ${LAST} games. ${lineInfo(f, 'yards')} ${TYPICAL_RULE_TEXT}` },
+    median: { title: 'Median', text: `The middle number of his games this season: half above, half below. One long screen moves it less than an average. ${TYPICAL_RULE_TEXT}` },
     tgt: { title: 'Targets per game', text: 'Passes thrown his way each game. Receiving yards come from targets.' },
     share: { title: 'Share of team targets', text: `Of all passes ${f.team} throws, the percent aimed at him. Season vs his last ${RECENT} shows if his role is growing.` },
     snaps: { title: 'Snap share', text: `Percent of ${f.team} offensive plays he is on the field for. A jump usually means a bigger role.` },
@@ -1346,17 +1349,17 @@ export const TD_RB: MarketConfig = {
   yes: { word: 'td' },
   dataNote: 'One-way price: no over / under.',
   preview: [
-    { key: 'scored', kind: 'claim', dir: { by: 'sign' }, build: (f) => countLine(f, 'Scored in') },
+    { key: 'scored', kind: 'claim', dir: { by: 'scoring' }, build: (f) => countLine(f, 'Scored in') },
     {
       key: 'defTd',
       kind: 'claim',
-      dir: { by: 'rank' },
+      dir: { by: 'windows' },
       build: (f) => {
         const s = defFact(f, tdsAllowed('RB'));
         if (!s) return null;
         const r = defFact(f, tdsAllowed('RB', DEF_WINDOW));
         const recent = r ? ` · **${avg1(r.perGame)}** last ${r.games}` : '';
-        return { label: `${f.opp} allows **${avg1(s.perGame)}** RB TDs / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${recent}`, rank: rankOf(s) };
+        return { label: `${f.opp} allows **${avg1(s.perGame)}** RB TDs / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${recent}`, windows: { season: rankOf(s), recent: rankOf(r) } };
       },
     },
     {
@@ -1378,7 +1381,7 @@ export const TD_RB: MarketConfig = {
         {
           key: 'tdLast',
           kind: 'claim',
-          dir: { by: 'sign' },
+          dir: { by: 'scoring' },
           build: (f) => {
             const t = tdGames(f);
             return t ? { label: `Games with a TD, last ${t.last}`, value: `${t.k} of ${t.last}`, x: t.x } : null;
@@ -1515,7 +1518,7 @@ export const TD_RB: MarketConfig = {
     },
   },
   info: (f) => ({
-    tdLast: { title: `Games with a TD, last ${DEF_WINDOW}`, text: 'Games he scored at least once (rushing or receiving). TDs repeat poorly week to week: usage near the end zone tells more.' },
+    tdLast: { title: `Games with a TD, last ${DEF_WINDOW}`, text: `Games he scored at least once (rushing or receiving). TDs repeat poorly week to week: usage near the end zone tells more. ${SCORING_RULE_TEXT}` },
     tdSeason: { title: 'Games with a TD, season', text: 'How often he scored at all this season.' },
     rzTouch: { title: 'Red-zone touches', text: `Carries + targets inside the 20 per game, season vs his last ${LAST}. Most TDs start there.` },
     defTdS: { title: 'RB TDs allowed, season', text: `Rushing + receiving TDs ${f.opp} gives up to all running backs per game, ranked against the other defenses.` },

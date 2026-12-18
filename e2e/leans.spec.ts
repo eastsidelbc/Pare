@@ -20,8 +20,11 @@ async function noHorizontalScroll(page: Page) {
   expect(overflow).toEqual({ doc: 0, main: 0 });
 }
 
-async function axeClean(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).analyze();
+/** `only` = scan just these parts (the game screen's prop sections: its hero's team-color contrast is a known, separate issue). */
+async function axeClean(page: Page, only: readonly string[] = []) {
+  const builder = new AxeBuilder({ page });
+  for (const sel of only) builder.include(sel);
+  const { violations } = await builder.analyze();
   const bad = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
 }
@@ -252,7 +255,7 @@ test.describe('Leans — a finished week shows results', () => {
 /**
  * Round 04 Part C (docs/plans/leans/prompts/04-all-positions.md): every position's prop page.
  * Live data, so data-tolerant: the game of this week's #1 board row (else two weeks back), its
- * prop cards on the game screen, then ONE prop page per market posted for that game (rec, rec yds,
+ * prop rows on the game screen (one opened, every tab walked), then ONE prop page per market posted for that game (rec, rec yds,
  * rush yds, carries, passing, anytime TD, …: RB / WR / TE / QB configs). Each page: no sideways
  * scroll, the week-by-week table (his + the defense's view) has no header or cell spilling out of
  * its column at this width, axe clean.
@@ -287,14 +290,39 @@ test.describe('Leans — prop pages for every position fit the screen', () => {
     expect(gameId).toBeTruthy();
 
     await page.goto(`/leans/${encodeURIComponent(gameId!)}`);
-    await expect(page.locator('a[data-prop-card]').first()).toBeVisible();
+    await expect(page.locator('[data-prop-row]').first()).toBeVisible();
     await noHorizontalScroll(page);
 
-    const hrefs = await page.locator('a[data-prop-card]').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
+    // Round 07: rows open in place (no sideways scroll, axe clean with one open), then every tab's rows.
+    const first = page.locator('[data-section="props"] [data-prop-row] > button').first();
+    await first.click();
+    await expect(page.locator('[data-section="props"] [data-prop-open]').first()).toBeVisible();
+    await expect(first).toHaveAttribute('aria-expanded', 'true');
+    await noHorizontalScroll(page);
+    await axeClean(page, ['[data-prop-tabs]', '[data-section]']);
+
+    // B5: Full prop page → Back lands on the same tab with the same row open.
+    const openId = await page.locator('[data-section="props"] [data-prop-row][data-open="yes"]').first().getAttribute('data-prop-row');
+    await page.locator('[data-section="props"] [data-prop-open] [data-full-prop]').first().click();
+    await expect(page.locator('[data-prop-checks-view]')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator(`[data-section="props"] [data-prop-row="${openId}"]`)).toHaveAttribute('data-open', 'yes');
+
+    const ids = new Set<string>();
+    const collect = async () => {
+      for (const id of await page.locator('[data-prop-row]').evaluateAll((els) => els.map((el) => el.getAttribute('data-prop-row') ?? ''))) ids.add(id);
+    };
+    await collect();
+    const tabs = page.locator('[data-prop-tab]');
+    for (let i = 0; i < (await tabs.count()); i += 1) {
+      await tabs.nth(i).click();
+      await expect(tabs.nth(i)).toHaveAttribute('aria-pressed', 'true');
+      await collect();
+    }
     const oneEach = new Map<string, string>();
-    for (const h of hrefs) {
-      const stat = decodeURIComponent(h).split('~')[2];
-      if (stat && !oneEach.has(stat)) oneEach.set(stat, h);
+    for (const id of ids) {
+      const stat = id.split('~')[2];
+      if (stat && !oneEach.has(stat)) oneEach.set(stat, `/leans/prop/${encodeURIComponent(id)}`);
     }
     expect(oneEach.size).toBeGreaterThan(0);
 

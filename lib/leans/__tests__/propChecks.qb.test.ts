@@ -17,7 +17,7 @@ import PropChecksView from '@/components/leans/PropChecksView';
 import { evaluateAutoProp } from '../autoProps';
 import { evaluateProp } from '../evaluate';
 import type { GameMarket } from '../market';
-import { configFor, hasChecks, leanModeOf, marketFor, pregameOdds, propChecks, type MarketLine, type PropChecks } from '../propChecks';
+import { configFor, hasChecks, leanModeOf, marketFor, openingOdds, propChecks, type MarketLine, type PropChecks } from '../propChecks';
 import { QB_CONFIGS } from '../propChecks/qb';
 import { hydrateBundle } from '../tables';
 import type { LeansBundle, PropStat, SavedProp } from '../types';
@@ -26,7 +26,7 @@ import { render } from './renderFixtures';
 
 const B = hydrateBundle(fixture as unknown as LeansBundle);
 const MARKET = { homeSpread: { open: -1.5, current: 2.5 }, total: { open: 49.5, current: 51.5 } } as unknown as GameMarket;
-const ODDS = pregameOdds(MARKET, null, 'BUF', 'GB');
+const ODDS = openingOdds(MARKET, null, 'BUF', 'GB');
 
 const allen = (stat: PropStat, line: number): SavedProp => ({
   id: `allen-${stat}`, gameId: '2026-w14-BUF-GB', week: 14, playerId: '4984', playerName: 'Josh Allen', position: 'QB', team: 'BUF', opp: 'GB',
@@ -100,7 +100,8 @@ describe('a data-mode QB prop never leans', () => {
       expect(c?.mode).toBe('data');
       expect(c?.leanSide).toBeNull();
       expect(c?.top.kind).toBe('data');
-      expect(c?.tally).not.toBeNull();
+      if (s === 'anytime_td') expect(c?.tally).toBeNull(); // TD: no tally, the season % stands in (A4)
+      else expect(c?.tally).not.toBeNull();
       expect(c?.split).toBeNull();
       expect(c?.lineText.arrow).toBeNull();
       for (const r of [...(c?.groups.flatMap((g) => g.rows) ?? []), ...(c?.preview ?? [])]) expect(r.state).not.toMatch(/agrees|watch/);
@@ -117,11 +118,11 @@ describe('QB rush yds (lean mode) — Allen 30.5', () => {
     expect(c.mode).toBe('lean');
     expect(c.top).toEqual({ kind: 'none' });
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 30.5' });
-    expect(c.tally?.text).toBe('3 of 4 data points point under · not tested');
+    expect(c.tally?.text).toBe('4 checks · not tested');
   });
   it('preview: season on line 1, GB vs QBs, his carries, yds per QB carry', () => {
     expect(preview(c)).toEqual([
-      ['Josh averages **29.5** rush yds, last 4 · **33.6** season', 'down'],
+      ['Josh’s typical game: **22.5** rush yds · **29.5** avg, last 4', 'down'],
       ['GB allows **12.0** QB rush yds / game, 9th-fewest · **6.3** last 6', 'down'],
       ['His carries **6.8 → 5.0** / game, last 3', 'down'],
       ['GB allows **3.7** yds per QB carry · **3.3** QB carries / game', 'fact'],
@@ -216,13 +217,13 @@ describe('QB pass yds (data) — Allen 225.5', () => {
     expect(c.mode).toBe('data');
     expect(c.top).toEqual({ kind: 'data', yes: null });
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 225.5' });
-    expect(c.tally?.text).toBe('4 of 6 data points point under · not tested');
+    expect(c.tally?.text).toBe('5 checks · not tested');
     expect(c.dataNote).toBe('Not tested yet: sandbox test planned.');
     expect(c.howNote).toBe('No pressure or weather data in these checks.');
   });
   it('preview: real QB numbers (season + last 6, one source; Kobe 2026-12-14); key line = game script', () => {
     expect(preview(c)).toEqual([
-      ['Josh averages **200** pass yds, last 4 · **235** season', 'down'],
+      ['Josh’s typical game: **241** pass yds · **200** avg, last 4', 'mixed'], // median over 225.5, last-4 avg under → ⚠ (A2)
       ['GB allows **212** pass yds / game, 6th-fewest · **216** last 6', 'down'],
       ['BUF pass attempts **29.5 → 32.3** / game, last 3', 'up'],
       ['BUF +1.5, expected **24.0** pts → likely throwing late', 'up'],
@@ -230,7 +231,7 @@ describe('QB pass yds (data) — Allen 225.5', () => {
   });
   it('10 checks', () => {
     expect(rows(c)).toEqual([
-      ['Him', [['Pass yds, last 4 avg', '200', 'down'], ['Median this season', '241', 'up'], ['Yds / attempt, season → last 4', '8.0 → 6.8', 'down']]],
+      ['Him', [['Pass yds, last 4 avg', '200', 'mixed'], ['Median this season', '241', 'mixed'], ['Yds / attempt, season → last 4', '8.0 → 6.8', 'down']]],
       [
         'Matchup',
         [
@@ -285,13 +286,13 @@ describe('QB pass attempts (data) — Allen 30.5', () => {
   const c = build('pass_att');
   it('preview + 8 checks + tally', () => {
     expect(preview(c)).toEqual([
-      ['Josh averages **29.5** attempts, last 4 · **29.5** season', 'down'],
+      ['Josh’s typical game: **31** attempts · **29.5** avg, last 4', 'mixed'],
       ['GB faces **33.6** pass attempts / game, 10th-most · **32.0** last 6', 'up'],
       ['BUF pass rate **48% → 50%**, last 3', 'up'],
       ['BUF +1.5, expected **24.0** pts → throwing to catch up', 'up'],
     ]);
     expect(rows(c)).toEqual([
-      ['Him', [['Attempts, last 4 avg', '29.5', 'down'], ['Median this season', '31.0', 'up']]],
+      ['Him', [['Attempts, last 4 avg', '29.5', 'mixed'], ['Median this season', '31.0', 'mixed']]],
       [
         'Matchup',
         [
@@ -302,7 +303,7 @@ describe('QB pass attempts (data) — Allen 30.5', () => {
       ],
       ['What changed', [['Team pass rate, season → last 3', '48% → 50%', 'up'], ['Team plays / game, season → last 3', '63.8 → 66.0', 'up'], ['His snap share, last 3', '100%', 'fact']]],
     ]);
-    expect(c.tally?.text).toBe('4 of 5 data points point over · not tested');
+    expect(c.tally?.text).toBe('4 checks · not tested');
   });
   it('chart, weeks (Pass % + Result), More stats', () => {
     expect(chart(c, 0)).toEqual(['GB pass attempts faced / game', [['Season', '33.6', '10th-most', 'up', false], ['Last 6', '32.0', '13th-most', 'up', false]]]);
@@ -323,17 +324,17 @@ describe('QB pass attempts (data) — Allen 30.5', () => {
 
 describe('QB completions (data) — Allen 19.5', () => {
   const c = build('pass_cmp');
-  it('preview: season / last 6 split → a fact; key = his cmp % · GB completion % allowed', () => {
+  it('preview: season / last 6 split → ⚠ mixed (A5); key = his cmp % · GB completion % allowed', () => {
     expect(preview(c)).toEqual([
-      ['Josh averages **16.5** completions, last 4 · **18.5** season', 'down'],
-      ['GB allows **21.0** completions / game, 10th-most · **19.3** last 6', 'fact'],
+      ['Josh’s typical game: **20** completions · **16.5** avg, last 4', 'mixed'],
+      ['GB allows **21.0** completions / game, 10th-most · **19.3** last 6', 'mixed'],
       ['BUF pass attempts **29.5 → 32.3** / game, last 3', 'up'],
       ['His completion % **63%** · GB allows **63%**', 'fact'],
     ]);
   });
   it('10 checks + tally', () => {
     expect(rows(c)).toEqual([
-      ['Him', [['Completions, last 4 avg', '16.5', 'down'], ['Median this season', '20.0', 'up'], ['Completion %, season → last 4', '63% → 56%', 'down']]],
+      ['Him', [['Completions, last 4 avg', '16.5', 'mixed'], ['Median this season', '20.0', 'mixed'], ['Completion %, season → last 4', '63% → 56%', 'down']]],
       [
         'Matchup',
         [
@@ -345,7 +346,7 @@ describe('QB completions (data) — Allen 19.5', () => {
       ],
       ['What changed', [['Team pass attempts, season → last 3', '29.5 → 32.3', 'up'], ['Short-area target share (RB + TE), season → last 3', '44% → 43%', 'fact'], ['His snap share, last 3', '100%', 'fact']]],
     ]);
-    expect(c.tally?.text).toBe('Split evenly: 3 over · 3 under · not tested');
+    expect(c.tally?.text).toBe('5 checks · not tested'); // the typical-game pair is ⚠ mixed → no vote
   });
   it('charts, weeks, More stats', () => {
     expect(chart(c, 0)).toEqual(['GB completions allowed / game', [['Season', '21.0', '10th-most', 'up', false], ['Last 6', '19.3', 'tied 11th-fewest', 'down', false]]]);
@@ -385,7 +386,7 @@ describe('QB pass TDs (data; counts) — Allen 1.5', () => {
   it('preview: counts, not averages; key = implied points', () => {
     expect(preview(c)).toEqual([
       ['Threw **2+ TDs in 1 of last 4** · 5 of 12 this season', 'down'],
-      ['GB allows **1.4** pass TDs / game, tied 13th-fewest · **1.7** last 6', 'fact'],
+      ['GB allows **1.4** pass TDs / game, tied 13th-fewest · **1.7** last 6', 'mixed'],
       ['BUF red-zone pass share **37% → 36%**, last 3', 'down'],
       ['BUF implied **24.0** pts (avg 27.6)', 'down'],
     ]);
@@ -403,7 +404,7 @@ describe('QB pass TDs (data; counts) — Allen 1.5', () => {
       ],
       ['What changed', [['Team red-zone pass share, season → last 3', '37% → 36%', 'down'], ['Team red-zone trips / game, season → last 3', '3.9 → 3.7', 'down'], ['His snap share, last 3', '100%', 'fact']]],
     ]);
-    expect(c.tally?.text).toBe('6 of 6 data points point under · not tested');
+    expect(c.tally?.text).toBe('6 checks · not tested');
   });
   it('count bars vs 1.5, chart, weeks (Att + RZ trips; QB that game), More stats', () => {
     expect(c.bars.line).toBe(1.5);
@@ -430,12 +431,12 @@ describe('QB interceptions (data, yes / no style, never a lean) — Allen 0.5', 
     expect(c.yes).toBe('int');
     expect(c.top).toEqual({ kind: 'data', yes: { rate: 'Threw an INT in 75%' } });
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 0.5' });
-    expect(c.tally?.text).toBe('4 of 4 data points point toward an INT · not tested');
+    expect([c.tally?.upText, c.tally?.text]).toEqual(['▲ 4 point toward an INT', '4 checks · not tested']);
     expect(c.dataNote).toBe('No lean ever: the price is the signal.');
   });
   it('preview + 6 checks', () => {
     expect(preview(c)).toEqual([
-      ['Threw an INT in **4 of last 4** (100%) · 9 of 12 this season', 'up'],
+      ['Threw an INT in **4 of last 4** · 9 of 12 this season', 'up'],
       ['GB makes **1.3** INTs / game, 2nd-most', 'up'],
       ['BUF pass attempts **29.5 → 32.3** / game, last 3', 'up'],
       ['BUF +1.5, expected **24.0** pts → may force throws late', 'up'],
@@ -474,16 +475,17 @@ describe('QB interceptions (data, yes / no style, never a lean) — Allen 0.5', 
 
 describe('QB anytime TD (data, yes / no; his own TDs) — Allen 0.5', () => {
   const c = build('anytime_td');
-  it('top = "Data only" + "Scored in 58%"; TD tally', () => {
+  it('top = "Data only" + "Scored in 58%"; the season % as the line; no tally (A4); the rushing-TDs-only note (A10)', () => {
     expect(c.yes).toBe('td');
     expect(c.top).toEqual({ kind: 'data', yes: { rate: 'Scored in 58%' } });
-    expect(c.lineText).toEqual({ arrow: null, text: 'O/U 0.5' });
-    expect(c.tally?.text).toBe('5 of 5 data points point against · not tested');
+    expect(c.lineText).toEqual({ arrow: null, text: '58%' });
+    expect(c.tally).toBeNull();
+    expect(c.note).toBe('Rushing TDs only — his passing TDs don’t count.');
     expect(c.dataNote).toBe('One-way price: no over / under.');
   });
   it('preview: key line 4 = red-zone carries · share of the team’s', () => {
     expect(preview(c)).toEqual([
-      ['Scored in **2 of last 6** (33%) · 7 of 12 this season', 'down'],
+      ['Scored in **2 of last 6** · 7 of 12 this season', 'mixed'], // 58% season > 50%, last 6 33% < 50% → ⚠ (A4)
       ['GB allows **0.3** red-zone QB carries / game, tied 3rd-fewest', 'down'],
       ['Red-zone carries **1.9 → 1.3** / game, last 3', 'down'],
       ['**1.3** red-zone carries / game · **17%** of BUF’s, last 3', 'fact'],
@@ -491,7 +493,7 @@ describe('QB anytime TD (data, yes / no; his own TDs) — Allen 0.5', () => {
   });
   it('7 checks', () => {
     expect(rows(c)).toEqual([
-      ['Him', [['Games with a TD, season · last 6', '7 of 12 · 2 of 6', 'down'], ['Red-zone carries / game, season', '1.9', 'fact']]],
+      ['Him', [['Games with a TD, season · last 6', '7 of 12 · 2 of 6', 'mixed'], ['Red-zone carries / game, season', '1.9', 'fact']]],
       [
         'Matchup',
         [

@@ -29,7 +29,7 @@ import { TeamAbbr } from '@/components/standings/StandingsRow';
 import { allowsText } from '@/lib/leans/copy';
 import type { EvaluatedProp, WhyRow } from '@/lib/leans/evaluate';
 import { PROP_STAT_LABEL } from '@/lib/leans/format';
-import type { DirWords, PropChecks, Tally } from '@/lib/leans/propChecks';
+import type { PropChecks, Tally } from '@/lib/leans/propChecks';
 import type { WeatherFact } from '@/lib/leans/weather';
 import { pct } from '@/lib/leans/format';
 import { CheckRows } from './CheckRows';
@@ -75,22 +75,20 @@ export interface PropBodyProps {
   weather?: WeatherFact | null;
 }
 
-const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
-
 /**
- * The over / under split (data-only + no-lean props): green ▲ % · red ▼ % · bar · caption.
- * Shape + words carry the meaning too (▲ / ▼, "Over" / "Under"), never color alone. Not tested,
- * never a lean — the caption says so.
+ * The over / under split (data-only + no-lean props), in counts (Round 07 A7): "▲ 5 point over" ·
+ * "1 point under ▼" · bar · "6 checks · not tested". Shape + words carry the meaning too (▲ / ▼),
+ * never color alone. Not tested, never a lean — the caption says so.
  */
-function TallySplit({ tally, words }: { tally: Tally; words: DirWords }) {
+export function TallySplit({ tally }: { tally: Tally }) {
   const down = 100 - tally.upPct;
   return (
     <div data-tally className="flex flex-col" style={{ gap: 6, padding: '10px 10px 9px', borderRadius: 10, background: 'var(--nav-bg)', border: '1px solid var(--hairline)', lineHeight: 'normal' }}>
       {tally.total > 0 && (
         <>
           <div className="flex items-baseline justify-between tabular-nums" style={{ gap: 8, fontSize: 13, fontWeight: 800 }}>
-            <span data-split-up style={{ color: 'var(--green)' }}>{`▲ ${cap(words.up)} ${tally.upPct}%`}</span>
-            <span data-split-down style={{ color: 'var(--red)' }}>{`${cap(words.down)} ${down}% ▼`}</span>
+            <span data-split-up style={{ color: 'var(--green)' }}>{tally.upText}</span>
+            <span data-split-down style={{ color: 'var(--red)' }}>{tally.downText}</span>
           </div>
           <div aria-hidden className="flex overflow-hidden" style={{ height: 8, gap: 2, borderRadius: 999, background: 'var(--matchup-track)' }}>
             {tally.upPct > 0 && <div style={{ width: `${tally.upPct}%`, background: 'var(--green)' }} />}
@@ -113,9 +111,16 @@ function ChecksTop({ e, checks, book }: { e: EvaluatedProp; checks: PropChecks; 
       <Bolded text={sum.lead} /> · <span style={{ color: 'var(--subtext)' }}>{sum.season}</span>
     </span>
   );
+  // TD: the season % is the line on the right ("Scored 85%"), shown once (A10) — the chip row adds only the book's price.
+  const td = checks.yes === 'td';
   return (
     <>
-      {checks.tally && <TallySplit tally={checks.tally} words={checks.dirWords} />}
+      {checks.note && (
+        <p data-prop-note style={{ margin: 0, fontSize: 12, fontWeight: 700, color: 'var(--gold-bright)', lineHeight: 'normal' }}>
+          {checks.note}
+        </p>
+      )}
+      {checks.tally && <TallySplit tally={checks.tally} />}
       <div className="flex flex-wrap items-center" style={{ gap: 10, lineHeight: 'normal' }}>
         {top.kind === 'data' ? (
           <>
@@ -123,14 +128,17 @@ function ChecksTop({ e, checks, book }: { e: EvaluatedProp; checks: PropChecks; 
               <LeanPill verdict="none" text="Data only" big />
             </span>
             {top.yes ? (
-              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--subtext)' }}>
-                {book !== null && (
-                  <>
-                    Book <b style={{ color: 'var(--text)', fontWeight: 800 }}>{pct(book)}</b> ·{' '}
-                  </>
-                )}
-                <b style={{ color: 'var(--text)', fontWeight: 800 }}>{top.yes.rate}</b>
-              </span>
+              (book !== null || !td) && (
+                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--subtext)' }}>
+                  {book !== null && (
+                    <>
+                      Book <b style={{ color: 'var(--text)', fontWeight: 800 }}>{pct(book)}</b>
+                      {!td && ' · '}
+                    </>
+                  )}
+                  {!td && <b style={{ color: 'var(--text)', fontWeight: 800 }}>{top.yes.rate}</b>}
+                </span>
+              )
             ) : (
               record
             )}
@@ -163,7 +171,7 @@ export function PropBody({ e, why, children, nameHref, tier = false, checks = nu
           </div>
         </div>
         <div className="flex-none text-right">
-          <div style={LABEL9}>Line</div>
+          <div style={LABEL9}>{checks?.yes === 'td' ? 'Scored' : 'Line'}</div>
           {checks && !checks.lineText.arrow ? (
             <div data-line-text className="tabular-nums whitespace-nowrap" style={{ marginTop: 2, fontSize: 15, fontWeight: 800, color: 'var(--text)' }}>
               {checks.lineText.text}

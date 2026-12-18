@@ -15,7 +15,7 @@ import PropCard from '@/components/leans/PropCard';
 import PropChecksView from '@/components/leans/PropChecksView';
 import { evaluateAutoProp } from '../autoProps';
 import type { GameMarket } from '../market';
-import { ALL_CONFIGS, marketFor, pregameOdds, propChecks, type MarketConfig, type MarketLine, type PropChecks } from '../propChecks';
+import { ALL_CONFIGS, marketFor, openingOdds, propChecks, type MarketConfig, type MarketLine, type PropChecks } from '../propChecks';
 import { QB_CONFIGS } from '../propChecks/qb';
 import { RB_CONFIGS } from '../propChecks/rb';
 import { TE_CONFIGS } from '../propChecks/te';
@@ -36,7 +36,7 @@ interface Group {
   name: 'RB' | 'WR' | 'TE' | 'QB';
   configs: readonly MarketConfig[];
   bundle: LeansBundle;
-  odds: ReturnType<typeof pregameOdds>;
+  odds: ReturnType<typeof openingOdds>;
   player: Pick<SavedProp, 'playerId' | 'playerName' | 'position' | 'team' | 'opp' | 'home'>;
   /** The real W14 opener per stat (game started → the opener). */
   lines: Partial<Record<PropStat, number>>;
@@ -51,7 +51,7 @@ const GROUPS: readonly Group[] = [
     name: 'RB',
     configs: RB_CONFIGS,
     bundle: hydrateBundle(rbFixture as unknown as LeansBundle),
-    odds: pregameOdds(LAR_SF, null, 'LAR', 'SF'),
+    odds: openingOdds(LAR_SF, null, 'LAR', 'SF'),
     player: { playerId: '11586', playerName: 'Blake Corum', position: 'RB', team: 'LAR', opp: 'SF', home: false },
     lines: { rec: 2.5, rush_yd: 76.5, rush_att: 17.5, rush_rec_yd: 96.5, rec_yd: 15.5, anytime_td: 0.5 },
     lean: { stat: 'rush_yd', line: 115.5 },
@@ -61,7 +61,7 @@ const GROUPS: readonly Group[] = [
     name: 'WR',
     configs: WR_CONFIGS,
     bundle: hydrateBundle(wrFixture as unknown as LeansBundle),
-    odds: pregameOdds(LAR_SF, null, 'LAR', 'SF'),
+    odds: openingOdds(LAR_SF, null, 'LAR', 'SF'),
     player: { playerId: '5872', playerName: 'Deebo Samuel Sr.', position: 'WR', team: 'SF', opp: 'LAR', home: true },
     lines: { rec: 3.5, rec_yd: 31.5, anytime_td: 0.5 },
     lean: { stat: 'rec', line: 3.5 },
@@ -71,7 +71,7 @@ const GROUPS: readonly Group[] = [
     name: 'TE',
     configs: TE_CONFIGS,
     bundle: hydrateBundle(teFixture as unknown as LeansBundle),
-    odds: pregameOdds(LAR_SF, null, 'LAR', 'SF'),
+    odds: openingOdds(LAR_SF, null, 'LAR', 'SF'),
     player: { playerId: '4217', playerName: 'George Kittle', position: 'TE', team: 'SF', opp: 'LAR', home: true },
     lines: { rec: 3.5, rec_yd: 48.5, anytime_td: 0.5 },
     lean: { stat: 'rec', line: 5.5 },
@@ -81,7 +81,7 @@ const GROUPS: readonly Group[] = [
     name: 'QB',
     configs: QB_CONFIGS,
     bundle: hydrateBundle(qbFixture as unknown as LeansBundle),
-    odds: pregameOdds(BUF_GB, null, 'BUF', 'GB'),
+    odds: openingOdds(BUF_GB, null, 'BUF', 'GB'),
     player: { playerId: '4984', playerName: 'Josh Allen', position: 'QB', team: 'BUF', opp: 'GB', home: false },
     lines: { rush_yd: 30.5, pass_yd: 225.5, pass_att: 30.5, pass_cmp: 19.5, pass_td: 1.5, pass_int: 0.5, anytime_td: 0.5 },
     lean: { stat: 'rush_yd', line: 45.5 },
@@ -160,10 +160,11 @@ describe.each(GROUPS)('$name group (real W14 fixture)', (g) => {
     expect(card(data.e, data.c)).toContain('data-tally');
   });
 
-  it('anytime TD: "O/U 0.5", count bars vs 0.5, Book % on the card + Market card when the yes line is priced', () => {
+  it('anytime TD: the season % as the line (never "O/U 0.5"), count bars vs 0.5, Book % on the card + Market card when the yes line is priced', () => {
     const { e, c } = build(g, 'anytime_td', 0.5);
     expect(c.yes).toBe('td');
-    expect(c.lineText).toEqual({ arrow: null, text: 'O/U 0.5' });
+    expect(c.lineText).toEqual({ arrow: null, text: `${Math.round((c.scoring ?? 0) * 100)}%` });
+    expect(c.tally).toBeNull();
     expect(c.bars.line).toBe(0.5);
     expect(c.bars.bars.every((b) => Number.isInteger(b.value) && b.hit === b.value > 0.5)).toBe(true);
     // Stand-in price (the 2026 feed is unpriced): yes +150 → 40%.
@@ -171,7 +172,8 @@ describe.each(GROUPS)('$name group (real W14 fixture)', (g) => {
     const market = marketFor(c, g.player.playerId, lines, false);
     expect(market?.book).toBeCloseTo(0.4, 5);
     const h = card(e, c, market?.book ?? null);
-    expect(h).toMatch(/data-line-text[^>]*>O\/U 0\.5</);
+    expect(h).toMatch(/data-line-text[^>]*>\d+%</);
+    expect(h).not.toContain('O/U 0.5');
     expect(h).toMatch(/Book <b[^>]*>40%<\/b>/);
     expect(h).toContain('data-data-only');
     const p = page(e, c, market);
