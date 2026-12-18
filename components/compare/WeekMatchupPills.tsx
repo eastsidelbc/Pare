@@ -76,7 +76,7 @@ function WeekMatchupPills({ onPick }: WeekMatchupPillsProps) {
     <section className="w-full max-w-md" aria-label={`Week ${currentNflWeek} matchups`}>
       <p
         className="mb-2.5 text-center"
-        style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: '0.26em', color: 'var(--gold-bright)' }}
+        style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.26em', color: 'var(--gold-bright)' }}
       >
         WEEK {currentNflWeek}
       </p>
@@ -113,7 +113,7 @@ function WeekMatchupPills({ onPick }: WeekMatchupPillsProps) {
                     <PillScore value={m.homeScore ?? 0} lose={final && m.winner === 'away'} />
                   </>
                 ) : (
-                  <span style={{ fontSize: 8.5, fontWeight: 800, letterSpacing: '0.14em', color: 'var(--muted)' }}>VS</span>
+                  <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', color: 'var(--subtext)' }}>VS</span>
                 )}
                 <TeamIdentity abbr={m.home.abbr} surface="comparePills" size={20} slot={30} decorative>
                   <span style={ABBR_STYLE}>{m.home.abbr}</span>
@@ -121,7 +121,7 @@ function WeekMatchupPills({ onPick }: WeekMatchupPillsProps) {
               </span>
               <span
                 className="leading-none tabular-nums"
-                style={{ fontSize: 9.5, fontWeight: 600, color: status.live ? 'var(--red)' : 'var(--subtext)' }}
+                style={{ fontSize: 11, fontWeight: 600, color: status.live ? 'var(--red)' : 'var(--subtext)' }}
               >
                 {status.text}
               </span>

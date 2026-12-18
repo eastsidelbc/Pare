@@ -146,7 +146,7 @@ export default function CompareQuadrants({
                 style={{
                   width: p === shown ? 18 : 7,
                   height: 7,
-                  background: p === shown ? 'var(--gold)' : 'var(--border)',
+                  background: p === shown ? 'var(--gold)' : 'var(--muted)', // --muted: ≥ 3:1 on --bg-deep
                   transition: 'width .2s, background .2s',
                 }}
               />

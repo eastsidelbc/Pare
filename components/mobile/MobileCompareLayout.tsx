@@ -11,6 +11,8 @@
 import { memo, useMemo } from 'react';
 import CompactPanel from './CompactPanel';
 import MatchupHero from '@/components/compare/MatchupHero';
+import DisplayModeToggle from '@/components/compare/DisplayModeToggle';
+import { useDisplayMode } from '@/lib/useDisplayMode';
 import { getMatchupPalettes } from '@/lib/teamColors';
 import { DEFAULT_OFFENSE_METRICS, DEFAULT_DEFENSE_METRICS } from '@/lib/metricsConfig';
 import type { TeamData } from '@/lib/useNflStats';
@@ -53,6 +55,10 @@ function MobileCompareLayout({
   showHero = true,
 }: MobileCompareLayoutProps) {
   
+  // PG / L4 / TOT: one switch per comparison, both cards follow it (Kobe's device check, 2026-12-17).
+  const { mode, setMode } = useDisplayMode('per-game');
+  const toggle = <DisplayModeToggle mode={mode} onChange={setMode} />;
+
   // Use default 5 metrics if none selected
   const offenseMetrics = selectedOffenseMetrics.length > 0 
     ? selectedOffenseMetrics 
@@ -98,6 +104,7 @@ function MobileCompareLayout({
       className={bodyClass}
       style={{ paddingBottom: padBottom, paddingRight: padRight, paddingLeft: padLeft, paddingTop: padTop }}
     >
+      {toggle}
       <PanelSkeleton rows={offenseMetrics.length || 5} />
       <PanelSkeleton rows={defenseMetrics.length || 8} />
     </div>
@@ -120,6 +127,9 @@ function MobileCompareLayout({
         size={variant === 'full' ? 'lg' : 'sm'}
       />}
 
+      {/* PG | L4 | TOT for both cards */}
+      {toggle}
+
       {/* Offense Panel */}
       <CompactPanel
         type="offense"
@@ -135,6 +145,7 @@ function MobileCompareLayout({
         onTeamAChange={onTeamAChange}
         onTeamBChange={onTeamBChange}
         onMetricsChange={onOffenseMetricsChange}
+        mode={mode}
       />
 
       {/* Defense Panel */}
@@ -152,6 +163,7 @@ function MobileCompareLayout({
         onTeamAChange={onTeamAChange}
         onTeamBChange={onTeamBChange}
         onMetricsChange={onDefenseMetricsChange}
+        mode={mode}
       />
     </div>
   );

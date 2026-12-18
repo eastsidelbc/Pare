@@ -12,7 +12,8 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { TeamData } from '@/lib/useNflStats';
-import { useDisplayMode } from '@/lib/useDisplayMode';
+import type { DisplayMode } from '@/lib/useDisplayMode';
+import { transformAllTeamDataByMode, transformTeamDataByMode } from '@/utils/teamDataTransform';
 import { useSharedLast4Stats } from '@/components/Last4StatsProvider';
 import CompactPanelHeader from './CompactPanelHeader';
 import CompactComparisonRow from './CompactComparisonRow';
@@ -36,6 +37,8 @@ interface CompactPanelProps {
   onTeamBChange?: (team: string) => void;
   /** Metric picker (Wave B3): shown only when the host can change the list. */
   onMetricsChange?: (metrics: string[]) => void;
+  /** PG / L4 / TOT — one switch per comparison (MobileCompareLayout) drives both cards. */
+  mode: DisplayMode;
 }
 
 function CompactPanel({
@@ -50,6 +53,7 @@ function CompactPanel({
   onTeamAChange,
   onTeamBChange,
   onMetricsChange,
+  mode,
 }: CompactPanelProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
   // The sheet renders into <body> (the Compare pager moves panels with transforms, which would
@@ -61,8 +65,7 @@ function CompactPanel({
     setPickerOpen(true);
   }, []);
   
-  // Display mode management (per-game / last-4 average / total)
-  const { mode, setMode, transformTeamData, transformAllData } = useDisplayMode('per-game');
+  // Display mode (per-game / last-4 average / total) is owned by the comparison, not the card.
   const last4 = useSharedLast4Stats();
   
   // Ranking dropdown state management
@@ -90,16 +93,16 @@ function CompactPanel({
   // Rank by displayed values: per-game averages in per-game mode, totals in total
   // mode. Memoized so per-game math over all 32 teams doesn't re-run every render.
   const transformedAllData = useMemo(
-    () => transformAllData(allData),
-    [transformAllData, allData],
+    () => transformAllTeamDataByMode(allData, mode),
+    [allData, mode],
   );
   const transformedTeamAData = useMemo(
-    () => transformTeamData(baseTeamAData),
-    [transformTeamData, baseTeamAData],
+    () => transformTeamDataByMode(baseTeamAData, mode),
+    [baseTeamAData, mode],
   );
   const transformedTeamBData = useMemo(
-    () => transformTeamData(baseTeamBData),
-    [transformTeamData, baseTeamBData],
+    () => transformTeamDataByMode(baseTeamBData, mode),
+    [baseTeamBData, mode],
   );
   
   // Handle team change from ranking dropdown (stable identity so memoized rows
@@ -171,8 +174,6 @@ function CompactPanel({
       <div className="relative z-[1]">
       <CompactPanelHeader
         type={type}
-        displayMode={mode}
-        onDisplayModeChange={setMode}
         onEditMetrics={onMetricsChange ? openPicker : undefined}
       />
       {onMetricsChange && pickerUsed &&

@@ -154,7 +154,7 @@ export default function CompactTeamSelector({
           <span className="min-w-0 flex-1 text-left leading-none">
             {info ? (
               <>
-                <span className="block truncate" style={{ fontSize: 8.5, fontWeight: 700, letterSpacing: '0.16em', color: 'var(--muted)' }}>
+                <span className="block truncate" style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.16em', color: 'var(--subtext)' }}>
                   {info.location.toUpperCase()}
                 </span>
                 <span className="mt-[3px] block truncate" style={{ fontSize: 14, fontWeight: 800, color: isCurrent ? 'var(--gold-bright)' : 'var(--text)' }}>

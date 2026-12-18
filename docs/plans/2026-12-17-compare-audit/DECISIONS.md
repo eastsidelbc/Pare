@@ -59,3 +59,9 @@ zero-code native options win over the plan's original recommendations:
   padding (`--nav-reserve` + 16), so a short comparison scrolls only the footer on the web and nothing in the app
   (it used to scroll ~100–145 px of empty space). Keeping the footer = one shell for every page; dropping it on
   Compare would be a per-page exception. Dev note: `docs/devnotes/2026-12-17-compare-review-fixes.md`.
+- **Device check (Kobe, 2026-12-17):** footer on Compare **confirmed** (keep). PG / L4 / TOT → **one switch per
+  comparison**, a row under the team names, driving Offense + Defense together (picked from three mockups: under the
+  names / Offense header only / global in the sticky header); full 44 × 44 zones in its own row. Minors: "do what's
+  recommended" → fixed "New" chip width, iPad inactive dot contrast, sub-11 px text (blank picker, week pills, team
+  selector); **accepted** iPad remove tab 22 wide (no room) and the WebKit swipe e2e skip. Dev note:
+  `docs/devnotes/2026-12-17-compare-device-check.md`.

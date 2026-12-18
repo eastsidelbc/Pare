@@ -82,7 +82,7 @@ function Slot({
           style={{ borderRadius: `calc(${SLOT_RADIUS} - 1.5px)`, background: SLOT_INNER }}
         >
           <TeamMark teamName={team} size={20} />
-          <span className="block truncate" style={{ fontSize: 8.5, fontWeight: 700, letterSpacing: '0.18em', color: 'var(--subtext)' }}>
+          <span className="block truncate" style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.18em', color: 'var(--subtext)' }}>
             {(info?.location ?? '').toUpperCase()}
           </span>
           <span
