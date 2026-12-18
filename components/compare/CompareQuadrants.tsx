@@ -34,8 +34,6 @@ interface Props {
   offenseData: TeamData[];
   defenseData: TeamData[];
   isLoading: boolean;
-  isLoadingOffense: boolean;
-  isLoadingDefense: boolean;
 }
 
 type Cell =
@@ -47,8 +45,6 @@ export default function CompareQuadrants({
   offenseData,
   defenseData,
   isLoading,
-  isLoadingOffense,
-  isLoadingDefense,
 }: Props) {
   const { comparisons, activeId, addComparison, removeComparison, setActive } = useComparisons();
   const getPaneHandlers = usePaneHandlers();
@@ -115,8 +111,6 @@ export default function CompareQuadrants({
                     offenseData={offenseData}
                     defenseData={defenseData}
                     isLoading={isLoading}
-                    isLoadingOffense={isLoadingOffense}
-                    isLoadingDefense={isLoadingDefense}
                     // Any card can close; closing the last leaves a blank picker.
                     canRemove={
                       comparisons.length > 1 ||
@@ -134,9 +128,10 @@ export default function CompareQuadrants({
         }
       />
 
-      {/* Page dots (only when more than one page) */}
+      {/* Page dots (only when more than one page), after the grid (D3). Each is a 44 × 44 button
+          around the small dot it draws. */}
       {pageCount > 1 && (
-        <div className="flex items-center justify-center gap-1.5 py-2">
+        <div className="flex items-center justify-center">
           {Array.from({ length: pageCount }).map((_, p) => (
             <button
               key={p}
@@ -144,14 +139,18 @@ export default function CompareQuadrants({
               aria-label={`Page ${p + 1}`}
               aria-current={p === shown ? 'page' : undefined}
               onClick={() => goToPage(p)}
-              className="rounded-full touch-optimized"
-              style={{
-                width: p === shown ? 18 : 7,
-                height: 7,
-                background: p === shown ? 'var(--gold)' : 'var(--border)',
-                transition: 'width .2s, background .2s',
-              }}
-            />
+              className="grid h-[44px] w-[44px] place-items-center touch-optimized"
+            >
+              <span
+                className="block rounded-full"
+                style={{
+                  width: p === shown ? 18 : 7,
+                  height: 7,
+                  background: p === shown ? 'var(--gold)' : 'var(--border)',
+                  transition: 'width .2s, background .2s',
+                }}
+              />
+            </button>
           ))}
         </div>
       )}
@@ -167,8 +166,6 @@ interface QuadrantProps {
   offenseData: TeamData[];
   defenseData: TeamData[];
   isLoading: boolean;
-  isLoadingOffense: boolean;
-  isLoadingDefense: boolean;
   canRemove: boolean;
   onAdd: () => void;
   onRemove: (id: string) => void;
@@ -182,8 +179,6 @@ function Quadrant({
   offenseData,
   defenseData,
   isLoading,
-  isLoadingOffense,
-  isLoadingDefense,
   canRemove,
   onAdd,
   onRemove,
@@ -221,7 +216,6 @@ function Quadrant({
       <div className={shell} style={shellStyle}>
         {hasTeams ? (
           <ComparePane
-            isMobile
             inline
             quadrant
             teamA={c.teamA}
@@ -231,8 +225,6 @@ function Quadrant({
             selectedOffenseMetrics={c.settings.offenseMetrics}
             selectedDefenseMetrics={c.settings.defenseMetrics}
             isLoading={isLoading}
-            isLoadingOffense={isLoadingOffense}
-            isLoadingDefense={isLoadingDefense}
             onTeamAChange={handlers.onTeamAChange}
             onTeamBChange={handlers.onTeamBChange}
             onOffenseMetricsChange={handlers.onOffenseMetricsChange}
@@ -266,7 +258,7 @@ function Quadrant({
             top: 14,
             right: -10, // protrude ~10px past the card edge (sits in the grid gap/padding — no page overflow)
             width: 22,
-            height: 30,
+            height: 44, // 44 pt tall; the width can't grow (12 px grid gap outside, Team B's logo inside)
             color: 'color-mix(in srgb, var(--gold-bright) 65%, transparent)', // soft gold ×
             background: 'var(--bg-deep)',
             // Longhands only (no `border` + `borderLeft` mix → React re-render warning).

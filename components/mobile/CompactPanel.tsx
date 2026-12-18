@@ -52,10 +52,14 @@ function CompactPanel({
   onMetricsChange,
 }: CompactPanelProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
-  // The sheet renders into <body>: the Compare pager moves panels with transforms,
-  // which would trap a position:fixed sheet inside the card.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // The sheet renders into <body> (the Compare pager moves panels with transforms, which would
+  // trap a position:fixed sheet inside the card). Mounted on first open, kept after so the close
+  // animation plays: closed panels on every page carry no sheet (compare-audit O8).
+  const [pickerUsed, setPickerUsed] = useState(false);
+  const openPicker = useCallback(() => {
+    setPickerUsed(true);
+    setPickerOpen(true);
+  }, []);
   
   // Display mode management (per-game / last-4 average / total)
   const { mode, setMode, transformTeamData, transformAllData } = useDisplayMode('per-game');
@@ -169,9 +173,9 @@ function CompactPanel({
         type={type}
         displayMode={mode}
         onDisplayModeChange={setMode}
-        onEditMetrics={onMetricsChange ? () => setPickerOpen(true) : undefined}
+        onEditMetrics={onMetricsChange ? openPicker : undefined}
       />
-      {onMetricsChange && mounted &&
+      {onMetricsChange && pickerUsed &&
         createPortal(
           <MetricPickerSheet open={pickerOpen} onClose={() => setPickerOpen(false)} type={type} selected={selectedMetrics} onChange={onMetricsChange} />,
           document.body,

@@ -55,8 +55,6 @@ interface MatchupAccordionProps {
   offenseData: TeamData[];
   defenseData: TeamData[];
   isLoading: boolean;
-  isLoadingOffense: boolean;
-  isLoadingDefense: boolean;
 }
 
 export default function MatchupAccordion({
@@ -70,8 +68,6 @@ export default function MatchupAccordion({
   offenseData,
   defenseData,
   isLoading,
-  isLoadingOffense,
-  isLoadingDefense,
 }: MatchupAccordionProps) {
   const router = useRouter();
   // Read once at mount: only cards in Home's first paint of the session fade up.
@@ -170,7 +166,6 @@ export default function MatchupAccordion({
 
               <ComparePane
                 inline
-                isMobile
                 teamA={draftA}
                 teamB={draftB}
                 offenseData={offenseData}
@@ -178,8 +173,6 @@ export default function MatchupAccordion({
                 selectedOffenseMetrics={offMetrics}
                 selectedDefenseMetrics={defMetrics}
                 isLoading={isLoading}
-                isLoadingOffense={isLoadingOffense}
-                isLoadingDefense={isLoadingDefense}
                 onTeamAChange={setDraftA}
                 onTeamBChange={setDraftB}
                 onOffenseMetricsChange={setOffMetrics}

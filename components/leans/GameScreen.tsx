@@ -101,7 +101,6 @@ export default function GameScreen({ gameId }: { gameId: string }) {
         compare={
           <ComparePane
             inline
-            isMobile
             showHero={false}
             teamA={matchup.away.name}
             teamB={matchup.home.name}
@@ -110,8 +109,6 @@ export default function GameScreen({ gameId }: { gameId: string }) {
             selectedOffenseMetrics={offMetrics}
             selectedDefenseMetrics={defMetrics}
             isLoading={stats.isLoading}
-            isLoadingOffense={stats.isLoadingOffense}
-            isLoadingDefense={stats.isLoadingDefense}
             onTeamAChange={() => {}}
             onTeamBChange={() => {}}
             onOffenseMetricsChange={setOffMetrics}

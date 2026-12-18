@@ -39,11 +39,11 @@ import CompareQuadrants from '@/components/compare/CompareQuadrants';
 import SwipePager from '@/components/compare/SwipePager';
 import OfflineStatusBanner from '@/components/OfflineStatusBanner';
 import StatusToast from '@/components/ui/StatusToast';
+import ErrorCard from '@/components/ui/ErrorCard';
 import { MAX_COMPARISONS_NOTICE } from '@/lib/comparisons/notice';
 import { useTimedNotice } from '@/lib/hooks/useTimedNotice';
 
 export default function CompareWorkspace() {
-  const isMobile = useIsMobile();
   // Phones (<768px) keep the single-pane swipe; tablet/desktop get the 2×2
   // quadrant grid. (iPad portrait 834 and landscape 1194 both get quadrants.)
   const isPhone = useIsMobile(768);
@@ -58,10 +58,9 @@ export default function CompareWorkspace() {
     offenseData,
     defenseData,
     isLoading,
-    isLoadingOffense,
-    isLoadingDefense,
     offenseError,
     defenseError,
+    refreshData,
   } = useSharedNflStats();
 
   const {
@@ -164,18 +163,6 @@ export default function CompareWorkspace() {
   // don't re-render when an unrelated `setActive` changes (shared with the iPad 2×2).
   const getPaneHandlers = usePaneHandlers();
 
-  if (process.env.NODE_ENV !== 'production') {
-    console.log('🏈 [COMPARE-WORKSPACE] Render:', {
-      comparisons: comparisons.length,
-      activeIndex,
-      activeTeams: `${activeComparison.teamA} vs ${activeComparison.teamB}`,
-      offenseTeams: offenseData.length,
-      defenseTeams: defenseData.length,
-      isLoading,
-      hasErrors: !!(offenseError || defenseError),
-    });
-  }
-
   // Title row (+ the phone's comparison tabs: both stick, C1 = H1). The "+" for a new comparison
   // lives on the tab row / in the 2×2 grid. No back chevron: Compare is a tab, the nav is the way
   // out (Kobe, 2026-12-15 review).
@@ -198,42 +185,14 @@ export default function CompareWorkspace() {
     </>
   );
 
-  // ── Error state (shared data failed) ────────────────────────────────────────
+  // ── Error state (shared data failed): the shared error card; retry = refetch (no reload) ──
   if (offenseError || defenseError) {
     return (
       <PageShell header={header}>
-        <div className="px-4 pt-6 sm:px-6">
-          <div className="max-w-4xl mx-auto text-center">
-            <h1 className="text-4xl font-bold text-red mb-6">⚠️ Data Loading Error</h1>
-            <div className="bg-surface/90 rounded-xl border border-red/50 p-8 space-y-6">
-              <p className="text-text text-lg">
-                Unable to load NFL team data. Please check the API connection.
-              </p>
-              <div className="text-left space-y-4">
-                {offenseError && (
-                  <div>
-                    <span className="text-red font-medium">Offense API:</span>
-                    <p className="text-text text-sm mt-1">{offenseError}</p>
-                  </div>
-                )}
-                {defenseError && (
-                  <div>
-                    <span className="text-red font-medium">Defense API:</span>
-                    <p className="text-text text-sm mt-1">{defenseError}</p>
-                  </div>
-                )}
-              </div>
-              <div className="mt-8 space-x-4">
-                <button
-                  onClick={() => window.location.reload()}
-                  className="bg-blue hover:bg-blue/80 px-6 py-3 rounded-lg font-semibold transition-colors"
-                >
-                  🔄 Retry
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <ErrorCard
+          message="Couldn't load team stats. Check your connection and try again."
+          onRetry={() => void refreshData()}
+        />
       </PageShell>
     );
   }
@@ -259,7 +218,6 @@ export default function CompareWorkspace() {
             const h = getPaneHandlers(c.id);
             return (
               <ComparePane
-                isMobile={isMobile}
                 teamA={c.teamA}
                 teamB={c.teamB}
                 offenseData={offenseData}
@@ -267,8 +225,6 @@ export default function CompareWorkspace() {
                 selectedOffenseMetrics={c.settings.offenseMetrics}
                 selectedDefenseMetrics={c.settings.defenseMetrics}
                 isLoading={isLoading}
-                isLoadingOffense={isLoadingOffense}
-                isLoadingDefense={isLoadingDefense}
                 onTeamAChange={h.onTeamAChange}
                 onTeamBChange={h.onTeamBChange}
                 onPickMatchup={h.onPickMatchup}
@@ -284,8 +240,6 @@ export default function CompareWorkspace() {
           offenseData={offenseData}
           defenseData={defenseData}
           isLoading={isLoading}
-          isLoadingOffense={isLoadingOffense}
-          isLoadingDefense={isLoadingDefense}
         />
       )}
       <StatusToast message={notice} />
