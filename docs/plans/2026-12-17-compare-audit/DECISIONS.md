@@ -52,3 +52,5 @@ zero-code native options win over the plan's original recommendations:
 - **C4 = yes** (phase 1 pager first: done, branch `feat/compare-pager`).
 - **C5 = all six** (O5–O10). O10 keeps it simple: reuse the existing error-card pattern, no new design round.
 - Safari keeping its toolbar collapsed after a programmatic scroll = platform behavior, reported, not worked around.
+- **Batch exception (2026-12-17):** Kobe wants phases 2 + 3 in one go. A coordinator session runs each phase in a fresh
+  subagent (clean context = the `/clear` between phases), each verified and shipped before the next (`PROMPT.md`).
