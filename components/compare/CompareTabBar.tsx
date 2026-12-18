@@ -83,7 +83,7 @@ export default function CompareTabBar({
                 type="button"
                 aria-current={isActive ? 'true' : undefined}
                 onClick={() => onSelect(c.id)}
-                className={`pare-hit44 touch-optimized rounded-full py-1 pl-2.5 tabular-nums ${showClose ? 'pr-1' : 'pr-2.5'}`}
+                className={`pare-hit44 touch-optimized min-w-[44px] rounded-full py-1 pl-2.5 tabular-nums ${showClose ? 'pr-1' : 'pr-2.5'}`}
               >
                 {label}
               </button>

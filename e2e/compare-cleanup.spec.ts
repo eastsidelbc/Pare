@@ -96,6 +96,10 @@ test.describe('Compare cleanup (phone)', () => {
     expect(await hits44(first)).toBe(true);
     expect(await hits44(page.getByRole('button', { name: 'Close BUF · BAL comparison' }))).toBe(true);
     expect(await hits44(page.getByRole('button', { name: 'Add comparison' }))).toBe(true);
+    // A short label ("New" on a blank comparison) still gets a 44 pt wide chip button.
+    await page.getByRole('button', { name: 'Add comparison' }).click();
+    const blank = tabs.getByRole('button', { name: /^New/ });
+    expect((await blank.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(44);
   });
 
   test('only the page on screen is focusable: neighbors are inert, and a swipe moves it', async ({ page }) => {
@@ -106,34 +110,54 @@ test.describe('Compare cleanup (phone)', () => {
     await expect.poll(() => inertPages(page)).toEqual([true, false, true]);
   });
 
-  test('PG / L4 / TOT: 11 px in --subtext, 44 pt tap zones that the first row does not cover', async ({ page }) => {
+  test('PG / L4 / TOT: one switch per comparison, 11 px in --subtext, full 44 x 44 zones, drives both cards', async ({ page }) => {
     await seed(page, 1);
     await page.goto('/compare');
+    const live = page.locator('[data-swipe-pager] [data-page-index]:not([inert])');
     for (const name of ['Switch to per-game', 'Switch to last 4 games average', 'Switch to total']) {
-      const btn = page.getByRole('button', { name }).first();
-      await expect(btn).toBeVisible();
+      // One switch for Offense + Defense (Kobe's device check), not one per card.
+      await expect(live.getByRole('button', { name })).toHaveCount(1);
+      const btn = live.getByRole('button', { name });
       const m = await btn.evaluate((el) => {
         const r = el.getBoundingClientRect();
-        const after = getComputedStyle(el, '::after');
-        // 20 px below the center: past the 28 px header row, over the first metric row's top.
-        const below = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 + 20);
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         return {
           font: getComputedStyle(el).fontSize,
-          zoneH: parseFloat(after.height),
-          zoneW: parseFloat(after.width),
-          below: below !== null && (below === el || el.contains(below)),
+          w: r.width,
+          h: r.height,
+          hit: hit !== null && (hit === el || el.contains(hit)),
         };
       });
       expect(m.font).toBe('11px');
-      expect(m.zoneH).toBe(44);
-      expect(m.zoneW).toBeGreaterThanOrEqual(44);
-      expect(m.below).toBe(true);
+      expect(m.h).toBeGreaterThanOrEqual(44);
+      expect(m.w).toBeGreaterThanOrEqual(44);
+      expect(m.hit).toBe(true);
     }
     // Default mode is per-game, so L4 is inactive.
-    const l4 = page.getByRole('button', { name: 'Switch to last 4 games average' }).first();
+    const l4 = live.getByRole('button', { name: 'Switch to last 4 games average' });
     expect(await l4.evaluate((el) => getComputedStyle(el).color)).toBe(SUBTEXT);
     const stats = page.getByRole('button', { name: 'Choose offense stats' }).first();
     expect(await stats.evaluate((el) => getComputedStyle(el).fontSize)).toBe('11px');
+    // One tap switches both cards: each card's first row (points / points allowed — not a %, which
+    // reads the same in PG and TOT) changes value.
+    const firstRow = (card: 'offense' | 'defense') =>
+      live
+        .getByRole('heading', { name: card, exact: true })
+        // Nearest ancestor that holds metric rows = this card.
+        .locator('xpath=ancestor::div[.//*[contains(@class, "grid-cols-[1fr_auto_1fr]")]][1]')
+        .locator('.grid-cols-\\[1fr_auto_1fr\\]')
+        .first();
+    await expect(firstRow('defense')).toBeVisible();
+    const values = () => Promise.all([firstRow('offense'), firstRow('defense')].map((r) => r.locator(':scope > :first-child').innerText()));
+    await expect.poll(async () => (await values()).every((v) => /\d/.test(v))).toBe(true);
+    const [offPg, defPg] = await values();
+    const tot = live.getByRole('button', { name: 'Switch to total' });
+    await tot.click();
+    await expect(tot).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(async () => {
+      const [off, def] = await values();
+      return off !== offPg && def !== defPg;
+    }).toBe(true);
   });
 
   test('every offense stat at 11 px fits its row at 393 (TOT, longest names)', async ({ page }) => {
@@ -217,6 +241,9 @@ test.describe('Compare cleanup (iPad 2×2)', () => {
     }
     const remove = await page.getByRole('button', { name: 'Remove comparison' }).first().boundingBox();
     expect(remove?.height).toBe(44);
+    // Inactive dot in --muted (≥ 3:1 on --bg-deep), not --border.
+    const dot = page.getByRole('button', { name: 'Page 2' }).locator('span');
+    expect(await dot.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(107, 114, 128)');
   });
 
   test('neighbor pages are inert; the dots move it; ADD COMPARISON is 11 px', async ({ page }) => {

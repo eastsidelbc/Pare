@@ -21,13 +21,12 @@ Resume prompts: [`PROMPT.md`](PROMPT.md).
   `aria-current`), inert neighbor pages, 44 pt PG / L4 / TOT zones, 11 px minimum, `--subtext` for small dim text.
   Dev note: [`docs/devnotes/2026-12-17-compare-review-fixes.md`](../../devnotes/2026-12-17-compare-review-fixes.md).
 
+- **Device check fixes (2026-12-17):** branch `fix/compare-device-check`. One PG / L4 / TOT switch per comparison
+  (under the team names, drives both cards), footer kept, minors fixed (chip width, iPad dot, 11 px text). Dev note:
+  [`docs/devnotes/2026-12-17-compare-device-check.md`](../../devnotes/2026-12-17-compare-device-check.md).
+
 ## Next steps
 
-1. Kobe's device check (plan, "Kobe's device check": S-A one window spot, D3 dots after the grid, a short comparison
-   scrolls only the footer / nothing in the app). Also look at the 11 px metric names on iPhone + iPad quadrants.
-2. Confirm the footer on Compare (`DECISIONS.md`, last entry).
-3. Minors for Kobe (not fixed on purpose): iPad remove tab is 44 tall but 22 wide · "New" chip min width · iPad
-   inactive dot contrast · WebKit swipe e2e skip (Playwright WebKit doesn't drive framer drag).
-4. Kobe's calls from the review fixes: PG / L4 / TOT full 44 × 44 each needs `min-width: 44px` (they spread out) and
-   a taller header row (the card's clip cuts the top ~8 px); other sub-11 px text on Compare (blank picker, week
-   matchup pills, team selector); time stats show raw in TOT (fix in progress in the main folder).
+1. Kobe's eye check of the new toggle row (phone, iPad quadrants, Home peek, Leans game screen).
+2. Time stats raw in TOT: fix in progress in the main folder (`formatMetricValue` for time).
+3. Accepted, not fixed: iPad remove tab 22 wide; WebKit swipe e2e skip.
