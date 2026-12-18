@@ -14,7 +14,7 @@ import PropCard from '@/components/leans/PropCard';
 import PropChecksView from '@/components/leans/PropChecksView';
 import { evaluateAutoProp } from '../autoProps';
 import type { GameMarket } from '../market';
-import { configFor, leanModeOf, marketFor, pregameOdds, propChecks, type MarketLine, type PropChecks } from '../propChecks';
+import { configFor, leanModeOf, marketFor, openingOdds, propChecks, type MarketLine, type PropChecks } from '../propChecks';
 import { RB_CONFIGS } from '../propChecks/rb';
 import { hydrateBundle } from '../tables';
 import type { LeansBundle, PropStat, SavedProp } from '../types';
@@ -23,7 +23,7 @@ import { render } from './renderFixtures';
 
 const B = hydrateBundle(raw as unknown as LeansBundle);
 /** W14 opener: SF +1.5 at home (LAR −1.5), total 49.5 → LAR implied 25.5. */
-const ODDS = pregameOdds(raw._market as unknown as GameMarket, null, 'LAR', 'SF');
+const ODDS = openingOdds(raw._market as unknown as GameMarket, null, 'LAR', 'SF');
 const LINES = raw._lines as unknown as MarketLine[];
 /** Kickoff (21:25Z) passed when the feed was read: the page reads the OPENER = the real line. */
 const openLine = (stat: PropStat) => LINES.find((l) => l.stat === stat)?.open?.target ?? Number.NaN;
@@ -78,13 +78,13 @@ describe('RB rush yds (Corum 76.5, real) — no lean', () => {
     expect(e.lean?.verdict).toBe('none');
     expect(c.top).toEqual({ kind: 'none' });
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 76.5' });
-    // SF season + last 6 = one idea ("defAllow"), so 7 votes from 8 claims.
-    expect(c.tally?.text).toBe('4 of 7 data points point over · not tested');
+    // SF season + last 6 = one idea ("defAllow"); the typical-game pair is mixed (no vote) → 5 votes.
+    expect(c.tally?.text).toBe('5 checks · not tested');
     expect(c.split).toBeNull();
   });
   it('preview: avg · SF allowance (season + last 6 agree → ▼) · game script · carries trend', () => {
     expect(preview(c)).toEqual([
-      ['Blake averages **112** rush yds, last 4 · **70** season', 'up'],
+      ['Blake’s typical game: **66** rush yds · **112** avg, last 4', 'mixed'], // median under, last 4 over (A2)
       ['SF allows **70** RB rush yds / game, 6th-fewest · **61** last 6', 'down'],
       ['LAR favored by **1.5**, implied **25.5** → leading teams run more', 'up'],
       ['Carries **12.8 → 19.8** / game, last 4', 'up'],
@@ -92,7 +92,7 @@ describe('RB rush yds (Corum 76.5, real) — no lean', () => {
   });
   it('checks (9): HIM · MATCHUP (one merged game-script row) · WHAT CHANGED', () => {
     expect(rows(c)).toEqual([
-      ['Him', [['Rush yds, last 4 avg', '112', 'up'], ['Median this season', '66', 'down'], ['Carries / game, season → last 4', '12.8 → 19.8', 'up']]],
+      ['Him', [['Rush yds, last 4 avg', '112', 'mixed'], ['Median this season', '66', 'mixed'], ['Carries / game, season → last 4', '12.8 → 19.8', 'up']]],
       [
         'Matchup',
         [
@@ -195,12 +195,12 @@ describe('RB rush attempts (Corum 17.5, real) — Data only', () => {
     expect(c.top).toEqual({ kind: 'data', yes: null });
     expect(c.leanSide).toBeNull();
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 17.5' });
-    expect(c.tally?.text).toBe('3 of 5 data points point over · not tested');
+    expect(c.tally?.text).toBe('3 checks · not tested');
     expect(c.dataNote).toBe('Not tested yet: sandbox test planned.');
   });
   it('preview: avg carries · RB carries vs SF · carry share · team carries (3 × 4 = his expected carries)', () => {
     expect(preview(c)).toEqual([
-      ['Blake averages **19.8** carries, last 4 · **12.8** season', 'up'],
+      ['Blake’s typical game: **11** carries · **19.8** avg, last 4', 'mixed'],
       ['Teams run **20.1** RB carries / game vs SF, tied 8th-fewest · **18.3** last 6', 'down'],
       ['Carry share **43% → 57%**, last 3', 'up'],
       ['LAR runs **30.2** carries / game (team)', 'fact'],
@@ -208,7 +208,7 @@ describe('RB rush attempts (Corum 17.5, real) — Data only', () => {
   });
   it('checks (8): HIM avg · median; MATCHUP season · last 6 · script · team carries; WHAT CHANGED shares', () => {
     expect(rows(c)).toEqual([
-      ['Him', [['Carries, last 4 avg', '19.8', 'up'], ['Median carries this season', '11', 'down']]],
+      ['Him', [['Carries, last 4 avg', '19.8', 'mixed'], ['Median carries this season', '11', 'mixed']]],
       [
         'Matchup',
         [
@@ -265,11 +265,11 @@ describe('RB rush + rec yds (Corum 96.5, real) — no lean', () => {
     expect(c.mode).toBe('lean');
     expect(e.lean?.verdict).toBe('none');
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 96.5' });
-    expect(c.tally?.text).toBe('3 of 5 data points point under · not tested');
+    expect(c.tally?.text).toBe('4 checks · not tested');
   });
   it('preview: avg total · SF season only · touch share · SF last 6 (the key line)', () => {
     expect(preview(c)).toEqual([
-      ['Blake averages **123** total yds, last 4 · **82** season', 'up'],
+      ['Blake’s typical game: **73** total yds · **123** avg, last 4', 'mixed'],
       ['SF allows **104** RB scrimmage yds / game, 3rd-fewest', 'down'],
       ['Touch share **23% → 41%**, last 3', 'up'],
       ['SF last 6: **83** RB scrimmage yds / game, 2nd-fewest', 'down'],
@@ -277,7 +277,7 @@ describe('RB rush + rec yds (Corum 96.5, real) — no lean', () => {
   });
   it('checks (9)', () => {
     expect(rows(c)).toEqual([
-      ['Him', [['Total yds, last 4 avg', '123', 'up'], ['Season hit % vs line', '8 of 12 under', 'down'], ['Touches / game, season → last 4', '14.3 → 21.5', 'fact']]],
+      ['Him', [['Total yds, last 4 avg', '123', 'mixed'], ['Season hit % vs line', '8 of 12 under', 'down'], ['Touches / game, season → last 4', '14.3 → 21.5', 'fact']]],
       [
         'Matchup',
         [
@@ -325,7 +325,7 @@ describe('RB rush + rec yds (Corum 96.5, real) — no lean', () => {
     const w = build('rush_rec_yd', 120.5);
     expect(w.e.lean?.verdict).toBe('under');
     expect(w.c.groups.map((g) => g.rows.map((r) => r.state))).toEqual([
-      ['agrees', 'agrees', 'fact'],
+      ['mixed', 'agrees', 'fact'], // typical game: median under 120.5, last-4 avg over → ⚠ mixed (A2)
       ['agrees', 'agrees', 'agrees', 'fact'],
       ['watch', 'fact'],
     ]);
@@ -342,19 +342,19 @@ describe('RB rec yds (Corum 15.5, real) — the receptions page in yards, no lea
     expect(c.mode).toBe('lean');
     expect(e.lean?.verdict).toBe('none');
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 15.5' });
-    expect(c.tally?.text).toBe('4 of 7 data points point over · not tested');
+    expect(c.tally?.text).toBe('7 checks · not tested');
   });
-  it('preview: avg (2 of 4 over → no way) · SF allows (fact) · snaps · key = yds after catch / catch', () => {
+  it('preview: typical game (median 8 < 15.5 → ▼) · SF allows (season most, last 6 fewest → ⚠) · snaps · key = yds after catch / catch', () => {
     expect(preview(c)).toEqual([
-      ['Blake averages **11** rec yds, last 4 · **12** season', 'fact'],
-      ['SF allows **34** RB rec yds / game, 14th-most · **22** last 6', 'fact'],
+      ['Blake’s typical game: **8** rec yds · **11** avg, last 4', 'down'],
+      ['SF allows **34** RB rec yds / game, 14th-most · **22** last 6', 'mixed'],
       ['Snaps **40% → 68%**, last 3', 'up'],
       ['**9.3** yds after catch / catch', 'fact'],
     ]);
   });
   it('checks (10): the receptions rows, catches → yards, catch rate → yds per target', () => {
     expect(rows(c)).toEqual([
-      ['Him', [['Rec yds, last 4 avg', '11', 'fact'], ['Median this season', '8', 'down'], ['Targets / game, season → last 4', '2.2 → 2.8', 'fact']]],
+      ['Him', [['Rec yds, last 4 avg', '11', 'down'], ['Median this season', '8', 'down'], ['Targets / game, season → last 4', '2.2 → 2.8', 'fact']]],
       [
         'Matchup',
         [
@@ -416,12 +416,13 @@ describe('RB rec yds (Corum 15.5, real) — the receptions page in yards, no lea
 describe('RB anytime TD (Corum, real) — Data only, yes / no', () => {
   const { e, c } = build('anytime_td');
 
-  it('"Data only · Scored in 58%", "O/U 0.5", count bars vs 0.5, TD words in the tally', () => {
+  it('"Data only · Scored in 58%", the line reads the season % ("58%", never O/U 0.5), count bars vs 0.5, no tally (A4)', () => {
     expect(c.mode).toBe('data');
     expect(e.lean?.verdict).not.toMatch(/over|under/);
     expect(c.yes).toBe('td');
     expect(c.top).toEqual({ kind: 'data', yes: { rate: 'Scored in 58%' } });
-    expect(c.lineText).toEqual({ arrow: null, text: 'O/U 0.5' });
+    expect(c.lineText).toEqual({ arrow: null, text: '58%' });
+    expect(c.scoring).toBeCloseTo(7 / 12, 5);
     expect(c.bars.line).toBe(0.5);
     expect(c.bars.bars.map((b) => [b.week, b.value, b.hit])).toEqual([
       [7, 1, true],
@@ -431,12 +432,12 @@ describe('RB anytime TD (Corum, real) — Data only, yes / no', () => {
       [12, 1, true],
       [13, 0, false],
     ]);
-    expect(c.tally?.text).toBe('4 of 6 data points point toward scoring · not tested');
+    expect(c.tally).toBeNull();
     expect(c.dataNote).toBe('One-way price: no over / under.');
   });
   it('preview: scored in · SF RB TDs allowed · red-zone carry share · key = implied points (goal-line carries: no data)', () => {
     expect(preview(c)).toEqual([
-      ['Scored in **5 of last 6** (83%) · 7 of 12 this season', 'up'],
+      ['Scored in **5 of last 6** · 7 of 12 this season', 'up'], // 58% > 50% and 5 of 6 agree → ▲ (A4)
       ['SF allows **0.5** RB TDs / game, 3rd-fewest · **0.3** last 6', 'down'],
       ['Red-zone carry share **34% → 53%**, last 3', 'up'],
       ['LAR implied **25.5** pts (avg 23.5)', 'up'],
@@ -505,7 +506,7 @@ describe('render (real fixture)', () => {
     expect(html).toContain('RB rush yds checks');
     expect(html).toContain('data-badge="up"');
     expect(html).toContain('data-badge="down"');
-    expect(html).toContain('4 of 7 data points point over · not tested');
+    expect(html).toContain('5 checks · not tested');
     expect(html).toMatch(/data-line-text[^>]*>O\/U 76\.5</);
     expect(html).toContain('LAR backfield · share of carries, last 3');
     expect(html).toContain('data-checks-weeks');
@@ -527,12 +528,13 @@ describe('render (real fixture)', () => {
     expect(html).toContain('data-tally');
     expect((html.slice(html.indexOf('data-preview-checks')).match(/data-check="/g) ?? []).length).toBe(4);
   });
-  it('anytime TD card: "Data only", Scored in 58%, O/U 0.5, count bars, no book % (unpriced)', () => {
+  it('anytime TD card: "Data only", the season % once (as the line), count bars, no book % (unpriced)', () => {
     const { e, c } = build('anytime_td');
     const html = render(createElement(PropCard, { e, why: [], checks: c, book: null }));
     expect(html).toContain('Data only');
-    expect(html).toContain('Scored in 58%');
-    expect(html).toMatch(/data-line-text[^>]*>O\/U 0\.5</);
+    expect(html).not.toContain('Scored in 58%');
+    expect(html).toMatch(/data-line-text[^>]*>58%</);
+    expect(html).not.toContain('O/U 0.5');
     expect(html).toContain('data-log-bars');
     expect(html).not.toContain('Book <b');
   });

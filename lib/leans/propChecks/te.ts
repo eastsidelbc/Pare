@@ -33,7 +33,6 @@ import {
   pctTrend,
   per,
   positionShareTrend,
-  rankScale,
   rankWords,
   RECENT,
   receiverBars,
@@ -60,6 +59,8 @@ import {
   type RowSpec,
   type TopWeek,
   type WeekCol,
+  SCORING_RULE_TEXT,
+  TYPICAL_RULE_TEXT,
 } from './core';
 
 // ── shared TE helpers ───────────────────────────────────────────────────
@@ -99,24 +100,11 @@ const rzSR = (f: PropFacts) => seasonRecent(f, 'rzTgt', (l) => teQ('rzTgt', l));
 const rankOf = (d: DefFact | null) => (d ? { rank: d.rank, n: d.n } : null);
 const rankText = (d: DefFact) => rankWords(d.rank, d.n, 'defense', d.tied);
 
-/**
- * A season + last-6 matchup line points a way only when BOTH windows sit in the same half of the
- * league (PROP_PROPOSALS TE receptions draft: "agrees only when season + last 6 point the same
- * way"); otherwise it's mixed → no badge.
- */
-function bothAgree(sr: SeasonRecent): number | null {
-  if (!sr.season || !sr.recent) return null;
-  const a = rankScale(sr.season.rank, sr.season.n);
-  const b = rankScale(sr.recent.rank, sr.recent.n);
-  if (a === null || b === null || a === 0 || b === 0 || a > 0 !== b > 0) return null;
-  return a;
-}
-
-/** "SF allows **5.4** TE rec / game, 7th-most · **5.9** last 6". */
+/** "SF allows **5.4** TE rec / game, 7th-most · **5.9** last 6": both windows agree → that way, disagree → ⚠ mixed (`windows`, A5). */
 function matchupLine(f: PropFacts, sr: SeasonRecent, words: string, fmt: (n: number) => string): RowOut | null {
   if (!sr.season) return null;
   const recent = sr.recent ? ` · **${fmt(sr.recent.perGame)}** last ${sr.recent.games}` : '';
-  return { label: `${f.opp} allows **${fmt(sr.season.perGame)}** ${words} / game, ${rankText(sr.season)}${recent}`, x: bothAgree(sr) };
+  return { label: `${f.opp} allows **${fmt(sr.season.perGame)}** ${words} / game, ${rankText(sr.season)}${recent}`, windows: { season: rankOf(sr.season), recent: rankOf(sr.recent) } };
 }
 
 const tgtOf = (g: PlayerGame) => g.tgt ?? 0;
@@ -185,7 +173,7 @@ function topTe(f: PropFacts, shown: 'rec' | 'recYd'): TopWeek[] {
 const avgRow = (label: string, value: (g: PlayerGame) => number, fmt: (n: number) => string): RowSpec => ({
   key: 'avg',
   kind: 'claim',
-  dir: { by: 'signal', signal: 'l4Hits' },
+  idea: 'typical', dir: { by: 'typical' },
   build: (f) => {
     const a = lastAvg(f, value);
     return a === null ? null : { label: `${label}, last ${LAST} avg`, value: fmt(a) };
@@ -195,7 +183,7 @@ const avgRow = (label: string, value: (g: PlayerGame) => number, fmt: (n: number
 const medianRow: RowSpec = {
   key: 'median',
   kind: 'claim',
-  dir: { by: 'signal', signal: 'medianEdge' },
+  idea: 'typical', dir: { by: 'typical' },
   build: (f) => {
     const m = medianOf(valuesOf(f));
     return m === null ? null : { label: 'Median this season', value: one(m) };
@@ -245,7 +233,7 @@ const scriptMore: RowSpec = {
 };
 
 const sharedInfo = (f: PropFacts): Record<string, InfoText> => ({
-  median: { title: 'Median', text: 'The middle number of his games this season: half above, half below. One big game moves it less than an average.' },
+  median: { title: 'Median', text: `The middle number of his games this season: half above, half below. One big game moves it less than an average. ${TYPICAL_RULE_TEXT}` },
   share: { title: 'Share of team targets', text: `Of all passes ${f.team} throws, the percent aimed at him. Season vs his last ${RECENT} shows if his role is growing. For a TE this beats snaps: many of his snaps are blocking.` },
   snaps: { title: 'Snap share (includes blocking)', text: `Percent of ${f.team} offensive plays he is on the field for. TEs block on many of those snaps, so this overstates how often he runs a route.` },
   script: {
@@ -267,8 +255,8 @@ export const REC_TE: MarketConfig = {
   howNote:
     'Routes run aren’t in Pare’s data: targets per snap is a rough stand-in, and snaps include blocking. Unders have done better on TE receptions in past checks (a hint, not proof).',
   preview: [
-    { key: 'avg', kind: 'claim', dir: { by: 'signal', signal: 'l4Hits' }, build: (f) => avgLine(f, 'rec') },
-    { key: 'allowS', kind: 'claim', dir: { by: 'sign' }, build: (f) => matchupLine(f, recSR(f), 'TE rec', avg1) },
+    { key: 'avg', kind: 'claim', idea: 'typical', dir: { by: 'typical' }, build: (f) => avgLine(f, 'rec') },
+    { key: 'allowS', kind: 'claim', dir: { by: 'windows' }, build: (f) => matchupLine(f, recSR(f), 'TE rec', avg1) },
     sharePreview,
     {
       key: 'teShare',
@@ -467,7 +455,7 @@ export const REC_TE: MarketConfig = {
     const underNeeds = Math.ceil(f.line) - 1;
     return {
       ...sharedInfo(f),
-      avg: { title: `Receptions, last ${LAST}`, text: `His average catches over his last ${LAST} games. The line is ${f.line}: the over needs ${overNeeds} or more, the under ${underNeeds} or fewer.` },
+      avg: { title: `Receptions, last ${LAST}`, text: `His average catches over his last ${LAST} games. The line is ${f.line}: the over needs ${overNeeds} or more, the under ${underNeeds} or fewer. ${TYPICAL_RULE_TEXT}` },
       tgt: { title: 'Targets per game', text: `Passes thrown his way each game, season vs his last ${LAST}. Receptions come from targets.` },
       allowS: { title: 'TE catches allowed, season', text: `Catches ${f.opp} gives up to all tight ends combined per game this season, ranked against the other defenses.` },
       allowR: {
@@ -521,8 +509,8 @@ export const REC_YD_TE: MarketConfig = {
   leanMode: 'lean',
   howNote: 'Routes run, alignment and coverage aren’t in Pare’s data, and his snaps include blocking.',
   preview: [
-    { key: 'avg', kind: 'claim', dir: { by: 'signal', signal: 'l4Hits' }, build: (f) => avgLine(f, 'yds', whole) },
-    { key: 'allowS', kind: 'claim', dir: { by: 'sign' }, build: (f) => matchupLine(f, ydsSR(f), 'TE yds', whole) },
+    { key: 'avg', kind: 'claim', idea: 'typical', dir: { by: 'typical' }, build: (f) => avgLine(f, 'yds', whole) },
+    { key: 'allowS', kind: 'claim', dir: { by: 'windows' }, build: (f) => matchupLine(f, ydsSR(f), 'TE yds', whole) },
     sharePreview,
     {
       key: 'ypt',
@@ -719,7 +707,7 @@ export const REC_YD_TE: MarketConfig = {
   },
   info: (f) => ({
     ...sharedInfo(f),
-    avg: { title: `Rec yds, last ${LAST}`, text: `His average receiving yards over his last ${LAST} games, next to the ${f.line} line.` },
+    avg: { title: `Rec yds, last ${LAST}`, text: `His average receiving yards over his last ${LAST} games, next to the ${f.line} line. ${TYPICAL_RULE_TEXT}` },
     ypt: { title: 'Yards per target', text: `His receiving yards divided by the passes thrown his way: what each look is worth. Season vs his last ${LAST}.` },
     allowS: { title: 'TE yds allowed, season', text: `Receiving yards ${f.opp} gives up to all tight ends combined per game this season, ranked against the other defenses.` },
     allowR: { title: `TE yds allowed, last ${DEF_WINDOW}`, text: `Same number, only ${f.opp}’s last ${DEF_WINDOW} games.` },
@@ -767,8 +755,8 @@ export const TD_TE: MarketConfig = {
   dataNote: 'One-way price: no over / under.',
   howNote: 'Goal-line (inside the 10) looks and end-zone targets aren’t in Pare’s data: red-zone targets (inside the 20) stand in.',
   preview: [
-    { key: 'rate', kind: 'claim', dir: { by: 'sign' }, build: (f) => countLine(f, 'Scored in') },
-    { key: 'tdA', kind: 'claim', dir: { by: 'sign' }, build: (f) => matchupLine(f, tdSR(f), 'TE TDs', avg1) },
+    { key: 'rate', kind: 'claim', dir: { by: 'scoring' }, build: (f) => countLine(f, 'Scored in') },
+    { key: 'tdA', kind: 'claim', dir: { by: 'windows' }, build: (f) => matchupLine(f, tdSR(f), 'TE TDs', avg1) },
     {
       key: 'rzShareT',
       kind: 'claim',
@@ -837,14 +825,14 @@ export const TD_TE: MarketConfig = {
         {
           key: 'rzA',
           kind: 'claim',
-          dir: { by: 'sign' },
+          dir: { by: 'windows' },
           build: (f) => {
             const sr = rzSR(f);
             if (!sr.season) return null;
             return {
               label: `${f.opp} TE red-zone targets allowed, season · last ${sr.recent?.games ?? DEF_WINDOW}`,
               value: sr.recent ? `${avg1(sr.season.perGame)} · ${avg1(sr.recent.perGame)}` : avg1(sr.season.perGame),
-              x: bothAgree(sr),
+              windows: { season: rankOf(sr.season), recent: rankOf(sr.recent) },
             };
           },
         },
@@ -934,7 +922,7 @@ export const TD_TE: MarketConfig = {
     const rz = rzSR(f);
     const rankLine = (d: DefFact | null, what: string) => (d ? `${what}: ${avg1(d.perGame)} a game (${rankText(d)}).` : '');
     return {
-      rate: { title: 'TD rate', text: 'Games he scored a touchdown (rushing or receiving), this season and his last 6. TDs are rare, so small samples swing a lot.' },
+      rate: { title: 'TD rate', text: `Games he scored a touchdown (rushing or receiving), this season and his last 6. TDs are rare, so small samples swing a lot. ${SCORING_RULE_TEXT}` },
       rzPg: { title: 'Red-zone targets', text: `Passes thrown his way inside the opponent’s 20, per game: where most TDs come from. Season vs his last ${LAST}.` },
       rzShare: { title: 'Share of team red-zone targets', text: `Of ${f.team}’s red-zone throws this season, the percent aimed at him.` },
       tdA: { title: 'TE TDs allowed', text: `Touchdowns ${f.opp} gives up to all tight ends combined per game this season, ranked against the other defenses.` },

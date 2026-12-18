@@ -48,7 +48,6 @@ import {
   pct,
   pctTrend,
   per,
-  rankScale,
   rankWords,
   RECEIVERS,
   RECENT,
@@ -72,9 +71,12 @@ import {
   type InfoText,
   type MarketConfig,
   type PropFacts,
+  type RowOut,
   type RowSpec,
   type WeekCol,
   type WhoCell,
+  SCORING_RULE_TEXT,
+  TYPICAL_RULE_TEXT,
 } from './core';
 
 const CFG = LEAN_CONFIG.propV2;
@@ -100,12 +102,9 @@ function tripsTrend(f: PropFacts): { season: number; recent: number | null } | n
 
 /** Rank inputs for a claim (#1 = allows the least → ▼). */
 const rankOf = (d: DefFact) => ({ rank: d.rank, n: d.n });
-/** A season + last-6 pair points one way only when both halves agree; else no way (a fact). */
-function pairRank(a: DefFact, b: DefFact | null): { rank: number; n: number } | null {
-  if (!b) return rankOf(a);
-  const sa = rankScale(a.rank, a.n);
-  const sb = rankScale(b.rank, b.n);
-  return sa !== null && sb !== null && sa !== 0 && sb !== 0 && sa > 0 === sb > 0 ? rankOf(a) : null;
+/** Season + last-6 ranks for the `windows` rule (A5: agree → that way, disagree → ⚠ mixed). */
+function windowsOf(a: DefFact, b: DefFact | null): RowOut['windows'] {
+  return { season: rankOf(a), recent: b ? rankOf(b) : null };
 }
 
 /** "**1** of 4": games over the line in his last `n` (null with fewer) and this season. */
@@ -132,7 +131,7 @@ const lastAvg: (word: string, fmt: (n: number) => string, key?: string) => RowSp
   key,
   kind: 'claim',
   idea: 'his',
-  dir: { by: 'line' },
+  dir: { by: 'typical' },
   build: (f) => {
     const a = avgWindow(f);
     return a.recent === null ? null : { label: `${word}, last ${LAST} avg`, value: fmt(a.recent), at: a.recent };
@@ -143,7 +142,7 @@ const median: (fmt: (n: number) => string) => RowSpec = (fmt) => ({
   key: 'median',
   kind: 'claim',
   idea: 'his',
-  dir: { by: 'line' },
+  dir: { by: 'typical' },
   build: (f) => {
     const m = medianOf(valuesOf(f));
     return m === null ? null : { label: 'Median this season', value: fmt(m), at: m };
@@ -214,13 +213,13 @@ function defPreview(key: string, q: DefQuery, what: string, fmt: (n: number) => 
   return {
     key,
     kind: 'claim',
-    dir: { by: 'rank' },
+    dir: { by: 'windows' },
     build: (f) => {
       const s = defFact(f, { ...q, last: undefined });
       if (!s) return null;
       const r = defFact(f, { ...q, last: DEF_WINDOW });
       const recent = r ? ` · **${fmt(r.perGame)}** last ${r.games}` : '';
-      return { label: `${f.opp} allows **${fmt(s.perGame)}** ${what} / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${recent}${tag}`, rank: pairRank(s, r) };
+      return { label: `${f.opp} allows **${fmt(s.perGame)}** ${what} / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${recent}${tag}`, windows: windowsOf(s, r) };
     },
   };
 }
@@ -275,7 +274,7 @@ export const RUSH_YD_QB: MarketConfig = {
   title: 'QB rush yds checks',
   leanMode: 'lean',
   preview: [
-    { key: 'avg', kind: 'claim', dir: { by: 'line' }, build: (f) => avgLine(f, 'rush yds') },
+    { key: 'avg', kind: 'claim', dir: { by: 'typical' }, build: (f) => avgLine(f, 'rush yds') },
     defPreview('allowS', qbRushQ, 'QB rush yds'),
     {
       key: 'carT',
@@ -409,8 +408,8 @@ export const RUSH_YD_QB: MarketConfig = {
     },
   },
   info: (f) => ({
-    avg: { title: `Rush yds, last ${LAST}`, text: `His average rushing yards over his last ${LAST} games, vs the ${f.line} line.` },
-    median: { title: 'Median', text: 'The middle number of his games this season: half above, half below. One long scramble or a few kneel-downs move it less than an average.' },
+    avg: { title: `Rush yds, last ${LAST}`, text: `His average rushing yards over his last ${LAST} games, vs the ${f.line} line. ${TYPICAL_RULE_TEXT}` },
+    median: { title: 'Median', text: `The middle number of his games this season: half above, half below. One long scramble or a few kneel-downs move it less than an average. ${TYPICAL_RULE_TEXT}` },
     car: { title: 'Carries per game', text: 'Designed runs and scrambles together (Pare can’t split them).' },
     allowS: { title: 'QB rush yds allowed, season', text: `Rushing yards ${f.opp} gives up to quarterbacks per game this season, ranked against the other defenses.` },
     allowR: { title: `QB rush yds allowed, last ${DEF_WINDOW}`, text: `Same number, only ${f.opp}’s last ${DEF_WINDOW} games. Higher than the season means QBs have run on ${f.opp} more lately.` },
@@ -456,17 +455,17 @@ export const PASS_YD_QB: MarketConfig = {
   title: 'QB pass yds checks',
   leanMode: 'data',
   preview: [
-    { key: 'avg', kind: 'claim', dir: { by: 'line' }, build: (f) => avgLine(f, 'pass yds', whole) },
+    { key: 'avg', kind: 'claim', dir: { by: 'typical' }, build: (f) => avgLine(f, 'pass yds', whole) },
     {
       key: 'allowS',
       kind: 'claim',
-      dir: { by: 'rank' },
+      dir: { by: 'windows' },
       build: (f) => {
         const s = defFact(f, QB_ALLOWED.passYds);
         if (!s) return null;
         const r = defFact(f, { ...QB_ALLOWED.passYds, last: DEF_WINDOW });
         const recent = r ? ` · **${whole(r.perGame)}** last ${r.games}` : '';
-        return { label: `${f.opp} allows **${whole(s.perGame)}** pass yds / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${recent}`, rank: pairRank(s, r) };
+        return { label: `${f.opp} allows **${whole(s.perGame)}** pass yds / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${recent}`, windows: windowsOf(s, r) };
       },
     },
     {
@@ -579,8 +578,8 @@ export const PASS_YD_QB: MarketConfig = {
   dataNote: 'Not tested yet: sandbox test planned.',
   howNote: 'No pressure or weather data in these checks.',
   info: (f) => ({
-    avg: { title: `Pass yds, last ${LAST}`, text: `His average passing yards over his last ${LAST} games, vs the ${f.line} line.` },
-    median: { title: 'Median', text: 'The middle number of his games this season: half above, half below. One huge game moves it less than an average.' },
+    avg: { title: `Pass yds, last ${LAST}`, text: `His average passing yards over his last ${LAST} games, vs the ${f.line} line. ${TYPICAL_RULE_TEXT}` },
+    median: { title: 'Median', text: `The middle number of his games this season: half above, half below. One huge game moves it less than an average. ${TYPICAL_RULE_TEXT}` },
     ypa: { title: 'Yds per attempt', text: `Passing yards per throw, this season vs his last ${LAST} games. How far each throw goes on average.` },
     allowS: { title: 'Pass yds allowed, season', text: `Passing yards ${f.opp} gives up to quarterbacks per game this season (before sack yards), ranked against the other defenses. ${QB_NOTE(f)}` },
     allowR: { title: `Pass yds allowed, last ${DEF_WINDOW}`, text: `Same number, only ${f.opp}’s last ${DEF_WINDOW} games. ${QB_NOTE(f)}` },
@@ -605,17 +604,17 @@ export const PASS_ATT_QB: MarketConfig = {
   title: 'QB pass attempts checks',
   leanMode: 'data',
   preview: [
-    { key: 'avg', kind: 'claim', dir: { by: 'line' }, build: (f) => avgLine(f, 'attempts') },
+    { key: 'avg', kind: 'claim', dir: { by: 'typical' }, build: (f) => avgLine(f, 'attempts') },
     {
       key: 'allowS',
       kind: 'claim',
-      dir: { by: 'rank' },
+      dir: { by: 'windows' },
       build: (f) => {
         const s = defFact(f, QB_ALLOWED.attempts);
         if (!s) return null;
         const r = defFact(f, { ...QB_ALLOWED.attempts, last: DEF_WINDOW });
         const recent = r ? ` · **${avg1(r.perGame)}** last ${r.games}` : '';
-        return { label: `${f.opp} faces **${avg1(s.perGame)}** pass attempts / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${recent}`, rank: pairRank(s, r) };
+        return { label: `${f.opp} faces **${avg1(s.perGame)}** pass attempts / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${recent}`, windows: windowsOf(s, r) };
       },
     },
     {
@@ -663,8 +662,8 @@ export const PASS_ATT_QB: MarketConfig = {
   },
   dataNote: 'Not tested yet: sandbox test planned.',
   info: (f) => ({
-    avg: { title: `Attempts, last ${LAST}`, text: `His average pass attempts over his last ${LAST} games, vs the ${f.line} line.` },
-    median: { title: 'Median', text: 'The middle number of his games this season: half above, half below.' },
+    avg: { title: `Attempts, last ${LAST}`, text: `His average pass attempts over his last ${LAST} games, vs the ${f.line} line. ${TYPICAL_RULE_TEXT}` },
+    median: { title: 'Median', text: `The middle number of his games this season: half above, half below. ${TYPICAL_RULE_TEXT}` },
     allowS: { title: 'Attempts faced, season', text: `Passes thrown against ${f.opp} per game this season, ranked. ${QB_NOTE(f)}` },
     allowR: { title: `Attempts faced, last ${DEF_WINDOW}`, text: `Same number, only ${f.opp}’s last ${DEF_WINDOW} games. ${QB_NOTE(f)}` },
     script: SCRIPT_INFO(f),
@@ -706,7 +705,7 @@ export const PASS_CMP_QB: MarketConfig = {
   title: 'QB completions checks',
   leanMode: 'data',
   preview: [
-    { key: 'avg', kind: 'claim', dir: { by: 'line' }, build: (f) => avgLine(f, 'completions') },
+    { key: 'avg', kind: 'claim', dir: { by: 'typical' }, build: (f) => avgLine(f, 'completions') },
     defPreview('allowS', QB_ALLOWED.completions, 'completions'),
     {
       key: 'teamAtt',
@@ -814,8 +813,8 @@ export const PASS_CMP_QB: MarketConfig = {
   },
   dataNote: 'Not tested yet: sandbox test planned.',
   info: (f) => ({
-    avg: { title: `Completions, last ${LAST}`, text: `His average completions over his last ${LAST} games, vs the ${f.line} line.` },
-    median: { title: 'Median', text: 'The middle number of his games this season: half above, half below.' },
+    avg: { title: `Completions, last ${LAST}`, text: `His average completions over his last ${LAST} games, vs the ${f.line} line. ${TYPICAL_RULE_TEXT}` },
+    median: { title: 'Median', text: `The middle number of his games this season: half above, half below. ${TYPICAL_RULE_TEXT}` },
     cmpPct: { title: 'Completion %', text: `Percent of his throws that are caught, this season vs his last ${LAST} games.` },
     allowS: { title: 'Completions allowed, season', text: `Completions ${f.opp} gives up per game this season, ranked. ${QB_NOTE(f)}` },
     allowR: { title: `Completions allowed, last ${DEF_WINDOW}`, text: `Same number, only ${f.opp}’s last ${DEF_WINDOW} games. ${QB_NOTE(f)}` },
@@ -854,13 +853,13 @@ export const PASS_TD_QB: MarketConfig = {
     {
       key: 'tdA',
       kind: 'claim',
-      dir: { by: 'rank' },
+      dir: { by: 'windows' },
       build: (f) => {
         const s = logFact(f, 'pass_td');
         if (!s) return null;
         const r = logFact(f, 'pass_td', DEF_WINDOW);
         const recent = r ? ` · **${avg1(r.perGame)}** last ${r.games}` : '';
-        return { label: `${f.opp} allows **${avg1(s.perGame)}** pass TDs / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${recent}`, rank: pairRank(s, r) };
+        return { label: `${f.opp} allows **${avg1(s.perGame)}** pass TDs / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${recent}`, windows: windowsOf(s, r) };
       },
     },
     {
@@ -1160,8 +1159,10 @@ export const ANYTIME_TD_QB: MarketConfig = {
   title: 'QB anytime TD checks',
   leanMode: 'data',
   yes: { word: 'td' },
+  // The book settles a QB anytime TD on rushing (or receiving) TDs he scores himself (A10).
+  note: 'Rushing TDs only — his passing TDs don’t count.',
   preview: [
-    { key: 'scored', kind: 'claim', dir: { by: 'sign' }, build: (f) => countLine(f, 'Scored in') },
+    { key: 'scored', kind: 'claim', dir: { by: 'scoring' }, build: (f) => countLine(f, 'Scored in') },
     {
       key: 'rzA',
       kind: 'claim',
@@ -1199,7 +1200,7 @@ export const ANYTIME_TD_QB: MarketConfig = {
           key: 'scored',
           kind: 'claim',
           idea: 'scored',
-          dir: { by: 'sign' },
+          dir: { by: 'scoring' },
           build: (f) => {
             const vals = valuesOf(f);
             const last = vals.slice(-DEF_WINDOW);
@@ -1284,7 +1285,7 @@ export const ANYTIME_TD_QB: MarketConfig = {
   dataNote: 'One-way price: no over / under.',
   howNote: 'For a QB this is almost always a rushing TD: his passing TDs don’t count for him.',
   info: (f) => ({
-    scored: { title: 'Games with a TD', text: `Games he scored a rushing or receiving TD himself, this season and his last ${DEF_WINDOW}.` },
+    scored: { title: 'Games with a TD', text: `Games he scored a rushing or receiving TD himself, this season and his last ${DEF_WINDOW}. ${SCORING_RULE_TEXT}` },
     rzc: { title: 'Red-zone carries', text: 'His runs inside the opponent’s 20 (sneaks, goal-line runs) per game this season.' },
     rzA: { title: 'Red-zone QB carries allowed', text: `How often quarterbacks run inside the 20 against ${f.opp}, per game, ranked.` },
     tdA: { title: 'QB rush TDs allowed', text: `TDs quarterbacks score themselves against ${f.opp}, per game, ranked.` },

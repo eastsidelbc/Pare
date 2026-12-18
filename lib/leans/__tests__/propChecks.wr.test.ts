@@ -16,7 +16,7 @@ import PropCard from '@/components/leans/PropCard';
 import PropChecksView from '@/components/leans/PropChecksView';
 import { evaluateAutoProp } from '../autoProps';
 import type { GameMarket } from '../market';
-import { ALL_CONFIGS, configFor, leanModeOf, marketFor, pregameOdds, propChecks, type PropChecks } from '../propChecks';
+import { ALL_CONFIGS, configFor, hasOwnConfig, leanModeOf, marketFor, openingOdds, propChecks, type PropChecks } from '../propChecks';
 import { WR_CONFIGS } from '../propChecks/wr';
 import { hydrateBundle } from '../tables';
 import type { LeansBundle, PropStat, SavedProp } from '../types';
@@ -26,7 +26,7 @@ import { render } from './renderFixtures';
 const B = hydrateBundle(fixture as unknown as LeansBundle);
 /** The W14 market opener (same game as Round 03's Corum fixture): SF +1.5, total 49.5. */
 const MARKET = { homeSpread: { open: 1.5, current: -4.5 }, total: { open: 49.5, current: 46.5 } } as unknown as GameMarket;
-const ODDS = pregameOdds(MARKET, null, 'LAR', 'SF');
+const ODDS = openingOdds(MARKET, null, 'LAR', 'SF');
 
 const DEEBO = { playerId: '5872', playerName: 'Deebo Samuel Sr.' };
 const EVANS = { playerId: '2216', playerName: 'Mike Evans' };
@@ -61,7 +61,9 @@ describe('WR registry', () => {
       expect(c.leanMode).toBe(leanModeOf(c.stat, c.position));
     }
     expect(configFor({ prop: wrProp(DEEBO, 'rec', 3.5) })?.title).toBe('WR receptions checks');
-    expect(configFor({ prop: wrProp(DEEBO, 'rush_yd', 11.5) })).toBeNull();
+    // Round 07 A10: no dedicated config → the basic one (typical game, record, bars, other lines).
+    expect(configFor({ prop: wrProp(DEEBO, 'rush_yd', 11.5) })?.title).toBe('WR rush yds checks');
+    expect(hasOwnConfig({ prop: wrProp(DEEBO, 'rush_yd', 11.5) })).toBe(false);
   });
   it('the fixture is the W14 bundle: games before W14 only, Deebo = WR2, Evans = WR1', () => {
     expect(B.week).toBe(14);
@@ -83,7 +85,7 @@ describe('WR receptions — Deebo Samuel 3.5 (real W14 opener): v1 leans UNDER',
   });
   it('preview: avg (✓) · LAR vs his role (fact) · target share (⚠) · targets × catch rate allowed (fact)', () => {
     expect(previewOf(c)).toEqual([
-      ['Deebo averages **3.5** rec, last 4 · **3.5** season', 'agrees'],
+      ['Deebo’s typical game: **3** rec · **3.5** avg, last 4', 'agrees'],
       ['LAR allows **3.0** rec / game to WR2s, last 6 · 16th-fewest', 'fact'],
       ['Target share **16% → 17%**, last 3', 'watch'],
       ['**4.5** targets / game · LAR lets **58%** get caught', 'fact'],
@@ -193,7 +195,7 @@ describe('WR receptions, no lean (Deebo 2.5): ▲ / ▼ + a tally, "O/U"', () =>
       ['fact', 'down', 'down', 'up'],
       ['up', 'fact'],
     ]);
-    expect(c.tally?.text).toBe('4 of 6 data points point over · not tested');
+    expect(c.tally?.text).toBe('5 checks · not tested');
     expect(c.split).toBeNull();
     expect(c.bars.bars.map((b) => b.hit)).toEqual([false, true, false, true, true, true]);
   });
@@ -211,17 +213,17 @@ describe('WR rec yds — Deebo Samuel 31.5 (real W14 opener): v1 leans UNDER', (
   });
   it('preview: avg + season (✓) · LAR vs his role (fact) · air-yards share (✓) · targets × yds per target (fact)', () => {
     expect(previewOf(c)).toEqual([
-      ['Deebo averages **40** yds, last 4 · **43** season', 'agrees'],
+      ['Deebo’s typical game: **31** yds · **40** avg, last 4', 'mixed'], // median 31 under, last-4 avg 40 over → ⚠ (A2)
       ['LAR allows **39** yds / game to WR2s, last 6 · 14th-fewest', 'fact'],
-      ['Air-yards share **3% → −3%**, last 3', 'agrees'],
+      ['Share of SF air yards **—** (his targets are mostly behind the line)', 'fact'], // negative share → “—”, no arrow (A10)
       ['**4.5** targets / game · LAR allows **7.5** yds per target', 'fact'],
     ]);
   });
   it('10 checks; aDOT / YAC / role / target share are facts', () => {
     expect(rowsOf(c)).toEqual([
       ['Him', [
-        ['Rec yds, last 4 avg', '40', 'agrees'],
-        ['Median this season', '31', 'agrees'],
+        ['Rec yds, last 4 avg', '40', 'mixed'],
+        ['Median this season', '31', 'mixed'],
         ['aDOT (avg depth of target)', '0.7', 'fact'],
         ['Yds after catch / catch', '11.4', 'fact'],
       ]],
@@ -233,10 +235,10 @@ describe('WR rec yds — Deebo Samuel 31.5 (real W14 opener): v1 leans UNDER', (
       ]],
       ['What changed', [
         ['Share of SF targets, season → last 3', '16% → 17%', 'fact'],
-        ['Share of SF air yards, season → last 3', '3% → −3%', 'agrees'],
+        ['Share of SF air yards, season → last 3', '—', 'fact'],
       ]],
     ]);
-    expect(c.split?.title).toBe('Checks split: 5 agree, 1 to watch');
+    expect(c.split?.title).toBe('Checks split: 2 agree, 1 to watch'); // the typical-game pair is ⚠ mixed + air share "—": neither counts
   });
   it('bars vs 31.5 (W3: 80 yds on 0 targets is Sleeper’s real line)', () => {
     expect(c.bars.bars.map((b) => [b.week, b.value, b.hit])).toEqual([[3, 80, false], [4, 26, true], [5, 21, true], [10, 31, true], [11, 20, true], [12, 87, false]]);
@@ -298,11 +300,11 @@ describe('WR rec yds, no lean (Mike Evans 56.5, WR1)', () => {
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 56.5' });
     expect(previewOf(c)[1]).toEqual(['LAR allows **46** yds / game to WR1s, last 6 · 8th-fewest', 'fact']);
     expect(c.groups.map((g) => g.rows.map((r) => r.state))).toEqual([
-      ['fact', 'down', 'fact', 'fact'], // 2 of last 4 over → no way
+      ['mixed', 'mixed', 'fact', 'fact'], // typical game under 56.5, last-4 avg over → ⚠ mixed on both rows (A2)
       ['fact', 'down', 'down', 'up'],
       ['fact', 'down'],
     ]);
-    expect(c.tally?.text).toBe('4 of 5 data points point under · not tested');
+    expect(c.tally?.text).toBe('4 checks · not tested');
     expect(barsOf(c, 'receivers')?.find((b) => b[3])?.[0]).toBe('WR1s');
     expect(c.def?.rows[0].who).toEqual({ value: 52, over: false, name: 'Rashee Rice' });
   });
@@ -317,7 +319,7 @@ describe('WR anytime TD — Deebo Samuel (Data only, one-way, unpriced in 2026)'
     expect(c.mode).toBe('data');
     expect(c.yes).toBe('td');
     expect(c.top).toEqual({ kind: 'data', yes: { rate: 'Scored in 50%' } });
-    expect(c.lineText).toEqual({ arrow: null, text: 'O/U 0.5' });
+    expect(c.lineText).toEqual({ arrow: null, text: '50%' });
     expect(c.leanSide).toBeNull();
     expect(c.split).toBeNull();
     expect(c.bars.line).toBe(0.5);
@@ -327,7 +329,7 @@ describe('WR anytime TD — Deebo Samuel (Data only, one-way, unpriced in 2026)'
   });
   it('preview: scored count · LAR WR TDs allowed · red-zone target share · red-zone targets (no end-zone data)', () => {
     expect(previewOf(c)).toEqual([
-      ['Scored in **3 of last 6** (50%) · 4 of 8 this season', 'fact'], // exactly 50% → no way
+      ['Scored in **3 of last 6** · 4 of 8 this season', 'fact'], // season exactly 50% → no way (A4)
       ['LAR allows **0.8** WR TDs / game, tied 11th-fewest · **0.5** last 6', 'down'],
       ['Red-zone target share **21% → 17%**, last 3', 'down'],
       ['**0.5** red-zone targets / game, last 4 · **0.9** season', 'down'],
@@ -353,22 +355,22 @@ describe('WR anytime TD — Deebo Samuel (Data only, one-way, unpriced in 2026)'
     ]);
     expect(c.groups.flatMap((g) => g.rows)).toHaveLength(9);
   });
-  it('one TD rule for every anytime TD (Kobe 2026-12-14): last 6 vs his season, not vs 50% (Deebo minus W2 → 3 of 6 vs 4 of 7)', () => {
-    // Drop his W2 game (0 TDs): last 6 = 3 of 6 (50%), season = 4 of 7 (57%). The old rate-vs-50% rule read "no way";
-    // the shared rule (core countLine, same as RB / TE / QB) reads last 6 below season → ▼.
+  it('TD "Scored in" rule (Kobe 2026-12-17, replaces 2026-12-14 "last 6 vs season"): season rate vs 50% (Deebo minus W2 → 4 of 7)', () => {
+    // Drop his W2 game (0 TDs): last 6 = 3 of 6 (50%), season = 4 of 7 (57%). The 2026-12-14 rule read last 6 below
+    // season → ▼; the 2026-12-17 rule reads 57% > 50% → ▲ (last 6 on 50% exactly → not mixed).
     const players = B.players.map((p) => (p.id === DEEBO.playerId ? { ...p, games: p.games.filter((g) => g.week !== 2) } : p));
     const b2 = { ...B, players };
     const e2 = evaluateAutoProp(wrProp(DEEBO, 'anytime_td', 0.5), b2);
     const c2 = propChecks(e2, b2, ODDS);
-    expect(c2?.preview[0]).toEqual({ key: 'scoredL6', label: 'Scored in **3 of last 6** (50%) · 4 of 7 this season', state: 'down' });
+    expect(c2?.preview[0]).toEqual({ key: 'scoredL6', label: 'Scored in **3 of last 6** · 4 of 7 this season', state: 'up' });
     expect(c2?.groups[0]?.rows.slice(0, 2).map((r) => [r.label, r.value, r.state])).toEqual([
-      ['Games with a TD, last 6', '3 of 6', 'down'],
+      ['Games with a TD, last 6', '3 of 6', 'up'],
       ['Season TD rate', '4 of 7 (57%)', 'fact'],
     ]);
   });
-  it('tally: one vote per idea (season + last-6 TDs allowed vote once), facts never count, TD words', () => {
-    expect(c.tally).toEqual({ up: 0, down: 3, total: 3, upPct: 0, text: '3 of 3 data points point against · not tested' });
-    expect(c.tally?.text).not.toMatch(/lean/i);
+  it('TD: no tally (A4 — the checks measure "better than his usual", not "will he score"); the season % stands in', () => {
+    expect(c.tally).toBeNull();
+    expect(c.scoring).toBe(0.5);
   });
   it('chart: LAR vs all WRs · TDs / game (season vs last 6, league tick)', () => {
     const ch = c.charts.find((x) => x.key === 'oppTd');
@@ -427,14 +429,14 @@ describe('WR renders (card + page)', () => {
     expect(count(lines, /data-check="fact"/g)).toBe(2);
   });
   it('rec yds card renders with the season line', () => {
-    expect(card(wrProp(DEEBO, 'rec_yd', 31.5))).toMatch(/Deebo averages <\/span><b[^>]*>40<\/b><span> yds, last 4 · <\/span><b[^>]*>43<\/b><span> season/);
+    expect(card(wrProp(DEEBO, 'rec_yd', 31.5))).toMatch(/Deebo’s typical game: <\/span><b[^>]*>31<\/b><span> yds · <\/span><b[^>]*>40<\/b><span> avg, last 4/);
   });
-  it('anytime TD card: "Data only" chip, the tally, O/U 0.5, ▼ badges, no book % (unpriced)', () => {
+  it('anytime TD card: "Data only" chip, the season % as the line, no tally, ▼ badges, no book % (unpriced)', () => {
     const html = card(wrProp(DEEBO, 'anytime_td', 0.5));
     expect(html).toContain('data-data-only');
-    expect(html).toContain('Scored in 50%');
-    expect(html).toContain('data-tally');
-    expect(html).toMatch(/data-line-text[^>]*>O\/U 0\.5</);
+    expect(html).not.toContain('Scored in 50%');
+    expect(html).not.toContain('data-tally');
+    expect(html).toMatch(/data-line-text[^>]*>50%</);
     expect(html).toContain('data-badge="down"');
     expect(html).not.toContain('Book <b');
     expect(html).not.toMatch(/leans over/i);

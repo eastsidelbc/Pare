@@ -22,7 +22,7 @@
  * No look-ahead: every number comes from games before the prop's week — the player's
  * (`gamesBefore`), the tables' weekly rows (`tablesBefore`; the defense helpers here read only
  * `allowWeeks`, never the uncut season `allow`), the box-score log (`defenseLog`, cut by week)
- * and the PREGAME line (`pregameOdds`: the book's opener).
+ * and the PREGAME line (`pregameOdds`: today's pregame line, never live; Round 07 A1).
  */
 
 import { impliedProb } from '@/lib/formulas/odds';
@@ -44,6 +44,7 @@ import { defVsBackfield } from '../research/rbSignals';
 import type { AllowWeek, PropTables, RoleCell, TeamWeekVolume } from '../tables';
 import type { LeansBundle, PlayerGame, PropPosition, PropSide, PropStat, Role, SavedProp, TeamGame } from '../types';
 import type { LeanMode } from './mode';
+import { tdScoringWay, twoWindowWay, typicalGameWay, type Way } from './rules';
 
 export { leanModeOf, type LeanMode } from './mode';
 
@@ -118,20 +119,37 @@ export function rankScale(rank: number, n: number): number | null {
 
 // ── pregame line ────────────────────────────────────────────────────────
 
+/** The scoreboard's odds shape from a home spread + total. */
+function oddsFrom(spread: number, total: number, away: string, home: string): MatchupOdds {
+  const spreadLine = spread === 0 ? null : spread < 0 ? { team: home, line: spread } : { team: away, line: -spread };
+  return { spread: spreadLine ? `${spreadLine.team} ${spreadLine.line}` : 'EVEN', overUnder: total, spreadLine, moneyline: null };
+}
+
 /**
- * The line the prop page reads (implied points): the book's OPENING spread + total when the
- * market feed has both — the line the Round 02 / v2 research measured `impliedTotal` on
- * (`scripts/leansBacktestData.ts` `openHomeLine` / `openTotal`). Otherwise the scoreboard's line,
- * which is always pregame (ESPN drops odds once a game is live; the live poll never erases a line):
- * it can move from the opener until kickoff. Returned in the scoreboard's shape so every
- * odds-derived number on the prop page reads the same object.
+ * The line every SHOWN number reads (game-script rows, implied points, the "What changed" / "Game"
+ * rows, row arrows, the full-page tally; Round 07 A1): today's PREGAME line. The game market comes
+ * from ESPN's pregame book (in-game "Live" books are skipped, `pregameBook`), so its `current` is
+ * the line now before kickoff and the last pregame line (the close) after it — never a live line.
+ * Per number: `current`, else the opener; without a market line → the scoreboard's (always pregame:
+ * ESPN drops odds once a game is live). Display only: no lean reads odds (`evaluateAutoProp`).
  */
 export function pregameOdds(market: GameMarket | null | undefined, odds: MatchupOdds | null, away: string, home: string): MatchupOdds | null {
+  const spread = market?.homeSpread.current ?? market?.homeSpread.open ?? null;
+  const total = market?.total.current ?? market?.total.open ?? null;
+  if (spread === null || total === null) return odds;
+  return oddsFrom(spread, total, away, home);
+}
+
+/**
+ * The book's OPENING spread + total — the line the Round 02 / v2 research measured `impliedTotal`
+ * on (`scripts/leansBacktestData.ts` `openHomeLine` / `openTotal`). For research / backtest callers
+ * and fixtures captured against the opener; the screens read `pregameOdds`.
+ */
+export function openingOdds(market: GameMarket | null | undefined, odds: MatchupOdds | null, away: string, home: string): MatchupOdds | null {
   const spread = market?.homeSpread.open ?? null;
   const total = market?.total.open ?? null;
   if (spread === null || total === null) return odds;
-  const spreadLine = spread === 0 ? null : spread < 0 ? { team: home, line: spread } : { team: away, line: -spread };
-  return { spread: spreadLine ? `${spreadLine.team} ${spreadLine.line}` : 'EVEN', overUnder: total, spreadLine, moneyline: null };
+  return oddsFrom(spread, total, away, home);
 }
 
 // ── config types ────────────────────────────────────────────────────────
@@ -141,7 +159,22 @@ export type CheckSignal = SignalId | 'defVsBackfield';
 
 export type RowKind = 'claim' | 'fact';
 
-export type DirRule = ({ by: 'signal'; signal: CheckSignal } | { by: 'line' } | { by: 'trend' } | { by: 'rank' } | { by: 'sign' }) & {
+/**
+ * Round 07 rules (`./rules.ts`, one pure function each): `typical` = his typical game (season median)
+ * vs the line, last-4 avg across it → mixed (A2) · `scoring` = TD season scoring rate vs 50%, last 6
+ * across it → mixed (A4) · `windows` = a defense row's season + last-6 ranks (`RowOut.windows`):
+ * agree → that way, disagree → mixed (A5).
+ */
+export type DirRule = (
+  | { by: 'signal'; signal: CheckSignal }
+  | { by: 'line' }
+  | { by: 'trend' }
+  | { by: 'rank' }
+  | { by: 'sign' }
+  | { by: 'typical' }
+  | { by: 'scoring' }
+  | { by: 'windows' }
+) & {
   /** Flip the reading (more of it points down / against). */
   invert?: boolean;
 };
@@ -161,6 +194,8 @@ export interface RowOut {
   rank?: { rank: number; n: number } | null;
   /** `sign` rule. */
   x?: number | null;
+  /** `windows` rule: the same defense number's season + last-6 ranks (#1 = allows the least). */
+  windows?: { season: { rank: number; n: number } | null; recent: { rank: number; n: number } | null } | null;
 }
 
 export interface RowSpec {
@@ -284,6 +319,8 @@ export interface MarketConfig {
   ladderStep?: number;
   /** Which watch row the split callout explains (highest wins; default: the first). */
   watchStrength?: WatchStrength;
+  /** One line on top of the card / page (e.g. QB anytime TD: "Rushing TDs only …"). */
+  note?: string;
 }
 
 // ── facts every builder reads ───────────────────────────────────────────
@@ -373,9 +410,27 @@ export function factsFor(e: EvaluatedProp, bundle: LeansBundle, odds: MatchupOdd
 // ── direction, row states, tally ────────────────────────────────────────
 
 export type Dir = 'up' | 'down';
+export type { Way };
 
-/** A claim's way from its rule + the numbers `build` returned; null = no way (0 / missing). */
-export function directionOf(rule: DirRule | undefined, out: RowOut, line: number, signals: PropFacts['signals']): Dir | null {
+const dirOf = (x: number | null | undefined): Dir | null => (x === null || x === undefined || !Number.isFinite(x) || x === 0 ? null : x > 0 ? 'up' : 'down');
+const flip = (w: Way | null, invert: boolean | undefined): Way | null => (!invert || w === null || w === 'mixed' ? w : w === 'up' ? 'down' : 'up');
+
+/** Season median + last-4 average of the prop stat (the "typical game" row, A2). */
+export function typicalOf(f: Pick<PropFacts, 'games' | 'stat'>, value: (g: PlayerGame) => number = (g) => statValue(g, f.stat)): { median: number | null; recent: number | null } {
+  const vals = f.games.map(value);
+  const last = vals.slice(-LAST);
+  return { median: medianOf(vals), recent: last.length >= LAST ? (mean(last) ?? null) : null };
+}
+
+/** Season scoring rate + last-6 rate (games with a TD; A4). */
+export function scoringOf(f: Pick<PropFacts, 'games' | 'stat' | 'line'>, n: number = DEF_WINDOW): { season: number | null; recent: number | null } {
+  const vals = f.games.map((g) => statValue(g, f.stat));
+  const rate = (vs: number[]) => (vs.length > 0 ? vs.filter((v) => v > f.line).length / vs.length : null);
+  return { season: rate(vals), recent: rate(vals.slice(-n)) };
+}
+
+/** A claim's way from its rule + the numbers `build` returned; null = no way (0 / missing). Round 07 rules read `f`. */
+export function directionOf(rule: DirRule | undefined, out: RowOut, line: number, signals: PropFacts['signals'], f?: Pick<PropFacts, 'games' | 'stat' | 'line'>): Way | null {
   if (!rule) return null;
   let x: number | null | undefined;
   switch (rule.by) {
@@ -394,20 +449,36 @@ export function directionOf(rule: DirRule | undefined, out: RowOut, line: number
     case 'sign':
       x = out.x;
       break;
+    case 'typical': {
+      if (!f) return null;
+      const t = typicalOf(f);
+      return flip(typicalGameWay(t.median, t.recent, line), rule.invert);
+    }
+    case 'scoring': {
+      if (!f) return null;
+      const r = scoringOf(f);
+      return flip(tdScoringWay(r.season, r.recent), rule.invert);
+    }
+    case 'windows': {
+      const w = out.windows;
+      if (!w) return null;
+      const one = (r: { rank: number; n: number } | null) => (r ? dirOf(rankScale(r.rank, r.n)) : null);
+      return flip(twoWindowWay(one(w.season), one(w.recent)), rule.invert);
+    }
   }
-  if (x === null || x === undefined || !Number.isFinite(x) || x === 0) return null;
-  const up = x > 0 !== !!rule.invert;
-  return up ? 'up' : 'down';
+  return flip(dirOf(x), rule.invert);
 }
 
 /**
  * agrees / watch = a claim vs a lean (✓ / ⚠) · up / down = a claim with no lean (▲ / ▼) ·
+ * mixed = its two numbers disagree (grey ⚠, any prop; never counted; Round 07 A6) ·
  * fact = no badge (facts, claims with no way, or the lean not loaded yet).
  */
-export type RowState = 'agrees' | 'watch' | 'up' | 'down' | 'fact';
+export type RowState = 'agrees' | 'watch' | 'up' | 'down' | 'mixed' | 'fact';
 
-export function stateOf(kind: RowKind, dir: Dir | null, lean: PropSide | null, leanLoaded = true): RowState {
+export function stateOf(kind: RowKind, dir: Way | null, lean: PropSide | null, leanLoaded = true): RowState {
   if (kind === 'fact' || dir === null || !leanLoaded) return 'fact';
+  if (dir === 'mixed') return 'mixed';
   if (lean === null) return dir;
   return (dir === 'up') === (lean === 'over') ? 'agrees' : 'watch';
 }
@@ -441,37 +512,47 @@ export const DIR_WORDS: Readonly<Record<'line' | 'td' | 'int', DirWords>> = {
 export interface Tally {
   up: number;
   down: number;
-  /** up + down (facts never count). */
+  /** up + down (facts + mixed rows never count). */
   total: number;
-  /** Share of votes pointing ▲, 0–100 rounded (0 when total = 0); ▼ = 100 − upPct. */
+  /** Share of votes pointing ▲, 0–100 rounded (0 when total = 0) — the bar's width only, never shown as a %. */
   upPct: number;
-  /** Caption: "5 of 7 data points point over · not tested" (tie / none worded below). */
+  /** ▲ side in counts (A7): "▲ 5 point over". */
+  upText: string;
+  /** ▼ side in counts: "1 point under ▼". */
+  downText: string;
+  /** Caption: "6 checks · not tested". */
   text: string;
 }
 
-/** The split caption: majority side in words, "not tested" always (never a lean). */
-export function tallyText(up: number, down: number, words: DirWords = DIR_WORDS.line): string {
+/**
+ * The tally in counts, not % (Round 07 A7: "5 of 6 / 83%" reads like a win chance; counts don't).
+ * "not tested" always — never a lean.
+ */
+export function tallyWords(up: number, down: number, words: DirWords = DIR_WORDS.line): Pick<Tally, 'upText' | 'downText' | 'text'> {
   const total = up + down;
-  if (total === 0) return 'No data points point either way · not tested';
-  if (up === down) return `Split evenly: ${up} ${words.up} · ${down} ${words.down} · not tested`;
-  return up > down ? `${up} of ${total} data points point ${words.up} · not tested` : `${down} of ${total} data points point ${words.down} · not tested`;
+  return {
+    upText: `▲ ${up} point ${words.up}`,
+    downText: `${down} point ${words.down} ▼`,
+    text: total === 0 ? 'No checks point either way · not tested' : `${total} ${total === 1 ? 'check' : 'checks'} · not tested`,
+  };
 }
 
 /**
  * The data-points tally (data-only + no-lean props): ONE vote per idea (the first row of an idea
- * with a direction), facts never count. Neutral; "not tested" until a test passes. Never a lean.
+ * with a way), facts never count, a mixed row takes its idea's turn but casts no vote. Neutral;
+ * "not tested" until a test passes. Never a lean.
  */
-export function tallyOf(rows: ReadonlyArray<{ kind: RowKind; idea: string; dir: Dir | null }>, words: DirWords = DIR_WORDS.line): Tally {
-  const seen = new Map<string, Dir>();
+export function tallyOf(rows: ReadonlyArray<{ kind: RowKind; idea: string; dir: Way | null }>, words: DirWords = DIR_WORDS.line): Tally {
+  const seen = new Map<string, Way>();
   for (const r of rows) {
     if (r.kind !== 'claim' || r.dir === null || seen.has(r.idea)) continue;
     seen.set(r.idea, r.dir);
   }
   const dirs = [...seen.values()];
   const up = dirs.filter((d) => d === 'up').length;
-  const down = dirs.length - up;
+  const down = dirs.filter((d) => d === 'down').length;
   const total = up + down;
-  return { up, down, total, upPct: total === 0 ? 0 : Math.round((up / total) * 100), text: tallyText(up, down, words) };
+  return { up, down, total, upPct: total === 0 ? 0 : Math.round((up / total) * 100), ...tallyWords(up, down, words) };
 }
 
 // ── line text, top row, game-log bars ───────────────────────────────────
@@ -1182,8 +1263,12 @@ export interface PropChecks {
   /** The lean's side, null = no lean (rows show ▲ / ▼). */
   leanSide: PropSide | null;
   top: TopRow;
-  /** Data-points tally (no lean / "Data only"); null when a lean is shown. */
+  /** Data-points tally (no lean / "Data only"); null when a lean is shown and on anytime TD (A4). */
   tally: Tally | null;
+  /** Anytime TD: his season scoring rate (0–1; shown in the tally's place and as the line). */
+  scoring: number | null;
+  /** One line on top of the card / page (QB anytime TD: rushing TDs only). */
+  note: string | null;
   dirWords: DirWords;
   lineText: { arrow: PropSide | null; text: string };
   bars: LogBars;
@@ -1214,7 +1299,7 @@ export function buildChecks(cfg: MarketConfig, e: EvaluatedProp, bundle: LeansBu
   const read = (spec: RowSpec) => {
     const out = spec.build(f);
     if (!out) return null;
-    const dir = spec.kind === 'claim' ? directionOf(spec.dir, out, f.line, f.signals) : null;
+    const dir = spec.kind === 'claim' ? directionOf(spec.dir, out, f.line, f.signals, f) : null;
     const signal = spec.dir?.by === 'signal' ? spec.dir.signal : null;
     return { spec, out, dir, state: stateOf(spec.kind, dir, f.lean, leanLoaded), signal, x: signal ? (f.signals[signal] ?? null) : null };
   };
@@ -1240,7 +1325,10 @@ export function buildChecks(cfg: MarketConfig, e: EvaluatedProp, bundle: LeansBu
     .filter((r): r is NonNullable<typeof r> => r !== null)
     .map((r): PreviewLine => ({ key: r.spec.key, label: r.out.label, state: r.state }));
 
-  const tally = f.lean || !leanLoaded ? null : tallyOf(all.map((r) => ({ kind: r.spec.kind, idea: r.spec.idea ?? r.spec.key, dir: r.dir })), words);
+  // TD: no tally (its checks measure "better than his usual", not "will he score"; A4) — the season % stands in.
+  const isTd = cfg.yes?.word === 'td';
+  const tally = f.lean || !leanLoaded || isTd ? null : tallyOf(all.map((r) => ({ kind: r.spec.kind, idea: r.spec.idea ?? r.spec.key, dir: r.dir })), words);
+  const scoring = isTd ? scoringOf(f).season : null;
 
   const hits = propHits(f.games, f.stat, f.prop.line);
   const barSide = f.lean;
@@ -1293,7 +1381,9 @@ export function buildChecks(cfg: MarketConfig, e: EvaluatedProp, bundle: LeansBu
     top,
     tally,
     dirWords: words,
-    lineText: lineText(f.lean, f.stat, f.prop.line),
+    lineText: isTd ? { arrow: null, text: scoring === null ? '—' : pct(scoring) } : lineText(f.lean, f.stat, f.prop.line),
+    scoring,
+    note: cfg.note ?? null,
     bars,
     groups: groupsRead.map((g) => ({ title: g.title, rows: g.rows.map(toRow) })),
     preview,
@@ -1367,24 +1457,38 @@ export function marketFor(c: PropChecks, playerId: string, lines: readonly Marke
 // ── small builder helpers for configs ───────────────────────────────────
 
 /**
- * Card line 1 (every card): "Blake averages **1.8** rec, last 4 · **1.4** season". Null with
- * fewer than 4 games. `fmt` formats both numbers (default one decimal).
+ * Card line 1 (every line prop; Round 07 A2): "Ladd's typical game: **4** rec · **4.8** avg, last 4".
+ * Typical game = his season median of the stat (`typicalOf`); its way = the `typical` rule (median
+ * vs the line, last-4 avg across it → ⚠ mixed). Fewer than 4 games → the median alone. `fmt`
+ * formats the average (yards: `whole`, which also rounds the median); counts show the median as is.
  */
 export function avgLine(f: PropFacts, word: string, fmt: (n: number) => string = avg1, value?: (g: PlayerGame) => number): RowOut | null {
-  const a = avgWindow(f, value);
-  if (a.recent === null) return null;
-  return { label: `${f.first} averages **${fmt(a.recent)}** ${word}, last ${LAST} · **${fmt(a.season)}** season`, at: a.recent };
+  const t = typicalOf(f, value);
+  if (t.median === null) return null;
+  const med = fmt === whole ? whole(t.median) : one(t.median);
+  const recent = t.recent === null ? '' : ` · **${fmt(t.recent)}** avg, last ${LAST}`;
+  return { label: `${f.first}’s typical game: **${med}** ${word}${recent}` };
 }
 
-/** A count row for yes / no props: "Scored in **3 of last 6** (50%) · 6 of 13 this season". */
+/**
+ * A count row for yes / no props: "Scored in **5 of last 6** · 11 of 13 this season" (no %: the
+ * season % shows once, on the line; A10). Its `x` (last N rate − season rate) feeds the INT row's
+ * `sign` rule; the TD "Scored in" row reads the `scoring` rule instead (A4).
+ */
 export function countLine(f: PropFacts, verb: string, n: number = DEF_WINDOW, line: number = f.line): RowOut | null {
   const vals = valuesOf(f);
   if (vals.length === 0) return null;
   const last = vals.slice(-n);
   const k = last.filter((v) => v > line).length;
   const s = vals.filter((v) => v > line).length;
-  return { label: `${verb} **${k} of last ${last.length}** (${pct(k / last.length)}) · ${s} of ${vals.length} this season`, x: k / last.length - s / vals.length };
+  return { label: `${verb} **${k} of last ${last.length}** · ${s} of ${vals.length} this season`, x: k / last.length - s / vals.length };
 }
+
+/** The TD "Scored in" rule in words (info sheets; A4). */
+export const SCORING_RULE_TEXT = `Arrow: ▲ when he scored in more than half his games this season, ▼ when fewer. ⚠ when his last ${DEF_WINDOW} sit on the other side of half (the two disagree).`;
+
+/** The typical-game rule in words (info sheets; A2). */
+export const TYPICAL_RULE_TEXT = `Typical game = his median game this season (half his games above, half below). Arrow: ▲ when it's over the line, ▼ when under. ⚠ when his last ${LAST} average sits on the other side of the line (the two disagree).`;
 
 /** Rows that carry no number of their own read the prop line (`at`) or nothing. */
 export const statOf = (stat: PropStat) => (g: PlayerGame) => statValue(g, stat);

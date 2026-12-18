@@ -12,7 +12,7 @@ import PropCard from '@/components/leans/PropCard';
 import PropChecksView from '@/components/leans/PropChecksView';
 import { evaluateAutoProp } from '../autoProps';
 import type { GameMarket } from '../market';
-import { configFor, leanModeOf, marketFor, pregameOdds, propChecks, type MarketLine, type PropChecks } from '../propChecks';
+import { configFor, leanModeOf, marketFor, openingOdds, propChecks, type MarketLine, type PropChecks } from '../propChecks';
 import { REC_TE, REC_YD_TE, TD_TE, TE_CONFIGS } from '../propChecks/te';
 import { hydrateBundle } from '../tables';
 import type { LeansBundle, PropStat, SavedProp } from '../types';
@@ -23,7 +23,7 @@ const B = hydrateBundle(fixture as unknown as LeansBundle);
 const LINES = (fixture as unknown as { _lines: MarketLine[] })._lines;
 /** The real W14 LAR @ SF market: SF opened +1.5 (home), total 49.5. */
 const MARKET = { homeSpread: { open: 1.5, current: -4.5 }, total: { open: 49.5, current: 46.5 } } as unknown as GameMarket;
-const ODDS = pregameOdds(MARKET, null, 'LAR', 'SF');
+const ODDS = openingOdds(MARKET, null, 'LAR', 'SF');
 
 const kittle = (stat: PropStat, line: number): SavedProp => ({
   id: `kittle-${stat}-${line}`, gameId: '2026-w14-LAR-SF', week: 14, playerId: '4217', playerName: 'George Kittle', position: 'TE', team: 'SF', opp: 'LAR',
@@ -67,20 +67,20 @@ describe('TE receptions — Kittle 3.5 (real line, no lean)', () => {
     expect(c.title).toBe('TE receptions checks');
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 3.5' });
     expect(c.top).toEqual({ kind: 'none' });
-    expect(c.tally?.text).toBe('5 of 7 data points point under · not tested');
+    expect(c.tally?.text).toBe('6 checks · not tested');
     expect(c.split).toBeNull();
   });
-  it('preview: 4 lines — avg + season · all-TE matchup (mixed → plain) · target share · TE share × targets', () => {
+  it('preview: 4 lines — typical game (median 4 > 3.5 → ▲) · all-TE matchup (season vs last 6 disagree → ⚠ mixed) · target share · TE share × targets', () => {
     expect(preview(c)).toEqual([
-      ['George averages **3.5** rec, last 4 · **4.3** season', 'down'],
-      ['LAR allows **5.1** TE rec / game, tied 15th-fewest · **6.2** last 6', 'fact'],
+      ['George’s typical game: **4** rec · **3.5** avg, last 4', 'up'], // last-4 avg sits on the line → not mixed
+      ['LAR allows **5.1** TE rec / game, tied 15th-fewest · **6.2** last 6', 'mixed'],
       ['Target share **23% → 18%**, last 3', 'down'],
       ['**76%** of SF TE targets · **5.3** targets / game, last 3', 'fact'],
     ]);
   });
   it('checks: HIM 3 · MATCHUP 4 (all TEs season / last 6, vs TE1 = fact, catch rate) · WHAT CHANGED 3 = 10', () => {
     expect(rowsOf(c)).toEqual([
-      ['Him', [['Receptions, last 4 avg', '3.5', 'down'], ['Median this season', '4', 'up'], ['Targets / game, season → last 4', '6.5 → 6.3', 'down']]],
+      ['Him', [['Receptions, last 4 avg', '3.5', 'up'], ['Median this season', '4', 'up'], ['Targets / game, season → last 4', '6.5 → 6.3', 'down']]],
       [
         'Matchup',
         [
@@ -188,7 +188,7 @@ describe('TE receptions — ladder line 5.5 (same real data): the lean look', ()
       ['agrees', 'fact', 'fact'],
     ]);
     expect(c.split).toEqual({ agree: 6, watch: 1, title: 'Checks split: 6 agree, 1 to watch', sentence: 'Over its last 6 games, LAR allows 6.2 TE catches a game (tied 5th-most).' });
-    expect(c.preview.map((p) => p.state)).toEqual(['agrees', 'fact', 'agrees', 'fact']);
+    expect(c.preview.map((p) => p.state)).toEqual(['agrees', 'mixed', 'agrees', 'fact']);
   });
   it('bars green on the under; chart bars follow their rows (vs-TE1 row is a fact → plain TE1s bar)', () => {
     expect(c.bars.bars.map((b) => b.hit)).toEqual([false, true, false, true, true, true]);
@@ -208,12 +208,12 @@ describe('TE rec yds — Kittle 48.5 (real line, no lean)', () => {
     expect(c.title).toBe('TE rec yds checks');
     expect(c.lineText).toEqual({ arrow: null, text: 'O/U 48.5' });
     expect(c.top).toEqual({ kind: 'none' });
-    expect(c.tally?.text).toBe('5 of 8 data points point over · not tested');
+    expect(c.tally?.text).toBe('7 checks · not tested');
   });
   it('preview: avg + season (median moved off the card) · all-TE yds · target share · targets × yds per TE target', () => {
     expect(preview(c)).toEqual([
-      ['George averages **55** yds, last 4 · **59** season', 'up'],
-      ['LAR allows **44** TE yds / game, tied 5th-fewest · **59** last 6', 'fact'],
+      ['George’s typical game: **64** yds · **55** avg, last 4', 'up'],
+      ['LAR allows **44** TE yds / game, tied 5th-fewest · **59** last 6', 'mixed'],
       ['Target share **23% → 18%**, last 3', 'down'],
       ['**6.3** targets / game, last 4 · LAR allows **5.5** yds per TE target', 'fact'],
     ]);
@@ -305,21 +305,20 @@ describe('TE rec yds — Kittle 48.5 (real line, no lean)', () => {
 describe('TE anytime TD — Kittle (Data only)', () => {
   const { e, c } = build('anytime_td', 0.5);
 
-  it('Data only: never a lean, "O/U 0.5", scored rate on top, TD words, tally with the ▲ legend', () => {
+  it('Data only: never a lean, the season % as the line, scored rate on top, TD words, no tally (A4)', () => {
     expect(e.lean?.verdict).not.toMatch(/over|under/);
     expect(c.mode).toBe('data');
     expect(c.yes).toBe('td');
     expect(c.leanSide).toBeNull();
-    expect(c.lineText).toEqual({ arrow: null, text: 'O/U 0.5' });
+    expect(c.lineText).toEqual({ arrow: null, text: '58%' });
     expect(c.top).toEqual({ kind: 'data', yes: { rate: 'Scored in 58%' } });
-    expect(c.tally?.text).toBe('5 of 6 data points point against · not tested');
-    expect(c.tally?.text).not.toMatch(/leans/i);
+    expect(c.tally).toBeNull();
     expect(c.split).toBeNull();
     expect(c.dataNote).toBe('One-way price: no over / under.');
   });
   it('preview: scored in N of last 6 · TE TDs allowed (+ last 6) · red-zone share trend · red-zone targets × TE red-zone share', () => {
     expect(preview(c)).toEqual([
-      ['Scored in **3 of last 6** (50%) · 7 of 12 this season', 'down'],
+      ['Scored in **3 of last 6** · 7 of 12 this season', 'up'], // 58% > 50%; last 6 sits on 50% → not mixed (A4)
       ['LAR allows **0.1** TE TDs / game, tied fewest · **0.0** last 6', 'down'],
       ['Red-zone target share **30% → 29%**, last 3', 'down'],
       ['**1.4** red-zone targets / game · **85%** of SF TE red-zone targets', 'fact'],
@@ -400,7 +399,8 @@ describe('TE renders (card + page)', () => {
     expect(html).toContain('data-log-bars');
     const card = html.slice(html.indexOf('data-preview-checks'));
     expect(count(card, /data-check="/g)).toBe(4);
-    expect(count(card, /data-check="down"/g)).toBe(2);
+    expect(count(card, /data-check="down"/g)).toBe(1);
+    expect(count(card, /data-check="mixed"/g)).toBe(1);
     expect(html).not.toMatch(/leans over/i);
   });
   it('receptions page at the ladder line 5.5: ✓ / ⚠ badges + the split', () => {
@@ -419,20 +419,21 @@ describe('TE renders (card + page)', () => {
     expect(html).toContain('TE rec yds checks');
     expect(html).toContain('LAR vs each receiver · rec yds / game, last 6');
     expect(html).toContain('data-checks-weeks');
-    expect(html).toContain('5 of 8 data points point over · not tested');
-    // 2026-12-14 split: green ▲ % · red ▼ % (shape + word, never color alone), right-side row icons.
-    expect(html).toMatch(/data-split-up[^>]*>▲ Over 63%</);
-    expect(html).toMatch(/data-split-down[^>]*>Under 37% ▼</);
+    expect(html).toContain('7 checks · not tested');
+    // Round 07 A7: counts, not % (shape + word, never color alone), right-side row icons.
+    expect(html).toMatch(/data-split-up[^>]*>▲ \d+ point over</);
+    expect(html).toMatch(/data-split-down[^>]*>\d+ point under ▼</);
+    expect(html).not.toMatch(/Over \d+%/);
     expect(html).toMatch(/data-badge="(up|down)"[^>]*color:var\(--(green|red)\)/);
   });
-  it('anytime TD card + page: Data only chip, O/U 0.5, count bars, no Book % (unpriced), the TD tally', () => {
+  it('anytime TD card + page: Data only chip, the season % as the line, count bars, no Book % (unpriced), no tally', () => {
     const { e, c } = build('anytime_td', 0.5);
     const card = render(createElement(PropCard, { e, why: [], checks: c, book: null }));
     expect(card).toContain('data-data-only');
-    expect(card).toMatch(/data-line-text[^>]*>O\/U 0\.5</);
-    expect(card).toContain('Scored in 58%');
+    expect(card).toMatch(/data-line-text[^>]*>58%</);
+    expect(card).not.toContain('O/U 0.5');
     expect(card).not.toContain('Book <b');
-    expect(card).toMatch(/Toward scoring \d+%|either way/);
+    expect(card).not.toContain('data-tally');
     const page = render(createElement(PropChecksView, { e, checks: c, market: marketFor(c, '4217', LINES, STARTED), loading: false, hint: false }));
     expect(page).toContain('TE anytime TD checks');
     expect(page).toContain('One-way price: no over / under.');

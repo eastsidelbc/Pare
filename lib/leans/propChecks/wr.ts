@@ -11,7 +11,7 @@
  * - Rec yds card line 1 = "averages X, last 4 · Y season" (gallery round, the later section); the
  *   median moves to More stats next to the average (it also stays a HIM check, as DECIDED).
  * - Anytime TD: end-zone targets don't exist in Pare's data (A4) → line 4 = red-zone targets only.
- *   Scoring rows point by his last 6 vs his season (core `countLine`; one rule for every anytime TD, Part C).
+ *   Scoring rows point by his season scoring rate vs 50% (core `rules.ts` `tdScoringWay`; Round 07 A4, Kobe 2026-12-17).
  *   Red-zone TD % allowed reads "—" until the box-score cache holds red-zone TDs (A4).
  */
 
@@ -56,6 +56,8 @@ import {
   type PropFacts,
   type RowOut,
   type WhoCell,
+  SCORING_RULE_TEXT,
+  TYPICAL_RULE_TEXT,
 } from './core';
 
 // ── shared WR helpers ───────────────────────────────────────────────────
@@ -179,7 +181,10 @@ function rolePreview(f: PropFacts, value: (c: RoleCell) => number, key: 'rec' | 
   const s = defFact(f, wrQuery(key));
   if (!s) return null;
   const last = defFact(f, wrQuery(key, DEF_WINDOW));
-  return { label: `${f.opp} allows **${fmt(s.perGame)}** WR ${word} / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${last ? ` · **${fmt(last.perGame)}** last ${last.games}` : ''}` };
+  return {
+    label: `${f.opp} allows **${fmt(s.perGame)}** WR ${word} / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${last ? ` · **${fmt(last.perGame)}** last ${last.games}` : ''}`,
+    windows: { season: { rank: s.rank, n: s.n }, recent: last ? { rank: last.rank, n: last.n } : null },
+  };
 }
 
 const HOW_REC =
@@ -196,7 +201,7 @@ export const REC_WR: MarketConfig = {
   leanMode: 'lean',
   howNote: HOW_REC,
   preview: [
-    { key: 'avg', kind: 'claim', dir: { by: 'signal', signal: 'l4Hits' }, build: (f) => avgLine(f, 'rec') },
+    { key: 'avg', kind: 'claim', idea: 'typical', dir: { by: 'typical' }, build: (f) => avgLine(f, 'rec') },
     { key: 'role', kind: 'fact', build: (f) => rolePreview(f, recValue, 'rec', 'rec', avg1) },
     {
       key: 'share',
@@ -225,7 +230,7 @@ export const REC_WR: MarketConfig = {
         {
           key: 'avg',
           kind: 'claim',
-          dir: { by: 'signal', signal: 'l4Hits' },
+          idea: 'typical', dir: { by: 'typical' },
           build: (f) => {
             const a = f.games.slice(-LAST);
             return a.length < LAST ? null : { label: `Receptions, last ${LAST} avg`, value: avg1(sumOf(a, (g) => g.rec) / a.length) };
@@ -234,7 +239,7 @@ export const REC_WR: MarketConfig = {
         {
           key: 'median',
           kind: 'claim',
-          dir: { by: 'signal', signal: 'medianEdge' },
+          idea: 'typical', dir: { by: 'typical' },
           build: (f) => {
             const m = f.v2()?.mf.median ?? null;
             return m === null ? null : { label: 'Median this season', value: one(m) };
@@ -380,8 +385,8 @@ export const REC_WR: MarketConfig = {
   info: (f) => {
     const role = wrRole(f) ?? 'WR';
     return {
-      avg: { title: `Receptions, last ${LAST}`, text: `His average catches over his last ${LAST} games. The line is ${f.line}: the over needs ${Math.floor(f.line) + 1} or more, the under ${Math.ceil(f.line) - 1} or fewer.` },
-      median: { title: 'Median', text: 'The middle number of his games this season: half above, half below. One big game moves it less than an average.' },
+      avg: { title: `Receptions, last ${LAST}`, text: `His average catches over his last ${LAST} games. The line is ${f.line}: the over needs ${Math.floor(f.line) + 1} or more, the under ${Math.ceil(f.line) - 1} or fewer. ${TYPICAL_RULE_TEXT}` },
+      median: { title: 'Median', text: `The middle number of his games this season: half above, half below. One big game moves it less than an average. ${TYPICAL_RULE_TEXT}` },
       tgt: { title: 'Targets per game', text: 'Passes thrown his way each game. Catches come from targets.' },
       catch: { title: 'His catch rate', text: 'Percent of the passes thrown his way that he caught this season.' },
       role: {
@@ -412,7 +417,7 @@ export const REC_YD_WR: MarketConfig = {
   leanMode: 'lean',
   howNote: HOW_REC.replace('this prop', 'WR rec yds'),
   preview: [
-    { key: 'avg', kind: 'claim', dir: { by: 'signal', signal: 'l4Hits' }, build: (f) => avgLine(f, 'yds', whole) },
+    { key: 'avg', kind: 'claim', idea: 'typical', dir: { by: 'typical' }, build: (f) => avgLine(f, 'yds', whole) },
     { key: 'role', kind: 'fact', build: (f) => rolePreview(f, ydValue, 'recYd', 'yds', whole) },
     {
       key: 'air',
@@ -420,7 +425,10 @@ export const REC_YD_WR: MarketConfig = {
       dir: { by: 'trend' },
       build: (f) => {
         const s = shareTrend(f, (g) => g.air ?? 0, (t) => t.air);
-        return s && s.recent !== null ? { label: `Air-yards share **${signedTrend(s.season, s.recent)}**, last ${RECENT}`, from: s.season, to: s.recent } : null;
+        if (!s || s.recent === null) return null;
+        // A negative share (most of his targets behind the line) reads "—", no arrow (A10 jargon).
+        if (s.season < 0 || s.recent < 0) return { label: `Share of ${f.team} air yards **—** (his targets are mostly behind the line)` };
+        return { label: `Share of ${f.team} air yards **${signedTrend(s.season, s.recent)}**, last ${RECENT}`, from: s.season, to: s.recent };
       },
     },
     {
@@ -441,7 +449,7 @@ export const REC_YD_WR: MarketConfig = {
         {
           key: 'avg',
           kind: 'claim',
-          dir: { by: 'signal', signal: 'l4Hits' },
+          idea: 'typical', dir: { by: 'typical' },
           build: (f) => {
             const a = f.games.slice(-LAST);
             return a.length < LAST ? null : { label: `Rec yds, last ${LAST} avg`, value: whole(sumOf(a, (g) => g.rec_yd) / a.length) };
@@ -450,7 +458,7 @@ export const REC_YD_WR: MarketConfig = {
         {
           key: 'median',
           kind: 'claim',
-          dir: { by: 'signal', signal: 'medianEdge' },
+          idea: 'typical', dir: { by: 'typical' },
           build: (f) => {
             const m = f.v2()?.mf.median ?? null;
             return m === null ? null : { label: 'Median this season', value: whole(m) };
@@ -516,7 +524,10 @@ export const REC_YD_WR: MarketConfig = {
           dir: { by: 'trend' },
           build: (f) => {
             const s = shareTrend(f, (g) => g.air ?? 0, (t) => t.air);
-            return s && s.recent !== null ? { label: `Share of ${f.team} air yards, season → last ${RECENT}`, value: signedTrend(s.season, s.recent), from: s.season, to: s.recent } : null;
+            if (!s || s.recent === null) return null;
+            // Negative = most of his targets behind the line: "—", no arrow (A10 jargon).
+            if (s.season < 0 || s.recent < 0) return { label: `Share of ${f.team} air yards, season → last ${RECENT}`, value: '—' };
+            return { label: `Share of ${f.team} air yards, season → last ${RECENT}`, value: signedTrend(s.season, s.recent), from: s.season, to: s.recent };
           },
         },
       ],
@@ -629,8 +640,8 @@ export const REC_YD_WR: MarketConfig = {
   info: (f) => {
     const role = wrRole(f) ?? 'WR';
     return {
-      avg: { title: `Rec yds, last ${LAST}`, text: `His average receiving yards over his last ${LAST} games, vs the ${f.line} line.` },
-      median: { title: 'Median', text: 'The middle number of his games this season: half above, half below. Yards are lumpy, so one long catch moves the median less than the average.' },
+      avg: { title: `Rec yds, last ${LAST}`, text: `His average receiving yards over his last ${LAST} games, vs the ${f.line} line. ${TYPICAL_RULE_TEXT}` },
+      median: { title: 'Median', text: `The middle number of his games this season: half above, half below. Yards are lumpy, so one long catch moves the median less than the average. ${TYPICAL_RULE_TEXT}` },
       adot: { title: 'aDOT', text: 'Average depth of target: how far past the line of scrimmage his targets travel. Deeper = bigger swings, game to game.' },
       yac: { title: 'Yards after catch', text: 'Yards he gains after the catch, per catch.' },
       role: {
@@ -641,7 +652,7 @@ export const REC_YD_WR: MarketConfig = {
       ypt: { title: 'Yds per WR target', text: `Yards a pass to a wide receiver gains against ${f.opp}, per target.` },
       script: scriptInfo(f),
       share: { title: 'Share of team targets', text: `Of all passes ${f.team} throws, the percent aimed at him.` },
-      air: { title: 'Share of team air yards', text: `Of all the yards ${f.team}’s passes travel in the air, the percent on throws to him: his slice of the downfield work.` },
+      air: { title: 'Share of team air yards', text: `Of all the yards ${f.team}’s passes travel in the air, the percent on throws to him: his slice of the downfield work. “—” when most of his targets are caught behind the line (a negative share means nothing useful).` },
       medAvg: { title: 'Median vs average', text: 'When the average is well above the median, a few big games are doing the lifting.' },
       fdTgt: { title: '1st downs per target', text: 'Percent of his targets that went for a first down.' },
       catchR: { title: 'Catch rate · drops', text: 'Percent of his targets he caught, and catchable balls he dropped.' },
@@ -674,17 +685,20 @@ export const TD_WR: MarketConfig = {
   dataNote: 'One-way price: no over / under to grade. Sandbox test planned.',
   howNote: 'Pare has red-zone targets (inside the 20), not end-zone targets.',
   preview: [
-    // One TD direction rule for every anytime-TD prop (Kobe 2026-12-14): his last 6 vs his season (core `countLine`).
-    { key: 'scoredL6', kind: 'claim', dir: { by: 'sign' }, build: (f) => countLine(f, 'Scored in') },
+    // TD "Scored in" row: season scoring rate vs 50% (Kobe 2026-12-17, replaces 2026-12-14 "last 6 vs season"; core rules.ts).
+    { key: 'scoredL6', kind: 'claim', dir: { by: 'scoring' }, build: (f) => countLine(f, 'Scored in') },
     {
       key: 'defTdS',
       kind: 'claim',
-      dir: { by: 'rank' },
+      dir: { by: 'windows' },
       build: (f) => {
         const s = defFact(f, tdsAllowed('WR'));
         if (!s) return null;
         const r = defFact(f, tdsAllowed('WR', DEF_WINDOW));
-        return { label: `${f.opp} allows **${avg1(s.perGame)}** WR TDs / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${r ? ` · **${avg1(r.perGame)}** last ${r.games}` : ''}`, rank: s };
+        return {
+          label: `${f.opp} allows **${avg1(s.perGame)}** WR TDs / game, ${rankWords(s.rank, s.n, 'defense', s.tied)}${r ? ` · **${avg1(r.perGame)}** last ${r.games}` : ''}`,
+          windows: { season: { rank: s.rank, n: s.n }, recent: r ? { rank: r.rank, n: r.n } : null },
+        };
       },
     },
     {
@@ -714,9 +728,9 @@ export const TD_WR: MarketConfig = {
           key: 'scoredL6',
           kind: 'claim',
           idea: 'scoring',
-          dir: { by: 'sign' },
+          dir: { by: 'scoring' },
           build: (f) => {
-            // Last 6 vs his season rate (the one TD rule, Kobe 2026-12-14); the season row is the baseline (a fact).
+            // Same rule as the card's "Scored in" row (season rate vs 50%, last 6 across it → mixed; rules.ts).
             const r = scoreRate(f, DEF_WINDOW);
             const s = scoreRate(f, null);
             return r && s ? { label: `Games with a TD, last ${r.games}`, value: `${r.k} of ${r.games}`, x: r.rate - s.rate } : null;
@@ -864,7 +878,7 @@ export const TD_WR: MarketConfig = {
     },
   },
   info: (f) => ({
-    scoredL6: { title: 'Games with a TD', text: `How many of his last ${DEF_WINDOW} games he scored in (rush or catch), next to his season rate: scoring more often lately points toward scoring. TDs repeat poorly week to week, so volume near the end zone matters more.` },
+    scoredL6: { title: 'Games with a TD', text: `How many of his last ${DEF_WINDOW} games he scored in (rush or catch), next to his season rate. TDs repeat poorly week to week, so volume near the end zone matters more. ${SCORING_RULE_TEXT}` },
     scoredS: { title: 'Season TD rate', text: 'Games he scored in this season: the baseline his last 6 is read against.' },
     rzTgt: { title: 'Red-zone targets', text: 'Passes thrown his way inside the opponent’s 20, per game. Most receiving TDs start there. Pare has no end-zone target data.' },
     defTdS: { title: 'WR TDs allowed, season', text: `TDs ${f.opp} gives up to all wide receivers per game this season, ranked against the other defenses.` },

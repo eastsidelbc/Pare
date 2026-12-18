@@ -4,12 +4,15 @@
  * types + helpers live in `core.ts`. `@/lib/leans/propChecks` resolves to this file (the Round 03
  * single file is in `_to-delete/2026-12-13-propChecks-single-file/`).
  *
- * A market with no config keeps today's prop page (`hasChecks` false → `propChecks` null).
+ * A line market with no dedicated config gets the basic one (`basic.ts`, Round 07 A10: his typical
+ * game, record, bars, other lines — never the old rank card). Only yes / no markets without a
+ * config (none today) keep the old page (`hasChecks` false → `propChecks` null).
  */
 
 import type { MatchupOdds } from '@/lib/schedule';
 import type { EvaluatedProp } from '../evaluate';
 import type { LeansBundle } from '../types';
+import { basicConfig } from './basic';
 import { buildChecks, type MarketConfig, type PropChecks } from './core';
 import { QB_CONFIGS } from './qb';
 import { RB_CONFIGS } from './rb';
@@ -27,12 +30,18 @@ export function marketKey(e: Pick<EvaluatedProp, 'prop'>): string {
   return `${e.prop.stat}:${e.prop.position}`;
 }
 
+/** The market's own config, else the basic one (line markets), else null. */
 export function configFor(e: Pick<EvaluatedProp, 'prop'>): MarketConfig | null {
-  return MARKETS.get(marketKey(e)) ?? null;
+  return MARKETS.get(marketKey(e)) ?? basicConfig(e.prop.stat, e.prop.position);
+}
+
+/** A dedicated config (not the basic fallback). */
+export function hasOwnConfig(e: Pick<EvaluatedProp, 'prop'>): boolean {
+  return MARKETS.has(marketKey(e));
 }
 
 export function hasChecks(e: Pick<EvaluatedProp, 'prop'>): boolean {
-  return MARKETS.has(marketKey(e));
+  return configFor(e) !== null;
 }
 
 /**
