@@ -1,7 +1,7 @@
 # Plan: Compare audit: document scroll with the pager kept, plus optimization
 
 Date: 2026-12-17 · Worktree `..\Pare-audit-bottom-gap` · Branch `docs/compare-audit` (off `origin/main` `dbf004a`)
-Status: **audit + plan done; waiting on Kobe's picks (`DECISIONS.md` C1–C5). No code changed.**
+Status: **phase 1 built (branch `feat/compare-pager`, verify green, not merged); phase 2 waits on Kobe's picks (`DECISIONS.md` C1–C3). See [`HANDOFF.md`](2026-12-17-compare-audit/HANDOFF.md).**
 Folder: [`2026-12-17-compare-audit/`](2026-12-17-compare-audit/): `DECISIONS.md` (the picks), `PROMPT.md` (resume),
 [`mockup-phone.html`](2026-12-17-compare-audit/mockup-phone.html) (iPhone 393), [`mockup-ipad.html`](2026-12-17-compare-audit/mockup-ipad.html) (iPad 834).
 Context: contract `docs/design-system.md` §10 · [phase 7 dev note](../devnotes/2026-12-15-native-scroll-phase-7.md) ·
