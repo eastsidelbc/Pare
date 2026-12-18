@@ -680,7 +680,8 @@ screen), route → tab map + tab memory (`lib/navigation/tabs.ts`, used by `Bott
 `useScrollLock` (rule 9, `lib/navigation/scrollLock.ts`).
 
 **Every page is on `PageShell`** (one mode), so the document scrolls everywhere: no locked
-`body`, no rollout gate, no JS height (`--app-h`); shells size from `dvh`. No per-page root rules.
+`body`, no rollout gate, no JS height (`--app-h`); shells size from `dvh` (Compare's `SwipePager` uses `svh` on
+purpose: a `dvh` minimum would resize the page while Safari's toolbar collapses). No per-page root rules.
 The home-screen app keeps `overscroll-behavior-y: contain` (no
 pull-to-refresh) and the standalone `100lvh` root (`app/globals.css`, until a device retest says
 it can go).

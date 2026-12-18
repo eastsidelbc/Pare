@@ -18,7 +18,7 @@ Pare is built as a locked box: `body { overflow: hidden }` + `overscroll-behavio
 The old rule ("only the content region scrolls, no full-page scroll, no bounce", `CLAUDE.md` + `docs/design-system.md`) caused most of this. A rule change needs an ADR.
 
 ## Decision
-The document scrolls, and every page follows one written **navigation contract** (`docs/design-system.md` §10): one scroller, every route belongs to a tab, fixed tab-tap rules, a back button on every pushed screen, scroll spot + view state + data kept per screen for the session, shared overlay scroll lock, native bounce. **Compare is the one exception:** it stays a fit-screen page (phone and iPad).
+The document scrolls, and every page follows one written **navigation contract** (`docs/design-system.md` §10): one scroller, every route belongs to a tab, fixed tab-tap rules, a back button on every pushed screen, scroll spot + view state + data kept per screen for the session, shared overlay scroll lock, native bounce. **Compare is the one exception:** it stays a fit-screen page (phone and iPad). *(Superseded 2026-12-17: Compare scrolls the document too — see the Addendum below.)*
 
 ## Consequences
 - Safari's toolbar shrinks and Pare fills the screen. Back, momentum, bounce, status-bar tap to top all come from the platform.
@@ -26,14 +26,14 @@ The document scrolls, and every page follows one written **navigation contract**
 - Rollout is gradual: a CSS gate (`html:has(.doc-scroll) body { overflow: visible }`) lets moved pages scroll the document while unmoved pages keep the inner box. The gate, `body { overflow: hidden }` and the `--app-h` script are removed in cleanup.
 - Once the document scrolls, sheets need a real scroll lock (iOS Safari is the hard case). Sticky elements and jump targets need one `--header-h` + `scroll-padding-top`.
 - Next's own jump to top on push (`layout-router.js`) means a restore must run after it.
-- Compare keeps the black bar behind Safari's toolbar. Accepted; revisit after the rollout.
+- Compare keeps the black bar behind Safari's toolbar. Accepted; revisit after the rollout. *(Fixed 2026-12-17 by the Addendum below.)*
 - Playwright gets a WebKit project for the navigation tests (Chromium alone isn't Safari's engine). The device check stays the final word.
 
 ## Alternatives Considered
 - **Keep the locked shell, patch per page** — no wide change, but Safari's toolbar can never shrink, and the per-page fixes keep conflicting. Rejected: it's what caused the audit findings.
 - **Load all data at launch behind a splash** (Kobe's idea) — slower first screen, battery and data cost, stale by the time you look, more ESPN calls, and it doesn't fix the scroll spot. Rejected; native tab apps load a tab once and keep it.
 - **JS class as the rollout gate** — would flash the old layout before hydration. Rejected for the CSS `:has()` gate.
-- **Compare on document scroll too** — its panes and the iPad 2×2 are fit-screen by design. Kept as the exception.
+- **Compare on document scroll too** — its panes and the iPad 2×2 are fit-screen by design. Kept as the exception. *(Reversed 2026-12-17 — see the Addendum below.)*
 
 ## Addendum (2026-12-17): Compare joins the document scroll
 Compare's exception is gone (Kobe, 2026-12-16: iOS Safari's toolbar never collapsed on the fit-screen

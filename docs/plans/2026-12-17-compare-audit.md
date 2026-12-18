@@ -155,11 +155,12 @@ One phase per session; each ends with `npm run verify` green, a CHANGELOG bullet
 ## Kobe's device check (after phase 2)
 
 iPhone 14 Pro, Safari: scroll Compare → toolbar collapses, the header + tabs stay, the last card clears the pill ·
-swipe between three comparisons scrolled to different spots → each lands where you left it, no flicker · tap a tab
-chip two pages away · tap Compare → top · go to Leaders and back → same comparison, same spot · open a rank menu and
-try to scroll the page behind it (stays) · pull down at the top → bounce. Same on the home-screen app (cold launch: no
-strip at the bottom) and the iOS app. iPad portrait + landscape: dots in the header, swipe pages, each page keeps its
-spot, deep link to a 5th comparison opens page 2.
+swipe between three comparisons while scrolled → the next one shows at the same window spot (or its end if it's
+shorter; S-A), no flicker · tap a tab chip two pages away · tap Compare → top · go to Leaders and back → same
+comparison, same spot · open a rank menu and try to scroll the page behind it (stays) · pull down at the top → bounce
+· a short comparison scrolls only the footer (nothing in the iOS app). Same on the home-screen app (cold launch: no
+strip at the bottom) and the iOS app. iPad portrait + landscape: dots after the grid (D3), swipe pages (same window
+spot), deep link to a 5th comparison opens page 2.
 
 ## Open questions
 

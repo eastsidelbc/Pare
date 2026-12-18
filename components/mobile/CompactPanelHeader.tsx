@@ -6,6 +6,10 @@
  * Team identity moved up to <MatchupHero> (wordmarks), so this is just the
  * section label + the per-game / last-4-average / total toggle. ~28px tall so
  * Offense AND Defense fit on one iPhone 14 Pro screen.
+ *
+ * STATS + the toggles have 44 pt tap zones (`pare-hit44` / `-pill`). `relative z-[1]` lifts the row
+ * over the first metric row so the zone's bottom spill isn't covered; the card's rounded clip
+ * (`overflow: hidden`) cuts the top spill (accepted: the card edge is the edge).
  */
 
 'use client';
@@ -30,7 +34,7 @@ const OPTIONS: ReadonlyArray<{ mode: DisplayMode; label: string; aria: string }>
 
 export default function CompactPanelHeader({ type, displayMode, onDisplayModeChange, onEditMetrics }: CompactPanelHeaderProps) {
   return (
-    <div className="flex h-[28px] items-center justify-between pl-3 pr-1.5">
+    <div className="relative z-[1] flex h-[28px] items-center justify-between pl-3 pr-1.5">
       <h2 style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.22em', textTransform: 'uppercase', color: 'var(--text)' }}>
         {type}
       </h2>
@@ -40,7 +44,7 @@ export default function CompactPanelHeader({ type, displayMode, onDisplayModeCha
             type="button"
             onClick={onEditMetrics}
             className="pare-hit44 touch-optimized flex items-center active:opacity-70"
-            style={{ gap: 4, marginRight: 6, padding: '4px 6px', fontSize: 10, fontWeight: 800, letterSpacing: '0.14em', color: 'var(--subtext)' }}
+            style={{ gap: 4, marginRight: 6, padding: '4px 6px', fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', color: 'var(--subtext)' }}
             aria-label={`Choose ${type} stats`}
           >
             <SlidersHorizontal size={12} strokeWidth={2.4} aria-hidden />
@@ -55,12 +59,12 @@ export default function CompactPanelHeader({ type, displayMode, onDisplayModeCha
               <button
                 type="button"
                 onClick={() => !active && onDisplayModeChange(mode)}
-                className="touch-optimized px-1.5 py-1"
+                className="pare-hit44-pill touch-optimized px-1.5 py-1"
                 style={{
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: 800,
                   letterSpacing: '0.14em',
-                  color: active ? 'var(--gold-bright)' : 'var(--muted)',
+                  color: active ? 'var(--gold-bright)' : 'var(--subtext)',
                   transition: 'color .15s',
                 }}
                 aria-label={aria}

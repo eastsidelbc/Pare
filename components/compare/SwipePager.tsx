@@ -11,8 +11,10 @@
  * Document scroll (compare-audit phase 2, H1 + S-A): the window scrolls, not the pages. The page
  * on `index` is in flow and alone sets the height; the others are `height: 0` with their content
  * overflowing, cut at the wrapper's edge by `overflow: clip` (not `hidden`: that makes a scroll box
- * a focus could scroll sideways). The wrapper is at least a screen tall, so a short page never cuts
- * a taller neighbor mid-swipe. One window spot for every page: a swipe shows the next page at the
+ * a focus could scroll sideways), and `inert` (no focus, taps or VoiceOver off screen). The wrapper
+ * fills the screen down to `<main>`'s nav padding (`--nav-reserve` + 16), so a short page never cuts
+ * a taller neighbor mid-swipe and adds no empty scroll (web: only the footer scrolls; app: none).
+ * `svh` on purpose: Safari's toolbar collapsing (dvh) would resize the page mid-scroll. One window spot for every page: a swipe shows the next page at the
  * same scrollY and the browser clamps when it's shorter (no per-page spots, no scrollTo).
  *
  * `touch-action: pan-y` on each page: the browser keeps vertical scrolling, the pager owns x.
@@ -128,7 +130,7 @@ export default function SwipePager({
       ref={viewportRef}
       data-swipe-pager
       className="relative overflow-clip"
-      style={{ minHeight: 'calc(100svh - var(--header-h, 0px))' }}
+      style={{ minHeight: 'calc(100svh - var(--header-h, 0px) - var(--nav-reserve) - 16px)' }}
     >
       <motion.div
         className="flex items-start"
@@ -145,6 +147,8 @@ export default function SwipePager({
             <div
               key={pageKey(i)}
               data-page-index={i}
+              // Only the page on screen takes focus, taps and VoiceOver; the clipped neighbors are inert.
+              inert={i !== index}
               className="relative shrink-0"
               style={{ width: width || '100%', height: i === index ? undefined : 0, touchAction: 'pan-y' }}
             >

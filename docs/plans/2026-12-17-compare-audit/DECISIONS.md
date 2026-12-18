@@ -54,3 +54,8 @@ zero-code native options win over the plan's original recommendations:
 - Safari keeping its toolbar collapsed after a programmatic scroll = platform behavior, reported, not worked around.
 - **Batch exception (2026-12-17):** Kobe wants phases 2 + 3 in one go. A coordinator session runs each phase in a fresh
   subagent (clean context = the `/clear` between phases), each verified and shipped before the next (`PROMPT.md`).
+- **Footer kept on Compare — agent's call, Kobe to confirm** (review fixes, 2026-12-17). Phase 2 put Compare on the
+  one `PageShell`, footer included (hidden in the iOS app). The pager's minimum height now subtracts `<main>`'s nav
+  padding (`--nav-reserve` + 16), so a short comparison scrolls only the footer on the web and nothing in the app
+  (it used to scroll ~100–145 px of empty space). Keeping the footer = one shell for every page; dropping it on
+  Compare would be a per-page exception. Dev note: `docs/devnotes/2026-12-17-compare-review-fixes.md`.

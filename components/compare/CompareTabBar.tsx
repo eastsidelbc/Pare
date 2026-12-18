@@ -54,10 +54,11 @@ export default function CompareTabBar({
 
   // Row is 44 tall so every control's 44 pt hit area (`pare-hit44` / `-pill`) fits inside the
   // horizontal scroller without clipping. Each chip is a pill holding two sibling buttons
-  // (never nested): the tab itself and its ×. Buttons = native Tab / Enter / Space.
+  // (never nested): the tab itself and its ×. Buttons = native Tab / Enter / Space. Plain buttons in a
+  // labelled group, the active one `aria-current` (no tablist: the chips control no tabpanel).
   return (
     <div className="flex-none flex h-[44px] items-center overflow-x-auto pl-2 pr-3 no-scrollbar" style={{ background: 'var(--bg-deep)' }}>
-      <div className="flex items-center gap-1" role="tablist" aria-label="Comparisons">
+      <div className="flex items-center gap-1" role="group" aria-label="Comparisons">
         {comparisons.map((c) => {
           const isActive = c.id === activeId;
           const label = shortLabel(c.teamA, c.teamB);
@@ -74,14 +75,13 @@ export default function CompareTabBar({
               className="flex items-center rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors select-none"
               style={{
                 background: isActive ? activeBg : inactiveBg,
-                color: isActive ? 'var(--text)' : 'var(--muted)',
+                color: isActive ? 'var(--text)' : 'var(--subtext)',
                 border: `1px solid ${isActive ? 'color-mix(in srgb, var(--text) 28%, transparent)' : 'color-mix(in srgb, var(--text) 10%, transparent)'}`,
               }}
             >
               <button
                 type="button"
-                role="tab"
-                aria-selected={isActive}
+                aria-current={isActive ? 'true' : undefined}
                 onClick={() => onSelect(c.id)}
                 className={`pare-hit44 touch-optimized rounded-full py-1 pl-2.5 tabular-nums ${showClose ? 'pr-1' : 'pr-2.5'}`}
               >

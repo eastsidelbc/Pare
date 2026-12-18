@@ -1034,7 +1034,7 @@ test.describe('Compare scrolls the window and keeps the pager (compare-audit pha
     await scrollable(page);
     const header = page.locator('header').first();
     if (info.project.name.startsWith('iphone')) {
-      await expect(header.getByRole('tablist', { name: 'Comparisons' })).toBeVisible();
+      await expect(header.getByRole('group', { name: 'Comparisons' })).toBeVisible();
     }
     expect(await page.evaluate(() => (window.scrollTo(0, 300), window.scrollY))).toBeGreaterThan(100);
     expect((await header.boundingBox())?.y).toBe(0);
@@ -1101,7 +1101,7 @@ test.describe('Compare scrolls the window and keeps the pager (compare-audit pha
     // Phone: switch to the first matchup on the tab row (the iPad 2×2 has no active tab to tap).
     const phone = info.project.name.startsWith('iphone');
     if (phone) {
-      await page.getByRole('tablist', { name: 'Comparisons' }).getByRole('tab', { name: /^BUF · BAL/ }).click();
+      await page.getByRole('group', { name: 'Comparisons' }).getByRole('button', { name: /^BUF · BAL/ }).click();
       await expect.poll(() => activePair(page)).toBe('Buffalo Bills / Baltimore Ravens');
     }
     await nav(page).getByRole('link', { name: 'Leaders' }).click();

@@ -104,7 +104,7 @@ export default function MetricPickerSheet({
         </button>
         {groups.map(({ c, fields: list }) => (
           <section key={c} aria-label={CATEGORY_LABEL[c]} style={{ marginTop: 8 }}>
-            <h3 style={{ padding: '6px 4px', fontSize: 10, fontWeight: 800, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--muted)' }}>{CATEGORY_LABEL[c]}</h3>
+            <h3 style={{ padding: '6px 4px', fontSize: 11, fontWeight: 800, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--subtext)' }}>{CATEGORY_LABEL[c]}</h3>
             <div style={{ borderRadius: 'var(--radius-md)', border: '1px solid var(--hairline)', background: 'var(--nav-bg)', overflow: 'hidden' }}>
               {list.map((f, i) => {
                 const on = selected.includes(f);
@@ -122,7 +122,7 @@ export default function MetricPickerSheet({
                     <span className="min-w-0 flex-1">
                       <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>{available[f].name}</span>
                       {available[f].description && (
-                        <span className="truncate" style={{ display: 'block', fontSize: 10.5, fontWeight: 600, color: 'var(--subtext)' }}>
+                        <span className="truncate" style={{ display: 'block', fontSize: 11, fontWeight: 600, color: 'var(--subtext)' }}>
                           {available[f].description}
                         </span>
                       )}
