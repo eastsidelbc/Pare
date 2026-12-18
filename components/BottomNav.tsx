@@ -83,8 +83,6 @@ export default function BottomNav() {
       e.preventDefault();
       const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
       window.scrollTo({ top: 0, behavior });
-      // A fit-screen page (Compare) scrolls inside its panes (PageShell fit mode).
-      document.querySelectorAll('[data-scroll-pane]').forEach((el) => el.scrollTo({ top: 0, behavior }));
     }
   };
 

@@ -2,13 +2,13 @@
  * Scroll spot per screen URL (navigation contract rule 5, docs/design-system.md §10): the memory
  * behind `usePlace` and the "is this a return?" mark.
  *
- *   kept       in memory for this page load, like tab memory: the window spot, the carousel's
- *              scrollLeft and Compare's pane spots, one entry per URL. A reload starts fresh.
+ *   kept       in memory for this page load, like tab memory: the window spot and the carousel's
+ *              scrollLeft, one entry per URL. A reload starts fresh.
  *   'tab'      a bottom-nav tap back to a tab's screen, or Back going up inside the tab
  *              (`markReturn`, just before a `scroll: false` navigation): the whole spot comes
  *              back before paint.
  *   'history'  Back / forward / the iOS swipe: the browser restores the window itself; only the
- *              inner scrollers it can't see (carousel, Compare panes) are ours.
+ *              inner scroller it can't see (the carousel) is ours.
  *   fresh      anything else (a link, a refresh) starts at the top.
  */
 
@@ -17,8 +17,6 @@ import { currentUrl } from './back';
 export interface PlaceEntry {
   top: number;
   left: number;
-  /** Fit-screen panes (Compare): scrollTop per `data-pane-key`. */
-  panes: Record<string, number>;
 }
 
 export type Return = 'tab' | 'history';

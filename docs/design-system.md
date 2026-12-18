@@ -451,7 +451,7 @@ behind a surface that's nearly opaque anyway. Animated elements get `will-change
 they animate; never animate `box-shadow`, `filter` or size on a glow — fade an extra layer instead.
 
 **9. Layout & touch.** Mobile-first at 393px; iPad is an enhanced layout. Touch targets ≥ 44px
-tall where possible. Scrolling + navigation: §10 (the document scrolls; Compare is fit-screen).
+tall where possible. Scrolling + navigation: §10 (the document scrolls, Compare included).
 **Sideways-scrolling rows fade at the edge that has more** (My Team position pills, Home week
 strip; recipe = `components/myteam/FilterRow.tsx`): hidden scrollbar, 28px alpha mask (`black` →
 `transparent`, no color) on the edge with more items past it — right at the start, left at the
@@ -639,10 +639,11 @@ started with; a page-local fix is a red flag.**
    their own `scroll-margin-top: calc(var(--header-h) + …)` (never a root `scroll-padding-top`:
    Chromium then scrolls the page whenever focus lands in the header). The bottom nav stays `position: fixed`. Content
    ends with `padding-bottom: calc(var(--nav-reserve) + 16px)`. Horizontal carousels keep their own
-   `scrollLeft`. **Exception: Compare** (phone pager and iPad 2×2) is a fit-screen page sized from
-   `dvh` (`PageShell mode="fit"`): the window never scrolls, its panes do and run behind the nav with
-   their own nav reserve. Pane scrollers carry `data-scroll-pane`, so rule 3's scroll to top reaches
-   them, and each pane's spot is kept on a tab return (`data-pane-key`, saved by `usePlace`).
+   `scrollLeft`. **No exceptions — Compare too** (phone pager and iPad 2×2): its tip and (phone)
+   comparison tabs ride in the sticky header; in `SwipePager` the page on screen is in flow and alone
+   sets the height, the neighbors are `height: 0` and cut by the wrapper's `overflow: clip`. One
+   window spot for every page: a swipe shows the next comparison at the same scrollY (the browser
+   clamps when it's shorter).
 2. **Every route belongs to one tab** (one route → tab map). Pushed screens light up their tab:
    Leans game / prop / player → Leans; Standings, Your Teams, About, Privacy → Home.
 3. **Tab tap.** Another tab → that tab's last screen, at its last spot. The tab you're on, on a
@@ -658,8 +659,8 @@ started with; a page-local fix is a red flag.**
 5. **Scroll spot** is kept per screen URL in memory for the session (this page load). A tab return
    (and Back going up inside a tab) navigates with `scroll: false` and lands on the spot **before
    paint** once the screen's data has rendered (kept data renders at once); not ready yet → the
-   top first, the spot when ready. Back / forward is the browser's own restore (the carousel and
-   Compare panes come back with it). A fresh visit (a link to a new screen) starts at the top.
+   top first, the spot when ready. Back / forward is the browser's own restore (the carousel comes
+   back with it). A fresh visit (a link to a new screen) starts at the top.
 6. **View state** (toggles, filters, sub-tabs) is kept per screen for the session. Shareable state
    goes in the URL; the rest in memory.
 7. **Data** is kept in app memory for the session once loaded and shown instantly on return, then
@@ -669,8 +670,8 @@ started with; a page-local fix is a red flag.**
    data after that. No blank or frozen taps.
 9. **Overlays and sheets** lock the page behind them with one shared hook (`useScrollLock`) while
    open, and close with their own control or a swipe down.
-10. **Edges:** native bounce on. Safari's pull-to-refresh is allowed (it's the browser's); the PWA
-    has none.
+10. **Edges:** native bounce on, on every page (Compare included). Safari's pull-to-refresh is
+    allowed (it's the browser's); the PWA has none.
 
 **Shared pieces** (pages use these, never their own copy): `PageShell` (shell + `usePlace` spot,
 `components/navigation/`), `PageTitle` (H1 Inline row), `BackButton` (fallback = the tab's first
@@ -678,9 +679,8 @@ screen), route → tab map + tab memory (`lib/navigation/tabs.ts`, used by `Bott
 (`lib/navigation/usePlace.ts` + `place.ts`), `useViewState` (rule 6, `lib/navigation/viewState.ts`),
 `useScrollLock` (rule 9, `lib/navigation/scrollLock.ts`).
 
-**Every page is on `PageShell`** (Compare in fit mode), so the document scrolls everywhere: no locked
-`body`, no rollout gate, no JS height (`--app-h`); shells size from `dvh`. The one root rule left is
-Compare's: `html:has([data-shell='fit'])` turns the window's bounce off (the frame fits the screen,
-only its panes scroll). The home-screen app keeps `overscroll-behavior-y: contain` (no
+**Every page is on `PageShell`** (one mode), so the document scrolls everywhere: no locked
+`body`, no rollout gate, no JS height (`--app-h`); shells size from `dvh`. No per-page root rules.
+The home-screen app keeps `overscroll-behavior-y: contain` (no
 pull-to-refresh) and the standalone `100lvh` root (`app/globals.css`, until a device retest says
 it can go).

@@ -28,9 +28,9 @@ interface MobileCompareLayoutProps {
   onDefenseMetricsChange: (metrics: string[]) => void;
   isLoading?: boolean;
   /**
-   * 'full' (default) = standalone viewport layout with top/bottom bars, used by
-   * the Compare workspace. 'inline' = just the panels (no chrome, auto height)
-   * for the Home accordion peek. Same compare UI either way — no duplication.
+   * 'full' (default) = the Compare phone pager's page (big hero; the window scrolls it).
+   * 'inline' = the Home accordion peek. 'quadrant' = one cell of the iPad 2×2.
+   * Same compare UI everywhere — no duplication.
    */
   variant?: 'full' | 'inline' | 'quadrant';
   /** Opt-in, default true. false = no wordmark hero above the panels (host shows its own). */
@@ -82,18 +82,11 @@ function MobileCompareLayout({
   // box — so the stat panels fill most of the card and the leftover dark blue is
   // even on all sides. The remove (×) control is no longer a gutter box — it's an
   // edge tab rendered outside the card (see CompareQuadrants), so no extra right pad.
-  // full/inline keep their original px-3/py-2 + BottomNav bottom reserve.
+  // full/inline keep their original px-3/py-2. No nav reserve: the page shell ends with it (full),
+  // the Home peek sits inside a card (inline), just a small gap before the next thing.
   const isQuad = variant === 'quadrant';
   const GAP = 6;
-  // Phone: reserve just enough for the floating nav so Offense + Defense both fit
-  // on one iPhone 14 Pro screen in app (standalone) mode.
-  // Inline (Home peek) sits mid-scroll inside a card, so it gets no nav reserve —
-  // just a small gap before the card's own "Open full" button.
-  const padBottom = isQuad
-    ? GAP
-    : variant === 'inline'
-      ? 8
-      : 'calc(var(--nav-reserve) + 6px)';
+  const padBottom = isQuad ? GAP : 8;
   const padRight = isQuad ? GAP : undefined;
   const padLeft = isQuad ? GAP : undefined; // undefined → px-3 (12px) for full/inline
   const padTop = isQuad ? GAP : undefined;  // undefined → py-2 (8px) for full/inline
@@ -163,34 +156,10 @@ function MobileCompareLayout({
     </div>
   );
 
-  // Inline (Home accordion peek) and quadrant (Compare 2×2): just the panels,
-  // no chrome, natural height.
-  if (variant === 'inline' || variant === 'quadrant') {
-    return <div className="text-text" style={{ background: isQuad ? 'var(--bg-deep)' : 'var(--bg)' }}>{body}</div>;
-  }
-
+  // Just the panels at their natural height; the window scrolls them (Compare) or the host does.
   return (
-    /* Root: fills its container (the workspace pager cell) as a flex column.
-       The shared title row + tabs pill live at the workspace level now, so this
-       is just the scrollable cards area. height:100% (not 100dvh) so it slots
-       under the workspace header/tab bar. */
-    <div
-      className="flex flex-col text-text"
-      style={{ height: '100%', background: 'var(--bg-deep)' }}
-    >
-      {/* Scrollable Content — flex-1 fills remaining space. The persistent app
-          BottomNav lives at the shell level now; the workspace root reserves its
-          height so this content clears it.
-          touch-action:pan-y lets the browser own vertical scroll; the pager's
-          dragDirectionLock owns horizontal. overscroll:contain prevents any
-          leftover scroll momentum from leaking to the document. */}
-      <div
-        data-scroll-pane
-        className="flex-1 overflow-y-auto min-h-0"
-        style={{ touchAction: 'pan-y', overscrollBehavior: 'contain' }}
-      >
-        {body}
-      </div>
+    <div className="text-text" style={{ background: variant === 'inline' ? 'var(--bg)' : 'var(--bg-deep)' }}>
+      {body}
     </div>
   );
 }

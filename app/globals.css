@@ -546,6 +546,4 @@
 @media all and (display-mode: standalone) {
   html { overscroll-behavior-y: contain; }
 }
-/* Compare (PageShell fit mode) fits the screen and only its panes scroll: the frame itself
-   doesn't bounce (a pull at a pane's top would otherwise drag the whole page, header included). */
-html:has([data-shell='fit']) { overscroll-behavior-y: none; }
+
