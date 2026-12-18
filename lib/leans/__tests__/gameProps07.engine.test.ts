@@ -197,6 +197,14 @@ describe('A8 — the row preview: record · last-6 dots · ⚠ Mixed', () => {
     const l = build('ladd', 'rec', 5.5);
     expect(previewOf(l.e, l.c)?.dots).toEqual(['under', 'under', 'under', 'under', 'over', 'over']);
   });
+  it('the row’s short record (B3): the season part only', () => {
+    const l = build('ladd', 'rec', 5.5);
+    expect(previewOf(l.e, l.c)?.short).toBe('Under in 8 of 10');
+    const p = build('purdy', 'pass_yd', 255.5);
+    expect(previewOf(p.e, p.c)?.short).toBe('Split 6–6');
+    const t = build('cmc', 'anytime_td', 0.5);
+    expect(previewOf(t.e, t.c)?.short).toBe('Scored in 11 of 13');
+  });
   it('the mixed rule: record vs last-6 majority, or a dead split', () => {
     expect(previewMixed('split', ['over'])).toBe(true);
     expect(previewMixed('under', ['over', 'over', 'over', 'over', 'under', 'under'])).toBe(true);

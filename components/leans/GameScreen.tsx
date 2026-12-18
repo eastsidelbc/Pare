@@ -13,6 +13,7 @@ import ComparePane from '@/components/compare/ComparePane';
 import { useSharedNflStats } from '@/components/NflStatsProvider';
 import { DEFAULT_DEFENSE_METRICS, DEFAULT_OFFENSE_METRICS } from '@/lib/metricsConfig';
 import { buildGameProps, evaluateAutoProp, sortProps } from '@/lib/leans/autoProps';
+import type { PropTab } from '@/lib/leans/gameProps';
 import { useGameMarketLoad, useLeansBundle, useWeekPropLines, weekOfGameId } from '@/lib/leans/client';
 import { leagueFormFor, leansForGame, propWhy } from '@/lib/leans/evaluate';
 import { useViewState } from '@/lib/navigation/viewState';
@@ -34,10 +35,13 @@ export default function GameScreen({ gameId }: { gameId: string }) {
   const { lines, state: linesState } = useWeekPropLines(week);
   const stats = useSharedNflStats();
 
-  // Open Compare pane / line card / "Show all lines" kept for the session (rule 6): they change the
-  // page's height, so Back from a prop needs them as they were for the spot to land on the same rows.
+  // Open Compare pane / line card / props tab / open prop rows / long shots kept for the session (rule 6):
+  // they change the page's height, so Back from a prop needs them as they were for the spot to land
+  // on the same rows (Round 07 B5). Memory only, like the scroll spot.
   const [statsOpen, setStatsOpen] = useViewState(`leans:game:${gameId}:stats`, false);
-  const [showAll, setShowAll] = useViewState(`leans:game:${gameId}:all`, false);
+  const [tab, setTab] = useViewState<PropTab | null>(`leans:game:${gameId}:tab`, null);
+  const [openRows, setOpenRows] = useViewState<string[]>(`leans:game:${gameId}:open`, []);
+  const [longShots, setLongShots] = useViewState(`leans:game:${gameId}:long`, false);
   const [openLine, setOpenLine] = useViewState<LineKind | null>(`leans:game:${gameId}:line`, null);
   const [offMetrics, setOffMetrics] = useState<string[]>(DEFAULT_OFFENSE_METRICS);
   const [defMetrics, setDefMetrics] = useState<string[]>(DEFAULT_DEFENSE_METRICS);
@@ -120,8 +124,12 @@ export default function GameScreen({ gameId }: { gameId: string }) {
         }
         props={props}
         propsState={propsState}
-        showAll={showAll}
-        onShowAll={setShowAll}
+        tab={tab}
+        onTab={setTab}
+        openRows={openRows}
+        onOpenRows={setOpenRows}
+        longShots={longShots}
+        onLongShots={setLongShots}
       />
     </LeansShell>
   );

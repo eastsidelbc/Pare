@@ -7,27 +7,29 @@
  *   ( ⇄ Compare these teams ▾ )      ← glass button; opens Offense + Defense in place
  *   [ Game lines ]                   ← Neon Frame card, rows open in place
  *   MARKET ───────                   ← line movement, no-vig win chance, key numbers, weather (B1)
- *   PROPS ───────                    ← the book's lines for this game: leans first, the rest behind "Show all" (B2)
- *   footer
+ *   PARE LEANS ───────               ← tested leans only (gold-edged rows); hidden when none
+ *   LIKELY TO SCORE · NOT TESTED ──  ← anytime TDs at 60%+ · 4 of last 6 · 8+ games; hidden when none
+ *   PROPS ───────                    ← ( QB | RB | WR | TE | TD ) sticky under the title bar; TD: long
+ *   footer                             shots behind "Show N long shots" (Round 07 B2, lib/leans/gameProps.ts)
+ *
+ * Every prop is a `PropRow` that opens in place. The tab, the open rows and the long-shots toggle
+ * are kept for the session by the container, so Back from a full prop page lands on the same rows.
  */
 
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, GitCompareArrows } from 'lucide-react';
 import MatchupHero from '@/components/compare/MatchupHero';
 import { LIST_CARD } from '@/components/myteam/style';
-import type { EvaluatedProp, WhyRow } from '@/lib/leans/evaluate';
-import { isLean } from '@/lib/leans/autoProps';
-import { isOut } from '@/lib/leans/board';
+import { groupGameProps, type PropTab } from '@/lib/leans/gameProps';
 import type { GameLeans, LeagueForm } from '@/lib/leans/gameLean';
 import type { GameMarket } from '@/lib/leans/market';
 import { weatherFact } from '@/lib/leans/weather';
-import type { PropChecks } from '@/lib/leans/propChecks';
 import { formatKickoff, type Matchup } from '@/lib/schedule';
 import { getMatchupPalettes } from '@/lib/teamColors';
 import GameLinesCard, { type LineKind } from './GameLinesCard';
 import LeansFooter from './LeansFooter';
 import MarketCard from './MarketCard';
-import PropCard from './PropCard';
+import PropRow, { type PropRowItem } from './PropRow';
 import WeatherStrip from './WeatherStrip';
 import { LeansLabel } from './ui';
 
@@ -53,14 +55,76 @@ export interface GameViewProps {
   onToggleStats: () => void;
   /** The inline Compare pane (container-built; shown while `statsOpen`). */
   compare: ReactNode;
-  /** This game's props from the book feed, leans first (GameScreen sorts). Out / IR players are dropped here. */
-  props: ReadonlyArray<{ e: EvaluatedProp; why: WhyRow[]; checks?: PropChecks | null; book?: number | null }>;
+  /** This game's props from the book feed. Out / IR players are dropped here (groupGameProps). */
+  props: ReadonlyArray<PropRowItem>;
   propsState?: 'loading' | 'ready' | 'error';
   /** Market facts (lib/leans/market.ts); the card hides while null. */
   market?: GameMarket | null;
-  /** "Show all N lines" — controlled by the container when given (Back restores it). */
-  showAll?: boolean;
-  onShowAll?: (v: boolean) => void;
+  /** The props tab, open rows (`section:propId`) and long-shots toggle — controlled by the container when given (Back restores them). */
+  tab?: PropTab | null;
+  onTab?: (t: PropTab) => void;
+  openRows?: readonly string[];
+  onOpenRows?: (ids: string[]) => void;
+  longShots?: boolean;
+  onLongShots?: (v: boolean) => void;
+}
+
+/** Section header that never wraps at 320px: the title stays whole, the note truncates with "…". */
+function Section({ title, note, id }: { title: string; note?: string; id?: string }) {
+  return (
+    <LeansLabel style={{ margin: '8px 4px -2px' }} note={note}>
+      <span id={id}>{title}</span>
+    </LeansLabel>
+  );
+}
+
+/** QB · RB · WR · TE · TD with counts, sticky under the title bar (`--header-h`). */
+function PropTabs({ tabs, active, onPick }: { tabs: ReadonlyArray<{ tab: PropTab; count: number }>; active: PropTab; onPick: (t: PropTab) => void }) {
+  return (
+    <div
+      data-prop-tabs
+      role="group"
+      aria-label="Props by position"
+      className="sticky z-10 flex"
+      style={{
+        top: 'var(--header-h, 0px)',
+        margin: '0 -12px',
+        padding: '6px 16px',
+        gap: 6,
+        background: 'var(--bg-deep)',
+        borderBottom: '1px solid var(--hairline)',
+      }}
+    >
+      {tabs.map(({ tab, count }) => {
+        const on = tab === active;
+        return (
+          <button
+            key={tab}
+            type="button"
+            aria-pressed={on}
+            data-prop-tab={tab}
+            onClick={() => onPick(tab)}
+            className="pare-hit44 touch-optimized inline-flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full active:opacity-70"
+            style={{
+              height: 32,
+              gap: 4,
+              padding: '0 6px',
+              fontSize: 12,
+              fontWeight: on ? 800 : 600,
+              color: on ? 'var(--gold-bright)' : 'var(--subtext)',
+              background: on ? 'color-mix(in srgb, var(--gold-bright) 8%, var(--nav-bg))' : 'var(--nav-bg)',
+              border: on ? '1.5px solid var(--gold-bright)' : '1px solid var(--glass-edge)',
+            }}
+          >
+            <span>{tab}</span>
+            <span className="tabular-nums" style={{ fontSize: 11, fontWeight: 700 }}>
+              {count}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 export default function GameView({
@@ -75,19 +139,44 @@ export default function GameView({
   props: bookProps,
   propsState = 'ready',
   market = null,
-  showAll: showAllProp,
-  onShowAll,
+  tab: tabProp,
+  onTab,
+  openRows: openProp,
+  onOpenRows,
+  longShots: longProp,
+  onLongShots,
 }: GameViewProps) {
   const weather = weatherFact(market, matchup.state !== 'pre');
   const { a, b } = getMatchupPalettes(matchup.away.name, matchup.home.name);
-  const [ownShowAll, setOwnShowAll] = useState(false);
-  const showAll = showAllProp ?? ownShowAll;
-  const setShowAll = onShowAll ?? setOwnShowAll;
   // A player who is Out / on IR won't play: none of his lines are shown (same rule as the list board).
-  const props = bookProps.filter(({ e }) => !isOut(e));
-  const leaning = props.filter(({ e }) => isLean(e));
-  const shown = showAll ? props : leaning;
-  const hidden = props.length - leaning.length;
+  const groups = groupGameProps(bookProps);
+  const [ownTab, setOwnTab] = useState<PropTab | null>(null);
+  const [ownOpen, setOwnOpen] = useState<string[]>([]);
+  const [ownLong, setOwnLong] = useState(false);
+  const picked = tabProp !== undefined ? tabProp : ownTab;
+  const tab = groups.tabs.find((t) => t.tab === picked) ?? groups.tabs.find((t) => t.tab === groups.defaultTab) ?? null;
+  const openRows = openProp ?? ownOpen;
+  const setOpenRows = onOpenRows ?? setOwnOpen;
+  const longShots = longProp ?? ownLong;
+  const setLongShots = onLongShots ?? setOwnLong;
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const toggle = (key: string) => setOpenRows(openRows.includes(key) ? openRows.filter((k) => k !== key) : [...openRows, key]);
+  const row = (section: string, item: PropRowItem, extra?: { gold?: boolean; likely?: boolean }) => {
+    const key = `${section}:${item.e.prop.id}`;
+    return <PropRow key={key} item={item} open={openRows.includes(key)} onToggle={() => toggle(key)} {...extra} />;
+  };
+  const pickTab = (t: PropTab) => {
+    (onTab ?? setOwnTab)(t);
+    // Scrolled past the tabs (they're stuck on top) → the new list starts right under them.
+    const el = listRef.current;
+    const bar = el?.previousElementSibling;
+    if (el && bar && el.getBoundingClientRect().top < bar.getBoundingClientRect().bottom) {
+      window.scrollTo({
+        top: window.scrollY + el.getBoundingClientRect().top - bar.getBoundingClientRect().bottom,
+      });
+    }
+  };
   return (
     <div className="flex flex-col" style={{ padding: '2px 12px 0', gap: 8 }}>
       <MatchupHero
@@ -135,43 +224,89 @@ export default function GameView({
       <GameLinesCard matchup={matchup} leans={leans} league={league} open={openLine} onToggle={onToggleLine} />
       <MarketCard market={market} matchup={matchup} />
 
-      <LeansLabel style={{ margin: '8px 4px -2px' }} note={props.length > 0 ? `${props.length} line${props.length === 1 ? '' : 's'}` : undefined}>
-        <span id="props">Props</span>
-      </LeansLabel>
-      <div className="flex flex-col" style={{ padding: '0 4px', gap: 8 }}>
-        {shown.map(({ e, why, checks, book }) => (
-          <PropCard key={e.prop.id} e={e} why={why} checks={checks} book={book} />
-        ))}
-        {props.length > 0 && leaning.length === 0 && !showAll && (
-          <p data-props-note style={{ ...LIST_CARD, padding: '12px 14px', fontSize: 12, fontWeight: 600, lineHeight: 1.45, color: 'var(--subtext)' }}>
-            No prop leans in this game — the data splits on every posted line.
-          </p>
-        )}
-        {hidden > 0 && (
-          <button
-            type="button"
-            onClick={() => setShowAll(!showAll)}
-            aria-expanded={showAll}
-            className="flex items-center justify-center touch-optimized active:opacity-70"
-            style={{ ...LIST_CARD, minHeight: 44, gap: 6, fontSize: 12, fontWeight: 700, color: 'var(--gold-bright)' }}
-          >
-            {showAll ? 'Show leans only' : `Show all ${props.length} lines`}
-            <ChevronDown size={14} strokeWidth={2.6} aria-hidden style={{ transform: showAll ? 'rotate(180deg)' : 'none' }} />
-          </button>
-        )}
-        {props.length === 0 && (
-          <div data-props-empty className="flex flex-col items-center text-center" style={{ ...LIST_CARD, padding: '18px 16px', gap: 8, lineHeight: 'normal' }}>
-            <span style={{ fontSize: 14, fontWeight: 800, color: 'var(--text)' }}>
-              {propsState === 'loading' ? 'Checking prop lines…' : propsState === 'error' ? 'Prop lines didn’t load' : 'No prop lines yet'}
-            </span>
-            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--subtext)', lineHeight: 1.45 }}>
-              {propsState === 'error'
-                ? 'Leave and reopen this game in a moment to try again.'
-                : 'Lines show up here once books post them — usually a few days before kickoff. Pare checks each one against every game this season.'}
-            </span>
+      {groups.leans.length > 0 && (
+        <>
+          <Section title="Pare Leans" note="Tested · an edge, can still miss" />
+          <div data-section="leans" className="flex flex-col" style={{ padding: '0 4px', gap: 8 }}>
+            {groups.leans.map((x) => row('lean', x, { gold: true }))}
           </div>
-        )}
-      </div>
+        </>
+      )}
+
+      {groups.likely.length > 0 && (
+        <>
+          <Section title="Likely to score · not tested" note="60%+ · 4 of last 6" />
+          <div data-section="likely" className="flex flex-col" style={{ padding: '0 4px', gap: 8 }}>
+            {groups.likely.map((x) => row('likely', x, { likely: true }))}
+          </div>
+        </>
+      )}
+
+      {/* PROPS hides only when every prop is a lean (all shown above); with no props it keeps the loading / error / empty card. */}
+      {(tab || groups.leans.length === 0) && (
+        <>
+          <Section title="Props" note={tab ? 'by position · both teams' : undefined} id="props" />
+          {tab && <PropTabs tabs={groups.tabs} active={tab.tab} onPick={pickTab} />}
+          <div ref={listRef} data-section="props" className="flex flex-col" style={{ padding: '0 4px', gap: 8 }}>
+            {tab && tab.items.map((x) => row('tab', x))}
+            {tab && tab.longShots.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setLongShots(!longShots)}
+                aria-expanded={longShots}
+                data-long-shots
+                className="flex items-center justify-center touch-optimized active:opacity-70"
+                style={{
+                  ...LIST_CARD,
+                  minHeight: 44,
+                  gap: 6,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: 'var(--gold-bright)',
+                }}
+              >
+                {longShots ? 'Hide long shots' : `Show ${tab.longShots.length} long shot${tab.longShots.length === 1 ? '' : 's'}`}
+                <ChevronDown size={14} strokeWidth={2.6} aria-hidden style={{ transform: longShots ? 'rotate(180deg)' : 'none' }} />
+              </button>
+            )}
+            {tab && longShots && tab.longShots.map((x) => row('tab', x))}
+            {!tab && (
+              <div
+                data-props-empty
+                className="flex flex-col items-center text-center"
+                style={{
+                  ...LIST_CARD,
+                  padding: '18px 16px',
+                  gap: 8,
+                  lineHeight: 'normal',
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: 14,
+                    fontWeight: 800,
+                    color: 'var(--text)',
+                  }}
+                >
+                  {propsState === 'loading' ? 'Checking prop lines…' : propsState === 'error' ? 'Prop lines didn’t load' : 'No prop lines yet'}
+                </span>
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: 'var(--subtext)',
+                    lineHeight: 1.45,
+                  }}
+                >
+                  {propsState === 'error'
+                    ? 'Leave and reopen this game in a moment to try again.'
+                    : 'Lines show up here once books post them — usually a few days before kickoff. Pare checks each one against every game this season.'}
+                </span>
+              </div>
+            )}
+          </div>
+        </>
+      )}
       <LeansFooter />
     </div>
   );

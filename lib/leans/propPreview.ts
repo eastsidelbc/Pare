@@ -73,6 +73,8 @@ export type Dot = 'over' | 'under';
 
 export interface PropPreview {
   record: RecordLine;
+  /** The closed row's short form (B3): "Under in 8 of 10" / "Split 6–6" / "Scored in 11 of 13". */
+  short: string;
   /** Last 6 games, oldest → newest (TD: over = scored). */
   dots: Dot[];
   /** ⚠ Mixed: the record's side vs the last-6 majority disagree, or the record is a dead split. */
@@ -94,7 +96,7 @@ export function previewOf(e: EvaluatedProp, checks: Pick<PropChecks, 'hits'> | n
   const record = recordLine(e, hits);
   if (!record || !hits) return null;
   const dots: Dot[] = hits.slice(-LEAN_CONFIG.prop.dotsShown).map((h) => (h.over ? 'over' : 'under'));
-  return { record, dots, mixed: previewMixed(record.side, dots) };
+  return { record, short: record.text.split(' this season')[0], dots, mixed: previewMixed(record.side, dots) };
 }
 
 export interface OtherLine {

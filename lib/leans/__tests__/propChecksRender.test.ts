@@ -161,12 +161,16 @@ describe('prop preview cards (game screen)', () => {
     compare: createElement('div', null, 'COMPARE'),
   } as const;
 
+  // Round 07 B4: the card is the opened row (key `section:propId`; a lean sits in Pare Leans).
+  const openKey = (e: ReturnType<typeof evaluateProp>) => `${e.lean?.verdict === 'over' || e.lean?.verdict === 'under' ? 'lean' : 'tab'}:${e.prop.id}`;
+
   it('rec:RB card: the Round 04 look + exactly 4 check lines, no tier bars, no "pass yds" row', () => {
     const e = evaluateProp(corum(), B);
     const checks = propChecks(e, B, ODDS);
-    const html = render(createElement(GameView, { ...base, props: [{ e, why: propWhy(e, B), checks }] }));
-    expect(html).toContain('data-prop-card');
-    expect(html).toContain('Data leans UNDER');
+    const html = render(createElement(GameView, { ...base, props: [{ e, why: propWhy(e, B), checks }], openRows: [openKey(e)] }));
+    expect(html).toContain('data-prop-open');
+    expect(html).toMatch(/data-lean="under"[^>]*>.*?UNDER<\/span>/);
+    expect(html).not.toContain('data-tally'); // no counts on the game screen (B3 / B4)
     expect(html).toContain('data-log-bars');
     expect(html).not.toContain('data-hits');
     const card = html.slice(html.indexOf('data-preview-checks'));
@@ -183,7 +187,8 @@ describe('prop preview cards (game screen)', () => {
   it('rush yds card: no tier bars, the old why rows', () => {
     const b = synthBundle();
     const e = evaluateProp(savedProp(), b);
-    const html = render(createElement(GameView, { ...base, matchup: matchup('ATL', 'LV'), props: [{ e, why: propWhy(e, b), checks: null }] }));
+    const html = render(createElement(GameView, { ...base, matchup: matchup('ATL', 'LV'), props: [{ e, why: propWhy(e, b), checks: null }], openRows: [openKey(e)] }));
+    expect(html).toContain('data-prop-open');
     expect(html).not.toContain('data-meter');
     expect(html).not.toContain('data-preview-checks');
     expect(html).toContain('data-why');

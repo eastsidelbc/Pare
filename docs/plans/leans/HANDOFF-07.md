@@ -6,7 +6,10 @@ worktree `.claude/worktrees/bridge-cse_017e2c7RnouuasbqCJbRmSf8`. Local commits 
 ## Status (2026-12-17)
 
 - **Part A — done**, commit `ead94eb` (`fix(leans): 07 A …`). `npm run check` + `npm run test:run` green (1188 tests).
-- **Part B — not started.** Then the report, LEANS_PLAN entries, CHANGELOG bullet, dev note, `npm run verify`, screenshots.
+- **Part B — done** (commit `feat(leans): 07 B …`): `lib/leans/gameProps.ts`, `PropRow.tsx`, `GameView` sections + sticky
+  tabs, `GameScreen` view state. Report `reports/07-game-props-cleanup.md`, LEANS_PLAN entries, CHANGELOG bullet, dev note
+  `docs/devnotes/2026-12-17-game-props-cleanup.md`, screenshots `after/07/`. `npm run verify` ✓ (full tier).
+- **Round 07 is complete.** Next: Kobe checks on iPhone + iPad → ship (push + merge + Mac deploy). Then Round 06 research.
 
 ## What Part A left for Part B to use (all pure, tested)
 
@@ -55,8 +58,8 @@ worktree `.claude/worktrees/bridge-cse_017e2c7RnouuasbqCJbRmSf8`. Local commits 
    rows, open questions), CHANGELOG bullet, dev note `docs/devnotes/2026-12-17-game-props-cleanup.md`.
 4. Once at the end: `npm run verify` (full tier: shared leans components), screenshots → `docs/plans/leans/after/07/`.
 
-Resume prompt:
+Resume prompt (after Kobe's OK on the phone check):
 
 ```
-Read docs/plans/leans/HANDOFF-07.md and docs/plans/leans/prompts/07-game-props-cleanup.md, then do Part B on feat/game-props-cleanup (worktree bridge-cse_017e2c7RnouuasbqCJbRmSf8), then the report + docs + npm run verify.
+Read docs/plans/leans/HANDOFF-07.md and docs/plans/leans/reports/07-game-props-cleanup.md, then ship feat/game-props-cleanup (merge to main from a worktree, push, Mac deploy, confirm /api/health).
 ```
