@@ -28,5 +28,6 @@ Resume prompts: [`PROMPT.md`](PROMPT.md).
 ## Next steps
 
 1. Kobe's eye check of the new toggle row (phone, iPad quadrants, Home peek, Leans game screen).
-2. Time stats raw in TOT: fix in progress in the main folder (`formatMetricValue` for time).
+2. Time stats in TOT: **done** 2026-12-17 (M:SS, branch `fix/compare-time-format`, dev note
+   [`2026-12-17-compare-time-format.md`](../../devnotes/2026-12-17-compare-time-format.md)).
 3. Accepted, not fixed: iPad remove tab 22 wide; WebKit swipe e2e skip.

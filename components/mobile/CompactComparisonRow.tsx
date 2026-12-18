@@ -10,7 +10,7 @@
 'use client';
 
 import { memo, useCallback } from 'react';
-import { AVAILABLE_METRICS } from '@/lib/metricsConfig';
+import { AVAILABLE_METRICS, formatMetricValue } from '@/lib/metricsConfig';
 import { useRanking } from '@/lib/useRanking';
 import { useBarCalculation } from '@/lib/useBarCalculation';
 import type { TeamData } from '@/lib/useNflStats';
@@ -41,7 +41,8 @@ function StatValue({
   format: 'number' | 'decimal' | 'percentage' | 'time';
 }) {
   if (!present) return <span className={STAT_CLS}>—</span>;
-  if (format === 'time') return <span className={STAT_CLS}>{raw}</span>;
+  // Time metrics arrive as decimal minutes (e.g. 27.625) → show as M:SS (27:38).
+  if (format === 'time') return <span className={STAT_CLS}>{formatMetricValue(raw, 'time')}</span>;
 
   const num = parseFloat(raw);
   if (Number.isNaN(num)) return <span className={STAT_CLS}>—</span>;

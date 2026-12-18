@@ -161,9 +161,8 @@ test.describe('Compare cleanup (phone)', () => {
   });
 
   test('every offense stat at 11 px fits its row at 393 (TOT, longest names)', async ({ page }) => {
-    // Time stats are left out: their value shows raw (388.0333…, a separate time-format fix), so it
-    // overflows at any label size.
-    const stats = Object.entries(getAvailableMetrics('offense')).filter(([f, m]) => f !== 'g' && m.format !== 'time');
+    // Time stats included: they read M:SS in every mode (TOT e.g. 450:12), never a raw decimal.
+    const stats = Object.entries(getAvailableMetrics('offense')).filter(([f]) => f !== 'g');
     await seed(page, 1, stats.map(([f]) => f));
     await page.goto('/compare');
     await page.getByRole('button', { name: 'Switch to total' }).first().click();
@@ -179,6 +178,10 @@ test.describe('Compare cleanup (phone)', () => {
       }),
     );
     expect(bad).toEqual([]);
+    // Possession (time) reads M:SS on both sides in TOT.
+    const possession = rows.filter({ hasText: 'Possession' });
+    await expect(possession.locator(':scope > :first-child')).toHaveText(/\d+:\d{2}/);
+    await expect(possession.locator(':scope > :last-child')).toHaveText(/\d+:\d{2}/);
   });
 
   test('a short page adds no empty scroll: only the footer on the web, nothing in the app', async ({ page }) => {
