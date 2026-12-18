@@ -529,11 +529,14 @@ export function formatMetricValue(value: string | number, format: MetricDefiniti
       return numValue.toFixed(1);
     case 'percentage':
       return `${numValue.toFixed(1)}%`;
-    case 'time':
-      // For time-based metrics like time of possession
-      const minutes = Math.floor(numValue);
-      const seconds = Math.round((numValue - minutes) * 60);
+    case 'time': {
+      // Decimal minutes (time of possession) → M:SS. Round to whole seconds first so
+      // 27.999 min reads 28:00, never 27:60. TOT reads e.g. 450:12 (season minutes).
+      const totalSeconds = Math.round(numValue * 60);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
       return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    }
     default:
       return numValue.toString();
   }
