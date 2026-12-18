@@ -39,4 +39,16 @@ touches display-mode code: your OK needed).
 
 ## Answered
 
-_(Kobe fills in.)_
+Kobe, 2026-12-17: "go wherever order you would like", with the rule that Pare runs native and fast on Safari, iPad
+needs no extras, and no "min-maxing" (if Safari can't do something, accept it rather than add code to beat it). So the
+zero-code native options win over the plan's original recommendations:
+
+- **C1 = H1** (tip + tabs both stick: they move into PageShell's sticky header). Unchanged.
+- **C2 = S-A** (one window scroll for every page; a swipe shows the next comparison at the same scrollY, the browser
+  clamps when it's shorter). **Reverses the 2026-12-16 "Compare keeps each pane's spot" call** — deliberate: S-B's
+  per-page spot map + neighbor transform (~40 lines, a frame-flicker risk) is exactly the extra code Kobe ruled out.
+  The window spot itself is still kept on tab return (usePlace, like every tab).
+- **C3 = D3** (dots stay after the grid, in the flow). Zero code. They become 44 pt in phase 3 (O6, a standard, not an extra).
+- **C4 = yes** (phase 1 pager first: done, branch `feat/compare-pager`).
+- **C5 = all six** (O5–O10). O10 keeps it simple: reuse the existing error-card pattern, no new design round.
+- Safari keeping its toolbar collapsed after a programmatic scroll = platform behavior, reported, not worked around.
