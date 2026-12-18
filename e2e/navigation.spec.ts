@@ -13,9 +13,10 @@
  * remembers a pushed screen, tap Leans → top). Live data: skips when ESPN gives too little.
  * Phase 6: Home (window scroll, spot + open game kept on tab return and from its pushed screens, no
  * replayed card fade, neighbor weeks loaded ahead, jumps land below the week strip, tap Home → top).
- * Phase 7: Compare on PageShell's fit mode (the window never scrolls, the panes do and run behind
- * the pill), a deep link is consumed so the tab returns to the comparison you were on, tap Compare
- * → the panes to the top, any pane's scroll pauses the ambient effects (phone and iPad).
+ * Phase 7 + compare-audit phase 2: Compare scrolls the window like every page (tip + tabs stick,
+ * the pager still swipes, one window spot for every page), a deep link is consumed so the tab
+ * returns to the comparison you were on, tap Compare → top, the window's scroll pauses the ambient
+ * effects (phone and iPad).
  * Nav-simplify P: every frame of a tab return is on the spot (no flash of the top), and browser
  * Back from a Leans game lands on the list's spot with its data kept.
  */
@@ -1001,9 +1002,9 @@ test.describe('Home on document scroll (phase 6)', () => {
   });
 });
 
-test.describe('Compare fits the screen (phase 7)', () => {
+test.describe('Compare scrolls the window and keeps the pager (compare-audit phase 2)', () => {
   const compareTab = (page: Page) => nav(page).getByRole('link', { name: 'Compare' });
-  const pane = (page: Page) => page.locator('[data-scroll-pane]').first();
+  const pager = (page: Page) => page.locator('[data-swipe-pager]');
 
   type Saved = { activeId: string; comparisons: Array<{ id: string; teamA: string; teamB: string }> };
   /** The active comparison's pair, from the persisted store (150ms debounce → poll). */
@@ -1016,45 +1017,78 @@ test.describe('Compare fits the screen (phase 7)', () => {
 
   async function openCompare(page: Page, url = '/compare') {
     await page.goto(url);
-    await expect(pane(page)).toBeVisible();
+    await expect(pager(page)).toBeVisible();
   }
 
-  /** Scrolls the first pane down; skips when it's too short to scroll (data didn't load). */
-  async function scrollPane(page: Page) {
-    const top = await pane(page).evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
-      return el.scrollTop;
-    });
-    test.skip(top < 50, 'pane too short to scroll');
+  /** Waits until the page is taller than the screen; skips when it isn't (data didn't load). */
+  async function scrollable(page: Page) {
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), { timeout: 10_000 })
+      .toBeGreaterThan(100)
+      .catch(() => test.skip(true, 'page too short to scroll'));
   }
 
-  test('the window never scrolls; the header is on top; the pane scrolls inside, down behind the pill; Compare lit', async ({ page }) => {
+  test('the window scrolls; tip + tabs stick in the header; the last card clears the pill; Compare lit; no fit bounce rule', async ({ page }, info) => {
     await shortScreen(page);
     await openCompare(page);
+    await scrollable(page);
+    const header = page.locator('header').first();
+    if (info.project.name.startsWith('iphone')) {
+      await expect(header.getByRole('tablist', { name: 'Comparisons' })).toBeVisible();
+    }
+    expect(await page.evaluate(() => (window.scrollTo(0, 300), window.scrollY))).toBeGreaterThan(100);
+    expect((await header.boundingBox())?.y).toBe(0);
+
+    await atBottom(page);
     const m = await page.evaluate(() => {
-      window.scrollTo(0, 500);
+      const active = [...document.querySelectorAll<HTMLElement>('[data-swipe-pager] [data-page-index]')].find((el) => el.offsetHeight > 0);
       return {
-        y: window.scrollY,
-        doc: document.documentElement.scrollHeight,
-        vh: window.innerHeight,
-        docScroll: document.querySelector('[data-shell="document"]') !== null,
-        fit: document.querySelector('[data-shell="fit"]') !== null,
+        pageBottom: active?.getBoundingClientRect().bottom ?? Infinity,
+        navTop: document.querySelector('nav[aria-label="Primary"]')!.getBoundingClientRect().top,
         // null where the engine has no overscroll-behavior (Playwright's WebKit build on Windows).
         bounce: CSS.supports('overscroll-behavior-y', 'none') ? getComputedStyle(document.documentElement).overscrollBehaviorY : null,
       };
     });
-    expect(m.y).toBe(0);
-    expect(m.doc).toBeLessThanOrEqual(m.vh + 1);
-    expect(m.docScroll).toBe(false);
-    expect(m.fit).toBe(true);
-    // The frame doesn't bounce; only the panes scroll (app/globals.css fit-mode rule).
-    if (m.bounce !== null) expect(m.bounce).toBe('none');
-    expect((await page.locator('header').first().boundingBox())?.y).toBe(0);
-    const bottom = await pane(page).evaluate((el) => el.getBoundingClientRect().bottom);
-    expect(Math.abs(bottom - m.vh)).toBeLessThanOrEqual(1);
+    expect(m.pageBottom).toBeLessThanOrEqual(m.navTop + 1);
+    // Native bounce like every page (contract rule 10): the fit-mode `none` rule is gone.
+    if (m.bounce !== null) expect(m.bounce).not.toBe('none');
     await expect(compareTab(page)).toHaveAttribute('aria-current', 'page');
-    await scrollPane(page);
-    expect(await scrollY(page)).toBe(0);
+  });
+
+  test('a swipe still changes the comparison; the window keeps its one spot (S-A)', async ({ page }, info) => {
+    test.skip(!info.project.name.startsWith('iphone'), 'phone pager (iPad pages: e2e/compare-pager.spec.ts)');
+    // Playwright's WebKit build (Windows) doesn't move framer-motion's drag with the mouse: same on the
+    // phase-1 code, a harness limit. Chromium runs it; real Safari = Kobe's device check.
+    test.skip(info.project.name.endsWith('-webkit'), 'mouse drag not driven in Playwright WebKit');
+    await shortScreen(page);
+    await openCompare(page, '/compare?away=BUF&home=BAL');
+    await expect.poll(() => activePair(page)).toBe('Buffalo Bills / Baltimore Ravens');
+    await openCompare(page, '/compare?away=KC&home=DET');
+    await expect.poll(() => activePair(page)).toBe('Kansas City Chiefs / Detroit Lions');
+    await scrollable(page);
+    const y = await page.evaluate(() => (window.scrollTo(0, 120), window.scrollY));
+    expect(y).toBeGreaterThan(50);
+    // The page on screen (the in-flow one) has landed: a cold load springs to the restored comparison.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const active = [...document.querySelectorAll<HTMLElement>('[data-swipe-pager] [data-page-index]')].find((el) => el.offsetHeight > 0);
+          return active ? Math.round(active.getBoundingClientRect().left) : null;
+        }),
+      )
+      .toBe(0);
+
+    const box = await pager(page).boundingBox();
+    const vh = page.viewportSize()!.height;
+    if (!box) throw new Error('pager not on screen');
+    await page.mouse.move(box.x + box.width * 0.25, vh / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.8, vh / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(() => activePair(page)).not.toBe('Kansas City Chiefs / Detroit Lions');
+    // No scrollTo on landing: the same spot, or clamped when the new page is shorter.
+    expect(await scrollY(page)).toBeLessThanOrEqual(y);
+    expect((await page.locator('header').first().boundingBox())?.y).toBe(0);
   });
 
   test('a deep link opens its matchup once; the tab then returns to the comparison you were on', async ({ page }, info) => {
@@ -1075,7 +1109,7 @@ test.describe('Compare fits the screen (phase 7)', () => {
     await expect(compareTab(page)).toHaveAttribute('href', '/compare');
     await compareTab(page).click();
     await expect(page).toHaveURL(/\/compare$/);
-    await expect(pane(page)).toBeVisible();
+    await expect(pager(page)).toBeVisible();
     await page.waitForTimeout(300); // past the store's persist debounce
     expect(await activePair(page)).toBe(phone ? 'Buffalo Bills / Baltimore Ravens' : 'Kansas City Chiefs / Detroit Lions');
   });
@@ -1086,45 +1120,46 @@ test.describe('Compare fits the screen (phase 7)', () => {
     await expect(page.getByRole('link', { name: 'Back to schedule' })).toHaveCount(0);
   });
 
-  test('another tab and back → each pane at its spot', async ({ page }) => {
+  test('another tab and back → the window at its spot', async ({ page }) => {
     await shortScreen(page);
     await openCompare(page);
-    await expect.poll(() => pane(page).evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(100);
-    const spot = await pane(page).evaluate((el) => {
-      el.scrollTop = Math.round((el.scrollHeight - el.clientHeight) * 0.6);
-      return el.scrollTop;
+    await scrollable(page);
+    const spot = await page.evaluate(() => {
+      window.scrollTo(0, Math.round((document.documentElement.scrollHeight - window.innerHeight) * 0.6));
+      return window.scrollY;
     });
     await page.waitForTimeout(300); // the spot is saved once scrolling settles
     await nav(page).getByRole('link', { name: 'Leaders' }).click();
     await expect(page).toHaveURL(/\/leaderboards$/);
     await compareTab(page).click();
     await expect(page).toHaveURL(/\/compare$/);
-    await expect.poll(() => pane(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(spot - 5);
-    expect(await pane(page).evaluate((el) => el.scrollTop)).toBeLessThan(spot + 5);
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(spot - 5);
+    expect(await scrollY(page)).toBeLessThan(spot + 5);
   });
 
-  test('tapping Compare while on Compare scrolls the panes to the top', async ({ page }) => {
+  test('tapping Compare while on Compare scrolls the window to the top', async ({ page }) => {
     await shortScreen(page);
     await openCompare(page);
-    await scrollPane(page);
+    await scrollable(page);
+    expect(await atBottom(page)).toBeGreaterThan(50);
     await compareTab(page).click();
-    await expect.poll(() => pane(page).evaluate((el) => el.scrollTop)).toBe(0);
+    await expect.poll(() => scrollY(page)).toBe(0);
     await expect(page).toHaveURL(/\/compare$/);
   });
 
-  test('scrolling any pane pauses the ambient effects (phone pager and iPad 2×2)', async ({ page }) => {
+  test('scrolling the page pauses the ambient effects (phone pager and iPad 2×2)', async ({ page }) => {
     await shortScreen(page);
     await openCompare(page);
+    await scrollable(page);
     // Read the gate inside the same scroll event, right after Compare's own window listener ran.
-    const fx = await pane(page).evaluate(
-      (el) =>
+    const fx = await page.evaluate(
+      () =>
         new Promise<string | undefined>((resolve) => {
           window.addEventListener('scroll', () => resolve(document.documentElement.dataset.fx), { capture: true, once: true });
-          el.scrollTop = el.scrollHeight;
+          window.scrollTo(0, 200);
           setTimeout(() => resolve('no scroll'), 1000);
         }),
     );
-    test.skip(fx === 'no scroll', 'pane too short to scroll');
     expect(fx).toBe('paused');
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.fx ?? null)).toBeNull();
   });

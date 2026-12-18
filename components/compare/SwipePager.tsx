@@ -8,13 +8,20 @@
  * after the slide, inside startTransition. A jump of more than one page snaps instantly (the
  * pages between are not mounted); one page springs.
  *
+ * Document scroll (compare-audit phase 2, H1 + S-A): the window scrolls, not the pages. The page
+ * on `index` is in flow and alone sets the height; the others are `height: 0` with their content
+ * overflowing, cut at the wrapper's edge by `overflow: clip` (not `hidden`: that makes a scroll box
+ * a focus could scroll sideways). The wrapper is at least a screen tall, so a short page never cuts
+ * a taller neighbor mid-swipe. One window spot for every page: a swipe shows the next page at the
+ * same scrollY and the browser clamps when it's shorter (no per-page spots, no scrollTo).
+ *
  * `touch-action: pan-y` on each page: the browser keeps vertical scrolling, the pager owns x.
  * While the track moves, the looping ambient effects pause (lib/ambientFx).
  */
 
 'use client';
 
-import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { motion, useMotionValue, animate, type PanInfo } from 'framer-motion';
 import { pauseAmbientFor, resumeAmbient } from '@/lib/ambientFx';
 import { swipeTarget } from '@/lib/comparisons/pager';
@@ -22,12 +29,6 @@ import { swipeTarget } from '@/lib/comparisons/pager';
 const SPRING = { type: 'spring', stiffness: 320, damping: 34 } as const;
 // useLayoutEffect warns during SSR; the pager only measures in the browser.
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
-
-/** Per-page wrapper attributes (scroll hooks the navigation code reads, e.g. `data-pane-key`). */
-export type PagerPageProps = {
-  className?: string;
-  style?: CSSProperties;
-} & { [data: `data-${string}`]: string | boolean | undefined };
 
 export interface SwipePagerProps {
   /** Number of pages. */
@@ -38,14 +39,11 @@ export interface SwipePagerProps {
   onIndexChange: (index: number) => void;
   /** Stable React key per page (the comparison id on phone). */
   pageKey: (index: number) => string;
-  /** Wrapper attributes per page. */
-  pageProps?: (index: number) => PagerPageProps;
   /** Page content; `mounted` is false for pages outside the window (render nothing heavy). */
   renderPage: (index: number, mounted: boolean) => ReactNode;
   /** A swipe commits past max(min, width × ratio) px, or on a flick (> 500 px/s). */
   swipeMin: number;
   swipeRatio: number;
-  className?: string;
 }
 
 export default function SwipePager({
@@ -53,11 +51,9 @@ export default function SwipePager({
   index,
   onIndexChange,
   pageKey,
-  pageProps,
   renderPage,
   swipeMin,
   swipeRatio,
-  className,
 }: SwipePagerProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   // 0 until measured (same on server and client, so hydration matches). The layout-effect measure
@@ -128,9 +124,14 @@ export default function SwipePager({
   const canDrag = count > 1 && width > 0;
 
   return (
-    <div ref={viewportRef} data-swipe-pager className={className ?? 'relative flex-1 overflow-hidden'}>
+    <div
+      ref={viewportRef}
+      data-swipe-pager
+      className="relative overflow-clip"
+      style={{ minHeight: 'calc(100svh - var(--header-h, 0px))' }}
+    >
       <motion.div
-        className="flex h-full"
+        className="flex items-start"
         style={{ x }}
         drag={canDrag ? 'x' : false}
         dragDirectionLock
@@ -140,14 +141,12 @@ export default function SwipePager({
       >
         {Array.from({ length: count }, (_, i) => {
           const mounted = i === index || Math.abs(i - settledIndex) <= 1;
-          const { className: pageClass, style, ...data } = pageProps?.(i) ?? {};
           return (
             <div
               key={pageKey(i)}
               data-page-index={i}
-              {...data}
-              className={pageClass ?? 'relative h-full shrink-0 overflow-hidden'}
-              style={{ ...style, width: width || '100%', touchAction: 'pan-y' }}
+              className="relative shrink-0"
+              style={{ width: width || '100%', height: i === index ? undefined : 0, touchAction: 'pan-y' }}
             >
               {renderPage(i, mounted)}
             </div>

@@ -7,17 +7,11 @@
  * status-bar tap to top and Back for free.
  *
  * The header's height is published as `--header-h` on <html> so jump targets
- * (`scroll-margin-top`) and sticky rows clear it. `data-shell` names the mode (fit mode turns the
- * window's bounce off in app/globals.css; e2e reads it too).
+ * (`scroll-margin-top`) and sticky rows clear it.
  *
  * Spot: `usePlace` keeps the window's scroll spot per URL — restored on a tab return before paint
  * once `ready` (pass `ready={false}` while a screen's data is still loading; static pages are
  * ready at once). Back / forward is the browser's own restore.
- *
- * `mode="fit"` (Compare, the one exception to rule 1): the page is exactly the visible screen
- * (`100dvh`) and the window never scrolls; the content's own panes scroll and run
- * behind the floating nav with their own nav reserve. Pane scrollers carry `data-scroll-pane` so
- * a tap on the current tab sends them to the top (rule 3). No footer.
  */
 
 'use client';
@@ -27,14 +21,11 @@ import SiteFooter from '@/components/SiteFooter';
 import { usePlace } from '@/lib/navigation/usePlace';
 
 export default function PageShell({
-  mode = 'document',
   header,
   children,
   bordered = false,
   ready = true,
 }: {
-  /** 'document' (every page): the window scrolls. 'fit' (Compare): the page fits the screen. */
-  mode?: 'document' | 'fit';
   /** The header's inner row; PageShell supplies the sticky bar, background and safe-area pad. */
   header: ReactNode;
   children: ReactNode;
@@ -60,28 +51,19 @@ export default function PageShell({
     };
   }, []);
 
-  const fit = mode === 'fit';
   return (
-    <div
-      data-shell={mode}
-      className={fit ? 'flex h-dvh flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}
-      style={{ background: 'var(--bg-deep)' }}
-    >
+    <div className="flex min-h-dvh flex-col" style={{ background: 'var(--bg-deep)' }}>
       <header
         ref={headerRef}
-        className={`${fit ? 'flex-none' : 'sticky top-0'} z-30 ${bordered ? 'border-b' : ''}`}
+        className={`sticky top-0 z-30 ${bordered ? 'border-b' : ''}`}
         style={{ background: 'var(--bg-deep)', borderColor: 'var(--hairline)', paddingTop: 'env(safe-area-inset-top)' }}
       >
         {header}
       </header>
-      {fit ? (
-        <main className="flex min-h-0 flex-1 flex-col">{children}</main>
-      ) : (
-        <main className="flex-1" style={{ paddingBottom: 'calc(var(--nav-reserve) + 16px)' }}>
-          {children}
-          <SiteFooter />
-        </main>
-      )}
+      <main className="flex-1" style={{ paddingBottom: 'calc(var(--nav-reserve) + 16px)' }}>
+        {children}
+        <SiteFooter />
+      </main>
     </div>
   );
 }

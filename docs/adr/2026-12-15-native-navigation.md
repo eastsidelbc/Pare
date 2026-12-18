@@ -35,6 +35,18 @@ The document scrolls, and every page follows one written **navigation contract**
 - **JS class as the rollout gate** — would flash the old layout before hydration. Rejected for the CSS `:has()` gate.
 - **Compare on document scroll too** — its panes and the iPad 2×2 are fit-screen by design. Kept as the exception.
 
+## Addendum (2026-12-17): Compare joins the document scroll
+Compare's exception is gone (Kobe, 2026-12-16: iOS Safari's toolbar never collapsed on the fit-screen
+page; picks in `docs/plans/2026-12-17-compare-audit/DECISIONS.md`). Compare is on `PageShell` like every
+page: the tip and (phone) comparison tabs ride in the sticky header (H1); the shared `SwipePager` keeps
+the swipe (phone: comparisons, iPad: pages of four) with the page on screen in flow and its neighbors
+`height: 0`, cut by `overflow: clip`; one window spot for every page (S-A, reverses "Compare keeps each
+pane's spot": a per-page spot map + neighbor shift was extra code for Safari to fight); iPad dots after
+the grid (D3). Removed: `PageShell` fit mode, `usePlace` pane spots, the BottomNav pane loop and the
+`html:has([data-shell='fit'])` bounce rule. Accepted platform behavior: Safari keeps its toolbar
+collapsed after a programmatic scroll (tap Compare → top, a tab return) until you scroll up.
+Plan: `docs/plans/2026-12-17-compare-audit.md` · Dev note: `docs/devnotes/2026-12-17-compare-phase-2.md`.
+
 ## Links
 - Plan: `docs/plans/2026-12-15-native-scroll.md` · Audit: `docs/plans/2026-12-15-native-scroll/AUDIT.md` · Decisions: `docs/plans/2026-12-15-native-scroll/DECISIONS.md`
 - Rules: `docs/design-system.md` §10 (contract), `CLAUDE.md` → Standing rules → App shell

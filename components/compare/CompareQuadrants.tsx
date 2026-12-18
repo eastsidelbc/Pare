@@ -13,7 +13,8 @@
  * Paging (compare-audit phase 1): the shared <SwipePager> (same as the phone). The page follows
  * the active comparison (a deep link or Home's "Open full" that adds a 5th lands on page 2), and a
  * swipe makes the new page's first comparison active. Handlers come from `usePaneHandlers`, so a
- * store change doesn't re-render every mounted pane.
+ * store change doesn't re-render every mounted pane. The window scrolls (compare-audit phase 2):
+ * the page dots sit after the grid, in the flow (D3).
  */
 
 'use client';
@@ -94,26 +95,17 @@ export default function CompareQuadrants({
   };
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
+    <div>
       <SwipePager
         count={pageCount}
         index={shown}
         onIndexChange={goToPage}
         pageKey={(p) => `page-${p}`}
-        pageProps={(p) => ({
-          'data-scroll-pane': true,
-          'data-pane-key': `page-${p}`,
-          className: 'h-full shrink-0 overflow-y-auto',
-          style: { overscrollBehavior: 'contain' },
-        })}
         swipeMin={60}
         swipeRatio={0.18}
         renderPage={(p, mounted) =>
           mounted && (
-            <div
-              className="grid grid-cols-2 gap-3 p-3"
-              style={{ paddingBottom: 'calc(var(--nav-reserve) + 16px)' }}
-            >
+            <div className="grid grid-cols-2 gap-3 p-3">
               {cellsForPage(p).map((cell, i) => {
                 const comparison = cell.kind === 'cmp' ? comparisons.find((c) => c.id === cell.id) : undefined;
                 return (
@@ -144,7 +136,7 @@ export default function CompareQuadrants({
 
       {/* Page dots (only when more than one page) */}
       {pageCount > 1 && (
-        <div className="flex flex-none items-center justify-center gap-1.5 py-2">
+        <div className="flex items-center justify-center gap-1.5 py-2">
           {Array.from({ length: pageCount }).map((_, p) => (
             <button
               key={p}

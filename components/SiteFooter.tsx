@@ -1,7 +1,7 @@
 /**
  * SiteFooter — the end-of-content footer on each tab's scroll region
  * (Home, Standings, Leaders, About). Never fixed, never in BottomNav, never its
- * own scroll region. Not on Compare (no-scroll fit screen — nothing to scroll to).
+ * own scroll region. Every PageShell page has it (Compare included).
  *
  * Two variants by width (CSS only, no JS):
  * - ≥1024px (`lg`): full footer — wordmark + tagline, link columns, legal line.

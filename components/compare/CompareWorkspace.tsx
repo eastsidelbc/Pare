@@ -14,8 +14,9 @@
  * the comparison you were on, not the link's (navigation contract rule 3). At the cap (8 tabs) the
  * link adds nothing and the "Compare is full" toast says why.
  *
- * Shell: `PageShell` fit mode (navigation contract rule 1's one exception, docs/design-system.md
- * §10) — the page is the visible screen (100dvh) and only the comparison panes scroll.
+ * Shell: `PageShell` like every tab (navigation contract rule 1, docs/design-system.md §10): the
+ * window scrolls, so Safari's toolbar collapses. The tip and (phone) the comparison tabs ride in
+ * the sticky header; the pager's active page sets the page height (compare-audit phase 2).
  */
 
 'use client';
@@ -132,9 +133,9 @@ export default function CompareWorkspace() {
     });
   }, [offenseData, comparisons, defaultTeams, updateComparison]);
 
-  // Looping effects (#1 bar, Power Surge) freeze while any pane scrolls (phone pager and iPad
+  // Looping effects (#1 bar, Power Surge) freeze while the page scrolls (phone pager and iPad
   // 2×2), so the gesture gets every frame (lib/ambientFx); the pager pauses them while it moves.
-  // Scroll doesn't bubble → listen on the window in the capture phase, which sees every element's scroll.
+  // Capture phase: also sees the tab row's and menus' own scrolls (they don't bubble).
   useEffect(() => {
     const onScroll = () => pauseAmbientFor('scroll');
     window.addEventListener('scroll', onScroll, { capture: true, passive: true });
@@ -175,24 +176,33 @@ export default function CompareWorkspace() {
     });
   }
 
-  // Title row. The one header for the whole compare screen (the "+" for a new comparison
-  // lives on the tab row / in the 2×2 grid). No back chevron: Compare is a tab, the nav is the
-  // way out (Kobe, 2026-12-15 review).
+  // Title row (+ the phone's comparison tabs: both stick, C1 = H1). The "+" for a new comparison
+  // lives on the tab row / in the 2×2 grid. No back chevron: Compare is a tab, the nav is the way
+  // out (Kobe, 2026-12-15 review).
   const header = (
-    <div className="mx-auto flex h-10 w-full max-w-[600px] items-center justify-center px-2">
-      <CompareTicker />
-    </div>
+    <>
+      <div className="mx-auto flex h-10 w-full max-w-[600px] items-center justify-center px-2">
+        <CompareTicker />
+      </div>
+      {isPhone && (
+        // The "+" (far right, easy thumb tap) adds a BLANK tab and activates it.
+        <CompareTabBar
+          comparisons={comparisons.map((c) => ({ id: c.id, teamA: c.teamA, teamB: c.teamB }))}
+          activeId={activeId}
+          onSelect={setActive}
+          onClose={removeComparison}
+          onAdd={handleAddBlank}
+          canAdd={comparisons.length < APP_CONSTANTS.MAX_COMPARISONS}
+        />
+      )}
+    </>
   );
 
   // ── Error state (shared data failed) ────────────────────────────────────────
   if (offenseError || defenseError) {
     return (
-      <PageShell mode="fit" header={header}>
-        <div
-          data-scroll-pane
-          className="min-h-0 flex-1 overflow-y-auto px-4 pt-6 sm:px-6"
-          style={{ paddingBottom: 'calc(var(--nav-reserve) + 16px)' }}
-        >
+      <PageShell header={header}>
+        <div className="px-4 pt-6 sm:px-6">
           <div className="max-w-4xl mx-auto text-center">
             <h1 className="text-4xl font-bold text-red mb-6">⚠️ Data Loading Error</h1>
             <div className="bg-surface/90 rounded-xl border border-red/50 p-8 space-y-6">
@@ -228,63 +238,46 @@ export default function CompareWorkspace() {
     );
   }
 
-  // Fit mode: the panes run the full height so comparison cards scroll BEHIND
-  // the floating BottomNav (seamless, iOS-style); each pane keeps its own nav
-  // reserve, so the last card still clears the pill at the end.
   return (
-    // ready: each pane's spot is restored once the cards are in (a tab return).
-    <PageShell mode="fit" header={header} ready={!isLoading}>
+    // ready: the window spot is restored once the cards are in (a tab return).
+    <PageShell header={header} ready={!isLoading}>
       <OfflineStatusBanner />
 
       {isPhone ? (
-        <>
-          {/* Comparison tabs pill — sits BETWEEN the title row and the cards. The "+"
-              (far right, easy thumb tap) adds a BLANK tab and activates it. */}
-          <CompareTabBar
-            comparisons={comparisons.map((c) => ({ id: c.id, teamA: c.teamA, teamB: c.teamB }))}
-            activeId={activeId}
-            onSelect={setActive}
-            onClose={removeComparison}
-            onAdd={handleAddBlank}
-            canAdd={comparisons.length < APP_CONSTANTS.MAX_COMPARISONS}
-          />
-
-          {/* Pager: one page per comparison. Pages ≥2 away from where the slide last landed are
-              empty cells of the same width (the track keeps its layout + drag constraints). */}
-          <SwipePager
-            count={comparisons.length}
-            index={activeIndex}
-            onIndexChange={handlePageChange}
-            pageKey={(i) => comparisons[i].id}
-            pageProps={(i) => ({ 'data-pane-key': comparisons[i].id })}
-            swipeMin={48}
-            swipeRatio={0.2}
-            renderPage={(i, mounted) => {
-              if (!mounted) return null;
-              const c = comparisons[i];
-              const h = getPaneHandlers(c.id);
-              return (
-                <ComparePane
-                  isMobile={isMobile}
-                  teamA={c.teamA}
-                  teamB={c.teamB}
-                  offenseData={offenseData}
-                  defenseData={defenseData}
-                  selectedOffenseMetrics={c.settings.offenseMetrics}
-                  selectedDefenseMetrics={c.settings.defenseMetrics}
-                  isLoading={isLoading}
-                  isLoadingOffense={isLoadingOffense}
-                  isLoadingDefense={isLoadingDefense}
-                  onTeamAChange={h.onTeamAChange}
-                  onTeamBChange={h.onTeamBChange}
-                  onPickMatchup={h.onPickMatchup}
-                  onOffenseMetricsChange={h.onOffenseMetricsChange}
-                  onDefenseMetricsChange={h.onDefenseMetricsChange}
-                />
-              );
-            }}
-          />
-        </>
+        // Pager: one page per comparison. Pages ≥2 away from where the slide last landed are
+        // empty cells of the same width (the track keeps its layout + drag constraints).
+        <SwipePager
+          count={comparisons.length}
+          index={activeIndex}
+          onIndexChange={handlePageChange}
+          pageKey={(i) => comparisons[i].id}
+          swipeMin={48}
+          swipeRatio={0.2}
+          renderPage={(i, mounted) => {
+            if (!mounted) return null;
+            const c = comparisons[i];
+            const h = getPaneHandlers(c.id);
+            return (
+              <ComparePane
+                isMobile={isMobile}
+                teamA={c.teamA}
+                teamB={c.teamB}
+                offenseData={offenseData}
+                defenseData={defenseData}
+                selectedOffenseMetrics={c.settings.offenseMetrics}
+                selectedDefenseMetrics={c.settings.defenseMetrics}
+                isLoading={isLoading}
+                isLoadingOffense={isLoadingOffense}
+                isLoadingDefense={isLoadingDefense}
+                onTeamAChange={h.onTeamAChange}
+                onTeamBChange={h.onTeamBChange}
+                onPickMatchup={h.onPickMatchup}
+                onOffenseMetricsChange={h.onOffenseMetricsChange}
+                onDefenseMetricsChange={h.onDefenseMetricsChange}
+              />
+            );
+          }}
+        />
       ) : (
         /* Tablet / desktop — 2×2 quadrant grid (own paging, add, remove, metrics). */
         <CompareQuadrants

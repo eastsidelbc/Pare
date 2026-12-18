@@ -8,9 +8,9 @@ import { consumeReturn, markReturn, places } from '../place';
 
 describe('spot memory', () => {
   it('one entry per URL, query included (Leans Games and Props keep separate spots)', () => {
-    places.set('/leans', { top: 900, left: 168, panes: {} });
-    places.set('/leans?view=props&side=under', { top: 240, left: 0, panes: {} });
-    expect(places.get('/leans')).toEqual({ top: 900, left: 168, panes: {} });
+    places.set('/leans', { top: 900, left: 168 });
+    places.set('/leans?view=props&side=under', { top: 240, left: 0 });
+    expect(places.get('/leans')).toEqual({ top: 900, left: 168 });
     expect(places.get('/leans?view=props&side=under')?.top).toBe(240);
     expect(places.get('/leans?view=props')).toBeUndefined(); // another filter = another screen URL
   });
