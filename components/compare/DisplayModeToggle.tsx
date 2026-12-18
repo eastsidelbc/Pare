@@ -3,9 +3,10 @@
  *
  *            [ PG ]  [ L4 ]  [ TOT ]
  *
- * Sits under the team names and drives Offense AND Defense together (most people switch both).
- * Each button is a full 44 × 44 tap zone in its own row, so nothing spills onto the hero or the
- * first metric row.
+ * Centered in BOTH card headers (CompactPanelHeader `center`). The two copies share one mode
+ * (MobileCompareLayout), so a tap on either switches Offense AND Defense and they never disagree.
+ * Each button is a full 44 × 44 tap zone inside the 44 px header: nothing spills onto the hero or
+ * the first metric row.
  */
 
 'use client';
@@ -15,6 +16,8 @@ import type { DisplayMode } from '@/lib/useDisplayMode';
 interface DisplayModeToggleProps {
   mode: DisplayMode;
   onChange: (mode: DisplayMode) => void;
+  /** Group name for screen readers, e.g. "Offense stat view" (there's one per card). */
+  label: string;
 }
 
 const OPTIONS: ReadonlyArray<{ mode: DisplayMode; label: string; aria: string }> = [
@@ -23,9 +26,9 @@ const OPTIONS: ReadonlyArray<{ mode: DisplayMode; label: string; aria: string }>
   { mode: 'total', label: 'TOT', aria: 'Switch to total' },
 ];
 
-export default function DisplayModeToggle({ mode, onChange }: DisplayModeToggleProps) {
+export default function DisplayModeToggle({ mode, onChange, label }: DisplayModeToggleProps) {
   return (
-    <div className="flex justify-center" role="group" aria-label="Stat view">
+    <div className="flex justify-center" role="group" aria-label={label}>
       {OPTIONS.map((o) => {
         const active = mode === o.mode;
         return (
@@ -33,7 +36,7 @@ export default function DisplayModeToggle({ mode, onChange }: DisplayModeToggleP
             key={o.mode}
             type="button"
             onClick={() => !active && onChange(o.mode)}
-            className="touch-optimized flex h-[44px] min-w-[52px] items-center justify-center"
+            className="touch-optimized flex h-[44px] min-w-[44px] items-center justify-center"
             style={{
               fontSize: 11,
               fontWeight: 800,

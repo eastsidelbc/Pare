@@ -55,9 +55,9 @@ function MobileCompareLayout({
   showHero = true,
 }: MobileCompareLayoutProps) {
   
-  // PG / L4 / TOT: one switch per comparison, both cards follow it (Kobe's device check, 2026-12-17).
+  // PG / L4 / TOT: one mode per comparison, a switch centered in each card's header; a tap on
+  // either changes both, so they stay in sync (Kobe, 2026-12-17).
   const { mode, setMode } = useDisplayMode('per-game');
-  const toggle = <DisplayModeToggle mode={mode} onChange={setMode} />;
 
   // Use default 5 metrics if none selected
   const offenseMetrics = selectedOffenseMetrics.length > 0 
@@ -104,7 +104,6 @@ function MobileCompareLayout({
       className={bodyClass}
       style={{ paddingBottom: padBottom, paddingRight: padRight, paddingLeft: padLeft, paddingTop: padTop }}
     >
-      {toggle}
       <PanelSkeleton rows={offenseMetrics.length || 5} />
       <PanelSkeleton rows={defenseMetrics.length || 8} />
     </div>
@@ -127,9 +126,6 @@ function MobileCompareLayout({
         size={variant === 'full' ? 'lg' : 'sm'}
       />}
 
-      {/* PG | L4 | TOT for both cards */}
-      {toggle}
-
       {/* Offense Panel */}
       <CompactPanel
         type="offense"
@@ -146,6 +142,7 @@ function MobileCompareLayout({
         onTeamBChange={onTeamBChange}
         onMetricsChange={onOffenseMetricsChange}
         mode={mode}
+        modeToggle={<DisplayModeToggle mode={mode} onChange={setMode} label="Offense stat view" />}
       />
 
       {/* Defense Panel */}
@@ -164,6 +161,7 @@ function MobileCompareLayout({
         onTeamBChange={onTeamBChange}
         onMetricsChange={onDefenseMetricsChange}
         mode={mode}
+        modeToggle={<DisplayModeToggle mode={mode} onChange={setMode} label="Defense stat view" />}
       />
     </div>
   );
