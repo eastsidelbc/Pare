@@ -7,23 +7,27 @@
  * most two pages). Phones keep the single-pane swipe in CompareWorkspace; this
  * component is only mounted at tablet width and up.
  *
- * Each quadrant has its own remove (×) and its own metrics button, so the four
- * visible comparisons are edited independently.
+ * Each quadrant has its own remove (×), so the four visible comparisons are edited
+ * independently.
+ *
+ * Paging (compare-audit phase 1): the shared <SwipePager> (same as the phone). The page follows
+ * the active comparison (a deep link or Home's "Open full" that adds a 5th lands on page 2), and a
+ * swipe makes the new page's first comparison active. Handlers come from `usePaneHandlers`, so a
+ * store change doesn't re-render every mounted pane.
  */
 
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { motion, useMotionValue, animate, type PanInfo } from 'framer-motion';
+import { useCallback, useState } from 'react';
 import { X } from 'lucide-react';
-import { useComparisons, type Comparison, type ComparisonPatch } from '@/components/ComparisonsProvider';
+import { useComparisons, type Comparison } from '@/components/ComparisonsProvider';
 import { APP_CONSTANTS } from '@/config/constants';
-import { useFillComparison } from '@/lib/comparisons/useFillComparison';
+import { usePaneHandlers, type PaneHandlers } from '@/lib/comparisons/usePaneHandlers';
+import { QUAD_PAGE as PAGE, firstOnPage, pageCountFor, pageOf } from '@/lib/comparisons/pager';
 import type { TeamData } from '@/lib/useNflStats';
 import ComparePane from '@/components/compare/ComparePane';
 import BlankComparePicker, { AddMark } from '@/components/compare/BlankComparePicker';
-
-const PAGE = 4; // 2×2
+import SwipePager from '@/components/compare/SwipePager';
 
 interface Props {
   offenseData: TeamData[];
@@ -45,52 +49,33 @@ export default function CompareQuadrants({
   isLoadingOffense,
   isLoadingDefense,
 }: Props) {
-  const { comparisons, addComparison, removeComparison, updateComparison } = useComparisons();
-  const fillComparison = useFillComparison();
+  const { comparisons, activeId, addComparison, removeComparison, setActive } = useComparisons();
+  const getPaneHandlers = usePaneHandlers();
 
   const canAdd = comparisons.length < APP_CONSTANTS.MAX_COMPARISONS;
   // One trailing slot's worth of "+" room when there's capacity to add.
-  const pageCount = Math.max(1, Math.ceil((comparisons.length + (canAdd ? 1 : 0)) / PAGE));
+  const pageCount = pageCountFor(comparisons.length, canAdd);
+  const activeIndex = Math.max(0, comparisons.findIndex((c) => c.id === activeId));
 
-  const [page, setPage] = useState(0);
-  // Keep the active page in range when comparisons are added/removed.
-  useEffect(() => {
-    setPage((p) => Math.min(p, pageCount - 1));
-  }, [pageCount]);
+  // The page follows the active comparison. Local state only for the add-only page (4 open →
+  // page 2 holds just the "+", which has no comparison to make active). Adjusted during render
+  // (not in an effect), so a new active comparison never paints a frame on the old page.
+  const [page, setPage] = useState(() => pageOf(activeIndex));
+  const [followed, setFollowed] = useState(activeIndex);
+  if (followed !== activeIndex) {
+    setFollowed(activeIndex);
+    setPage(pageOf(activeIndex));
+  }
+  const shown = Math.min(page, pageCount - 1); // in range after a remove
 
-  // ── Pager measurement + x track ─────────────────────────────────────────────
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  const x = useMotionValue(0);
-
-  useEffect(() => {
-    const measure = () => {
-      if (viewportRef.current) setWidth(viewportRef.current.offsetWidth);
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, []);
-
-  // Snap the track to the active page on page/width change (not mid-drag).
-  useEffect(() => {
-    const controls = animate(x, -page * width, { type: 'spring', stiffness: 320, damping: 34 });
-    return controls.stop;
-  }, [page, width, pageCount, x]);
-
-  const handleDragEnd = useCallback(
-    (_e: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-      const threshold = Math.max(60, width * 0.18);
-      let target = page;
-      if (info.offset.x < -threshold || info.velocity.x < -500) target = Math.min(page + 1, pageCount - 1);
-      else if (info.offset.x > threshold || info.velocity.x > 500) target = Math.max(page - 1, 0);
-      if (target !== page) setPage(target);
-      else animate(x, -page * width, { type: 'spring', stiffness: 320, damping: 34 });
+  const goToPage = useCallback(
+    (p: number) => {
+      setPage(p);
+      const first = firstOnPage(p, comparisons.length);
+      if (first !== null) setActive(comparisons[first].id);
     },
-    [page, width, pageCount, x],
+    [comparisons, setActive],
   );
-
-  const canDrag = pageCount > 1 && width > 0;
 
   const handleAdd = useCallback(() => {
     addComparison('', ''); // blank → BlankComparePicker in that quadrant
@@ -110,65 +95,52 @@ export default function CompareQuadrants({
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      {/* Pager viewport */}
-      <div ref={viewportRef} className="relative flex-1 overflow-hidden">
-        <motion.div
-          className="flex h-full"
-          style={{ x }}
-          drag={canDrag ? 'x' : false}
-          dragDirectionLock
-          dragConstraints={{ left: -(pageCount - 1) * width, right: 0 }}
-          dragElastic={0.12}
-          onDragEnd={handleDragEnd}
-        >
-          {Array.from({ length: pageCount }).map((_, p) => {
-            // Windowing: only mount the active page and its neighbors.
-            const mounted = Math.abs(p - page) <= 1;
-            return (
-              <div
-                key={p}
-                data-scroll-pane
-                data-pane-key={`page-${p}`}
-                className="h-full shrink-0 overflow-y-auto"
-                style={{ width: width || '100%', touchAction: 'pan-y', overscrollBehavior: 'contain' }}
-              >
-                {mounted && (
-                  <div
-                    className="grid grid-cols-2 gap-3 p-3"
-                    style={{ paddingBottom: 'calc(var(--nav-reserve) + 16px)' }}
-                  >
-                    {cellsForPage(p).map((cell, i) => (
-                      <Quadrant
-                        key={cell.kind === 'cmp' ? cell.id : `${p}-${i}-${cell.kind}`}
-                        cell={cell}
-                        offenseData={offenseData}
-                        defenseData={defenseData}
-                        isLoading={isLoading}
-                        isLoadingOffense={isLoadingOffense}
-                        isLoadingDefense={isLoadingDefense}
-                        // Any card can close; closing the last leaves a blank picker.
-                        canRemove={
-                          comparisons.length > 1 ||
-                          Boolean(comparisons[0]?.teamA && comparisons[0]?.teamB)
-                        }
-                        onAdd={handleAdd}
-                        onRemove={removeComparison}
-                        onUpdate={updateComparison}
-                        onFill={fillComparison}
-                        comparison={
-                          cell.kind === 'cmp'
-                            ? comparisons.find((c) => c.id === cell.id)
-                            : undefined
-                        }
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </motion.div>
-      </div>
+      <SwipePager
+        count={pageCount}
+        index={shown}
+        onIndexChange={goToPage}
+        pageKey={(p) => `page-${p}`}
+        pageProps={(p) => ({
+          'data-scroll-pane': true,
+          'data-pane-key': `page-${p}`,
+          className: 'h-full shrink-0 overflow-y-auto',
+          style: { overscrollBehavior: 'contain' },
+        })}
+        swipeMin={60}
+        swipeRatio={0.18}
+        renderPage={(p, mounted) =>
+          mounted && (
+            <div
+              className="grid grid-cols-2 gap-3 p-3"
+              style={{ paddingBottom: 'calc(var(--nav-reserve) + 16px)' }}
+            >
+              {cellsForPage(p).map((cell, i) => {
+                const comparison = cell.kind === 'cmp' ? comparisons.find((c) => c.id === cell.id) : undefined;
+                return (
+                  <Quadrant
+                    key={cell.kind === 'cmp' ? cell.id : `${p}-${i}-${cell.kind}`}
+                    cell={cell}
+                    offenseData={offenseData}
+                    defenseData={defenseData}
+                    isLoading={isLoading}
+                    isLoadingOffense={isLoadingOffense}
+                    isLoadingDefense={isLoadingDefense}
+                    // Any card can close; closing the last leaves a blank picker.
+                    canRemove={
+                      comparisons.length > 1 ||
+                      Boolean(comparisons[0]?.teamA && comparisons[0]?.teamB)
+                    }
+                    onAdd={handleAdd}
+                    onRemove={removeComparison}
+                    handlers={comparison ? getPaneHandlers(comparison.id) : undefined}
+                    comparison={comparison}
+                  />
+                );
+              })}
+            </div>
+          )
+        }
+      />
 
       {/* Page dots (only when more than one page) */}
       {pageCount > 1 && (
@@ -178,12 +150,13 @@ export default function CompareQuadrants({
               key={p}
               type="button"
               aria-label={`Page ${p + 1}`}
-              onClick={() => setPage(p)}
+              aria-current={p === shown ? 'page' : undefined}
+              onClick={() => goToPage(p)}
               className="rounded-full touch-optimized"
               style={{
-                width: p === page ? 18 : 7,
+                width: p === shown ? 18 : 7,
                 height: 7,
-                background: p === page ? 'var(--gold)' : 'var(--border)',
+                background: p === shown ? 'var(--gold)' : 'var(--border)',
                 transition: 'width .2s, background .2s',
               }}
             />
@@ -207,8 +180,8 @@ interface QuadrantProps {
   canRemove: boolean;
   onAdd: () => void;
   onRemove: (id: string) => void;
-  onUpdate: (id: string, patch: ComparisonPatch) => void;
-  onFill: (id: string, teamA: string, teamB: string) => void;
+  /** Stable per comparison (usePaneHandlers), so the memoized pane holds. */
+  handlers?: PaneHandlers;
 }
 
 function Quadrant({
@@ -222,8 +195,7 @@ function Quadrant({
   canRemove,
   onAdd,
   onRemove,
-  onUpdate,
-  onFill,
+  handlers,
 }: QuadrantProps) {
   const shell = 'rounded-xl overflow-hidden relative h-full';
   // Neon Frame: the quadrant shell is a quiet deep surface — the panels inside
@@ -231,7 +203,7 @@ function Quadrant({
   const shellStyle = { background: 'var(--bg-deep)', border: '1px solid var(--hairline)' } as const;
 
   // Empty "+" quadrant.
-  if (cell.kind !== 'cmp' || !comparison) {
+  if (cell.kind !== 'cmp' || !comparison || !handlers) {
     if (cell.kind === 'empty') {
       return <div className={shell} style={{ ...shellStyle, minHeight: 160, opacity: 0.4 }} />;
     }
@@ -269,10 +241,10 @@ function Quadrant({
             isLoading={isLoading}
             isLoadingOffense={isLoadingOffense}
             isLoadingDefense={isLoadingDefense}
-            onTeamAChange={(t) => onUpdate(c.id, { teamA: t })}
-            onTeamBChange={(t) => onUpdate(c.id, { teamB: t })}
-            onOffenseMetricsChange={(m) => onUpdate(c.id, { settings: { offenseMetrics: m } })}
-            onDefenseMetricsChange={(m) => onUpdate(c.id, { settings: { defenseMetrics: m } })}
+            onTeamAChange={handlers.onTeamAChange}
+            onTeamBChange={handlers.onTeamBChange}
+            onOffenseMetricsChange={handlers.onOffenseMetricsChange}
+            onDefenseMetricsChange={handlers.onDefenseMetricsChange}
           />
         ) : (
           <div className="p-3">
@@ -280,9 +252,9 @@ function Quadrant({
               teamA={c.teamA}
               teamB={c.teamB}
               offenseData={offenseData}
-              onTeamAChange={(t) => onUpdate(c.id, { teamA: t })}
-              onTeamBChange={(t) => onUpdate(c.id, { teamB: t })}
-              onPickMatchup={(a, b) => onFill(c.id, a, b)}
+              onTeamAChange={handlers.onTeamAChange}
+              onTeamBChange={handlers.onTeamBChange}
+              onPickMatchup={handlers.onPickMatchup}
             />
           </div>
         )}

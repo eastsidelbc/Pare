@@ -73,6 +73,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   - See: `docs/devnotes/2026-11-26-nav-ios26-position.md`.
 
 ### Fixed
+- **iPad Compare opens the page your comparison is on** (2026-12-17, branch `feat/compare-pager`) — a Compare link or Home's "Open full" that adds a 5th comparison now shows page 2, where the new one is; before, iPad always opened page 1 and the new comparison was out of sight. Swiping to the other page of four also makes its first comparison the active one. Behind the scenes, phone and iPad now share one swipe pager and one set of pane handlers, so iPad panes stop re-rendering on every change (compare-audit phase 1; nothing else looks different).
+  - See: `docs/devnotes/2026-12-17-compare-pager.md`.
 - **Team menu "Compare … vs…" at 8 tabs shows "Compare is full"** (2026-12-16, branch `fix/nav-followups`) — the Standings team menu no longer opens Compare on some other tab when 8 are open: it stays put and shows the same 2.2 s toast as Home and Compare links. Also: unused CSS moved out, iOS app pages bounce like Safari (swipe back still off; needs an Xcode build).
   - See: `docs/devnotes/2026-12-16-nav-followups.md`.
 - **"Compare is full" notice at 8 tabs on Home and Compare links** (2026-12-16, branch `feat/nav-simplify-rest`) — with 8 comparisons open, Home's "Open full" no longer jumps to Compare and shows some other tab: it stays on Home and shows "Compare is full (8 tabs) — close one first" for 2.2 s, the same toast My Team uses. A Compare link (`/compare?away=&home=`) at 8 shows the same toast and adds no 9th tab (on a fresh page load it used to point Compare at a tab that didn't exist). One toast for the app (`StatusToast`).

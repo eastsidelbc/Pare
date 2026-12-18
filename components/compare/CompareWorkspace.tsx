@@ -20,13 +20,12 @@
 
 'use client';
 
-import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import CompareTicker from './CompareTicker';
-import { motion, useMotionValue, animate, type PanInfo } from 'framer-motion';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSharedNflStats } from '@/components/NflStatsProvider';
 import { useComparisons } from '@/components/ComparisonsProvider';
-import { useFillComparison } from '@/lib/comparisons/useFillComparison';
+import { usePaneHandlers } from '@/lib/comparisons/usePaneHandlers';
 import { abbrToTeamName } from '@/lib/teams';
 import { useIsMobile } from '@/lib/hooks/useIsMobile';
 import { pauseAmbientFor, resumeAmbient } from '@/lib/ambientFx';
@@ -36,19 +35,11 @@ import { APP_CONSTANTS } from '@/config/constants';
 import ComparePane from '@/components/compare/ComparePane';
 import CompareTabBar from '@/components/compare/CompareTabBar';
 import CompareQuadrants from '@/components/compare/CompareQuadrants';
+import SwipePager from '@/components/compare/SwipePager';
 import OfflineStatusBanner from '@/components/OfflineStatusBanner';
 import StatusToast from '@/components/ui/StatusToast';
 import { MAX_COMPARISONS_NOTICE } from '@/lib/comparisons/notice';
 import { useTimedNotice } from '@/lib/hooks/useTimedNotice';
-
-/** Stable handler set for one pane (kept identity-constant per comparison id). */
-interface PaneHandlers {
-  onTeamAChange: (t: string) => void;
-  onTeamBChange: (t: string) => void;
-  onPickMatchup: (a: string, b: string) => void;
-  onOffenseMetricsChange: (m: string[]) => void;
-  onDefenseMetricsChange: (m: string[]) => void;
-}
 
 export default function CompareWorkspace() {
   const isMobile = useIsMobile();
@@ -141,91 +132,26 @@ export default function CompareWorkspace() {
     });
   }, [offenseData, comparisons, defaultTeams, updateComparison]);
 
-  // ── Swipe / paging ─────────────────────────────────────────────────────────
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState<number>(() =>
-    typeof window !== 'undefined' ? window.innerWidth : 0,
-  );
-  const x = useMotionValue(0);
-
-  // Measure the pager viewport (full-width) and keep it in sync on resize.
+  // Looping effects (#1 bar, Power Surge) freeze while any pane scrolls (phone pager and iPad
+  // 2×2), so the gesture gets every frame (lib/ambientFx); the pager pauses them while it moves.
+  // Scroll doesn't bubble → listen on the window in the capture phase, which sees every element's scroll.
   useEffect(() => {
-    const measure = () => {
-      if (viewportRef.current) setWidth(viewportRef.current.offsetWidth);
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, []);
-
-  // Looping effects (#1 bar, Power Surge) freeze while the track moves (drag,
-  // spring, tab tap) or any pane scrolls (phone pager and iPad 2×2), so the
-  // gesture gets every frame (lib/ambientFx). Scroll doesn't bubble → listen on
-  // the window in the capture phase, which sees every element's scroll.
-  useEffect(() => {
-    const stopX = x.on('change', () => pauseAmbientFor('swipe'));
     const onScroll = () => pauseAmbientFor('scroll');
     window.addEventListener('scroll', onScroll, { capture: true, passive: true });
     return () => {
-      stopX();
       window.removeEventListener('scroll', onScroll, { capture: true });
-      resumeAmbient('swipe');
       resumeAmbient('scroll');
     };
-  }, [x]);
-
-  // Windowing center that only moves once the slide has LANDED (perf Pass 3).
-  // Panes mount around `settledIndex`, so the next neighbor is built after the
-  // spring finishes — not mid-swipe — and inside startTransition, so React can
-  // pause that work if you touch the screen again.
-  const [settledIndex, setSettledIndex] = useState(activeIndex);
-  const settle = useCallback((i: number) => {
-    startTransition(() => setSettledIndex(i));
   }, []);
 
-  // Snap the track to the active page whenever active/width/count changes
-  // (but not mid-drag — this only reacts to committed state).
-  const prevIndexRef = useRef(activeIndex);
-  useEffect(() => {
-    const distance = Math.abs(activeIndex - prevIndexRef.current);
-    prevIndexRef.current = activeIndex;
-    // Non-adjacent jump (tab tap across >1 page): snap instantly. Windowing only
-    // mounts active ±1, so animating a long slide would scroll past empty cells.
-    // Adjacent moves (swipe / neighbor tap) still spring smoothly.
-    if (distance > 1) {
-      x.set(-activeIndex * width);
-      setSettledIndex(activeIndex); // instant jump → window moves now (urgent)
-      return;
-    }
-    const controls = animate(x, -activeIndex * width, {
-      type: 'spring',
-      stiffness: 320,
-      damping: 34,
-      onComplete: () => settle(activeIndex),
-    });
-    return controls.stop;
-  }, [activeIndex, width, comparisons.length, x, settle]);
-
-  const handleDragEnd = useCallback(
-    (_e: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-      const threshold = Math.max(48, width * 0.2);
-      const { offset, velocity } = info;
-      let target = activeIndex;
-      if (offset.x < -threshold || velocity.x < -500) {
-        target = Math.min(activeIndex + 1, comparisons.length - 1);
-      } else if (offset.x > threshold || velocity.x > 500) {
-        target = Math.max(activeIndex - 1, 0);
-      }
-      if (target !== activeIndex) {
-        setActive(comparisons[target].id); // active change → snap effect runs
-      } else {
-        animate(x, -activeIndex * width, { type: 'spring', stiffness: 320, damping: 34 });
-      }
+  // A swipe that lands on another page makes that comparison active (the pager follows `activeIndex`).
+  const handlePageChange = useCallback(
+    (i: number) => {
+      const c = comparisons[i];
+      if (c) setActive(c.id);
     },
-    [activeIndex, width, comparisons, setActive, x],
+    [comparisons, setActive],
   );
-
-  const canDrag = comparisons.length > 1 && width > 0;
 
   // "+" on the tab row → add a BLANK comparison (no teams) and activate it.
   // It renders as an empty state (two inline "Pick team" slots) until filled.
@@ -234,35 +160,8 @@ export default function CompareWorkspace() {
   }, [addComparison]);
 
   // Stable per-comparison handler sets (keyed by id) so memoized <ComparePane>s
-  // don't re-render when an unrelated `setActive` changes. `updateComparison` is
-  // read through a ref, so the cached closures never need to change identity.
-  const updateRef = useRef(updateComparison);
-  useEffect(() => {
-    updateRef.current = updateComparison;
-  }, [updateComparison]);
-  const fillComparison = useFillComparison();
-  const fillRef = useRef(fillComparison);
-  useEffect(() => {
-    fillRef.current = fillComparison;
-  }, [fillComparison]);
-  const paneHandlersRef = useRef<Map<string, PaneHandlers>>(new Map());
-  const getPaneHandlers = useCallback((id: string): PaneHandlers => {
-    const cache = paneHandlersRef.current;
-    let h = cache.get(id);
-    if (!h) {
-      h = {
-        onTeamAChange: (t: string) => updateRef.current(id, { teamA: t }),
-        onTeamBChange: (t: string) => updateRef.current(id, { teamB: t }),
-        onPickMatchup: (a: string, b: string) => fillRef.current(id, a, b),
-        onOffenseMetricsChange: (m: string[]) =>
-          updateRef.current(id, { settings: { offenseMetrics: m } }),
-        onDefenseMetricsChange: (m: string[]) =>
-          updateRef.current(id, { settings: { defenseMetrics: m } }),
-      };
-      cache.set(id, h);
-    }
-    return h;
-  }, []);
+  // don't re-render when an unrelated `setActive` changes (shared with the iPad 2×2).
+  const getPaneHandlers = usePaneHandlers();
 
   if (process.env.NODE_ENV !== 'production') {
     console.log('🏈 [COMPARE-WORKSPACE] Render:', {
@@ -350,62 +249,41 @@ export default function CompareWorkspace() {
             canAdd={comparisons.length < APP_CONSTANTS.MAX_COMPARISONS}
           />
 
-          {/* Pager viewport */}
-          <div ref={viewportRef} className="relative flex-1 overflow-hidden">
-            <motion.div
-              className="flex h-full"
-              style={{ x }}
-              drag={canDrag ? 'x' : false}
-              dragDirectionLock
-              dragConstraints={{ left: -(comparisons.length - 1) * width, right: 0 }}
-              dragElastic={0.12}
-              onDragEnd={handleDragEnd}
-            >
-              {comparisons.map((c, i) => {
-                // Windowing: mount the settled pane and its immediate neighbors
-                // (±1) — plus the active pane, always. Neighbors stay mounted so a
-                // swipe reveals a ready page (no blank flash); panes ≥2 away are
-                // virtualized (empty cell of the same width, preserving the track
-                // layout + drag constraints). The window follows `settledIndex`, so
-                // the new far neighbor mounts only after the slide lands.
-                const isWindowed = i === activeIndex || Math.abs(i - settledIndex) <= 1;
-                const h = getPaneHandlers(c.id);
-                return (
-                  <div
-                    key={c.id}
-                    data-pane-key={c.id}
-                    className="shrink-0 h-full overflow-hidden relative"
-                    style={{
-                      width: width || '100%',
-                      // pan-y: browser handles vertical scroll natively (inside the
-                      // pane's own scroller); the pager owns x.
-                      touchAction: 'pan-y',
-                    }}
-                  >
-                    {isWindowed ? (
-                      <ComparePane
-                        isMobile={isMobile}
-                        teamA={c.teamA}
-                        teamB={c.teamB}
-                        offenseData={offenseData}
-                        defenseData={defenseData}
-                        selectedOffenseMetrics={c.settings.offenseMetrics}
-                        selectedDefenseMetrics={c.settings.defenseMetrics}
-                        isLoading={isLoading}
-                        isLoadingOffense={isLoadingOffense}
-                        isLoadingDefense={isLoadingDefense}
-                        onTeamAChange={h.onTeamAChange}
-                        onTeamBChange={h.onTeamBChange}
-                        onPickMatchup={h.onPickMatchup}
-                        onOffenseMetricsChange={h.onOffenseMetricsChange}
-                        onDefenseMetricsChange={h.onDefenseMetricsChange}
-                      />
-                    ) : null}
-                  </div>
-                );
-              })}
-            </motion.div>
-          </div>
+          {/* Pager: one page per comparison. Pages ≥2 away from where the slide last landed are
+              empty cells of the same width (the track keeps its layout + drag constraints). */}
+          <SwipePager
+            count={comparisons.length}
+            index={activeIndex}
+            onIndexChange={handlePageChange}
+            pageKey={(i) => comparisons[i].id}
+            pageProps={(i) => ({ 'data-pane-key': comparisons[i].id })}
+            swipeMin={48}
+            swipeRatio={0.2}
+            renderPage={(i, mounted) => {
+              if (!mounted) return null;
+              const c = comparisons[i];
+              const h = getPaneHandlers(c.id);
+              return (
+                <ComparePane
+                  isMobile={isMobile}
+                  teamA={c.teamA}
+                  teamB={c.teamB}
+                  offenseData={offenseData}
+                  defenseData={defenseData}
+                  selectedOffenseMetrics={c.settings.offenseMetrics}
+                  selectedDefenseMetrics={c.settings.defenseMetrics}
+                  isLoading={isLoading}
+                  isLoadingOffense={isLoadingOffense}
+                  isLoadingDefense={isLoadingDefense}
+                  onTeamAChange={h.onTeamAChange}
+                  onTeamBChange={h.onTeamBChange}
+                  onPickMatchup={h.onPickMatchup}
+                  onOffenseMetricsChange={h.onOffenseMetricsChange}
+                  onDefenseMetricsChange={h.onDefenseMetricsChange}
+                />
+              );
+            }}
+          />
         </>
       ) : (
         /* Tablet / desktop — 2×2 quadrant grid (own paging, add, remove, metrics). */
