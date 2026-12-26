@@ -391,7 +391,8 @@ red **5.76:1** (≥ 4.5:1). Game totals keep "O/U 44.5" (that's a number, not a 
 **4. Team identity — logos OR names, behind one switch** (`config/teamIdentity.ts`, 2026-10-06).
 Every team mark renders through `components/ui/TeamIdentity.tsx`: `default` = `'logo'` | `'name'`
 plus per-surface `overrides` (`home`, `compareMenus`, `comparePills`, `compareHero`, `standings`,
-`leaders`, `teamMenu`, `favorites`). Logo mode = logo only (no abbreviation) — except Standings: logo + its team-color abbreviation (`withName`, wider TEAM column floor 92px only in logo mode) — local SVG in a fixed box sized to the old
+`leaders`, `teamMenu`, `favorites`, `myTeam`). To switch, change `default` only, never a component;
+nothing else may draw a team logo (`lib/__tests__/teamIdentityGuard.test.ts` fails if it does). Logo mode = logo only (no abbreviation) — except Standings: logo + its team-color abbreviation (`withName`, wider TEAM column floor 92px only in logo mode) — local SVG in a fixed box sized to the old
 slot, `alt` = full team name (empty when the row already announces it); near-black / navy logos
 (`DARK_LOGOS`) get the `--logo-halo` light edge. **Name mode = the pre-logo markup, untouched**
 (TeamIdentity returns its children): big context → nickname wordmark (§8 Hero, which stays on
@@ -400,7 +401,7 @@ sizes where its outline is readable; team color carried by a wash, frame, or the
 tinting body text. **Licensing: NFL logos are trademarks — `default` MUST be `'name'` before any
 ads / Pro tier.** Logos on today = accepted risk while the app is pre-monetization (Kobe,
 2026-10-06). Not on the switch (always text): blank-compare slots,
-Compare tab chips, the "Compare KC vs…" button text.
+Compare tab chips, the "Compare KC vs…" button text, Leans screens.
 
 **5. Where team color + glow is allowed.** Single-matchup cards (Compare cards, a game card that
 pairs two teams): team-color frame + side glows. **Busy lists/tables (32 teams): color on the
