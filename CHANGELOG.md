@@ -25,6 +25,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   - See: `docs/devnotes/2026-12-13-rb-rec-prop-page.md`.
 
 ### Changed
+- **Logos ⇄ names is a guarded one-word switch** (2026-12-25, branch `chore/logo-switch-rule`) — no app change: the rule is written down, and a unit test fails if any file draws a team logo outside the switch.
+  - See: `docs/devnotes/2026-12-25-logo-switch-rule.md`.
 - **Team logos are back on** (2026-12-25, branch `feat/team-logos-on`) — logos replace team abbreviations wherever the logo/name switch applies (Home, Compare menus and pills, Standings, Leaders, team menu, favorites, My Team); the big Compare hero keeps its wordmarks. Must go back to names before any ads or Pro tier (trademarks).
   - See: `docs/devnotes/2026-12-25-team-logos-on.md`.
 - **Compare: slim PG | L4 | TOT switch** (2026-12-17, branch `ui/compare-toggle-slim`) — card headers are back to the original slim 28 px: plain text, no pill, the active choice gold and bolder, still centered in both cards and in sync. Each choice keeps a 44 × 44 tap zone that reaches down over the first row's stat name.
