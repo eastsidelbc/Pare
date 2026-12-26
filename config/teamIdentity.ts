@@ -31,7 +31,7 @@ export interface TeamIdentityConfig {
 // 👇 THE SWITCH. 'logo' = team logos, 'name' = team-color abbreviations.
 // Change default to 'name' to turn logos off everywhere.
 export const TEAM_IDENTITY = {
-  default: 'name',
+  default: 'logo',
   overrides: {
     compareHero: 'name', // big wordmarks stay on Compare hero
   },

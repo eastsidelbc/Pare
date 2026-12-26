@@ -21,6 +21,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
   - See: `docs/devnotes/2026-12-13-rb-rec-prop-page.md`.
 
 ### Changed
+- **Team logos are back on** (2026-12-25, branch `feat/team-logos-on`) — logos replace team abbreviations wherever the logo/name switch applies (Home, Compare menus and pills, Standings, Leaders, team menu, favorites, My Team); the big Compare hero keeps its wordmarks. Must go back to names before any ads or Pro tier (trademarks).
+  - See: `docs/devnotes/2026-12-25-team-logos-on.md`.
 - **Leans: the week's record card stays put when you switch Games ⇄ Props** (2026-12-15, branch `ui/record-card-fixed`) — always Game leans on the left, Props on the right; the card is drawn once above the switch, so a toggle no longer swaps the boxes or rebuilds it.
   - See: `docs/devnotes/2026-12-15-record-card-fixed.md`.
 - **Leans: props grade about 25–40 min after their game ends** (2026-12-15, branch `fix/props-grade-on-final`) — Hit / Miss / Push / DNP and the week's Props record fill in game by game (Thu → Sun → Mon) instead of waiting for ESPN's Tuesday week flip (a game counts once final and 3h30 past kickoff, so OT games grade at the final). Tuesday re-grades on Sleeper's final stat lines (no provisional label). An open Leans tab picks up new grades when you come back to it after 10 min.
